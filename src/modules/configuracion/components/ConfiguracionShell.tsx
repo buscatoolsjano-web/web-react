@@ -17,6 +17,8 @@ import styles from './Configuracion.module.css'
  * que no hay.
  */
 
+const SECCIONES_DISTRIBUIDOR = new Set(['/configuracion/empresa', '/configuracion/usuarios'])
+
 export function ConfiguracionShell() {
   const { activa, cargando } = useEmpresa()
   const esGeneral = useAdminGeneral()
@@ -37,9 +39,13 @@ export function ConfiguracionShell() {
         <p className={styles.subnavTitulo}>Configuración</p>
         {[
           // Lo de un módulo que la empresa no tiene (ej. listas de precios) no se ofrece.
-          ...seccionesVisibles(activa?.rol).filter((s) => rutaHabilitada(s.to, activa?.modulos)),
-          // Un distribuidor (módulos limitados) pone su margen y su moneda (Fase 3).
-          ...(activa?.modulos != null ? [{ to: '/configuracion/precios-venta', label: 'Precios de venta' }] : []),
+          // Un distribuidor ve sólo sus datos (con su logo) y sus usuarios: lo
+          // mínimo (2026-11-30). Lo de un módulo que la empresa no tiene, nunca.
+          ...seccionesVisibles(activa?.rol).filter((s) =>
+            activa?.modulos != null
+              ? SECCIONES_DISTRIBUIDOR.has(s.to)
+              : rutaHabilitada(s.to, activa?.modulos),
+          ),
           // Módulos por empresa: sólo administradores generales.
           ...(esGeneral
             ? [

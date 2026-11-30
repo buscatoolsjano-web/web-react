@@ -895,16 +895,13 @@ function Detalle() {
             la pantalla— así que el estado `draft` no existe más y el botón no
             tenía nada que marcar. La acción principal es generar el pedido.
           */
-          primary={
-            // Un distribuidor no genera pedidos propios: le pide a su proveedor (Fase 4).
-            activa?.modulos != null ? (
-              <BotonPedirAlProveedor quoteId={doc.id} aceptada={doc.estado === 'accepted'} />
-            ) : (
-              botonGenerarPedido
-            )
-          }
+          primary={botonGenerarPedido}
           secondary={
             <>
+              {/* Un distribuidor además le pide la mercadería a su proveedor (Fase 4). */}
+              {activa?.modulos != null ? (
+                <BotonPedirAlProveedor quoteId={doc.id} aceptada={doc.estado === 'accepted'} />
+              ) : null}
               {permiso.editable ? (
                 <Button
                   variant="secondary"

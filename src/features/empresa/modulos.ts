@@ -28,8 +28,12 @@ export const MODULOS = [
 
 export type ClaveModulo = (typeof MODULOS)[number]['clave']
 
-/** Lo que trae un distribuidor nuevo, además de lo básico. */
-export const PRESET_DISTRIBUIDOR: readonly ClaveModulo[] = ['precios', 'informes']
+/**
+ * Lo que trae un distribuidor nuevo, además de lo básico: pedidos y notas de
+ * entrega (2026-11-30, «cotización, pedido de venta y nota de entrega»; sin
+ * listas de precios ni informes: mientras menos cosas, mejor).
+ */
+export const PRESET_DISTRIBUIDOR: readonly ClaveModulo[] = ['pedidos']
 
 /** `null`/`undefined` = la empresa tiene todos los módulos. */
 export function tieneModulo(modulos: readonly string[] | null | undefined, clave: ClaveModulo): boolean {

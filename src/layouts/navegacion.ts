@@ -232,6 +232,9 @@ export function filtrarPorModulos(grupos: GrupoNav[], modulos: readonly string[]
     .map((g) => ({
       ...g,
       entradas: g.entradas.flatMap<EntradaNav>((e) => {
+        // Un distribuidor arranca en el catálogo: el Inicio (tablero de la
+        // empresa) es de más para él (2026-11-30, «mientras menos cosas, mejor»).
+        if (e.id === 'inicio') return []
         if (e.destino) return rutaHabilitada(e.destino.to, modulos) ? [e] : []
         if (!e.hijos) return [e]
         const hijos = e.hijos.filter((h) => rutaHabilitada(h.to, modulos))

@@ -15,6 +15,8 @@ import { cx } from '@/utils/cx'
 import { Dialogo } from '../components/Dialogo'
 import { FormularioInvitacion } from '../components/FormularioInvitacion'
 import { PermisosPorRol } from '../components/PermisosPorRol'
+import { ModalAgregarDistribuidor } from '../components/ModalAgregarDistribuidor'
+import { useAdminGeneral } from '@/features/empresa/useAdminGeneral'
 import { useAccionesUsuarios, useUsuarios } from '../hooks/useUsuarios'
 import {
   ETIQUETA_ESTADO,
@@ -80,6 +82,11 @@ function UsuariosAdmin() {
   const [pendiente, setPendiente] = useState<Pendiente | null>(null)
   const [errorDialogo, setErrorDialogo] = useState<string | null>(null)
   const [aviso, setAviso] = useState<Aviso | null>(null)
+  // Agregar distribuidor (2026-11-30): sólo administradores generales, desde una
+  // empresa completa (Buscatools), no desde un distribuidor.
+  const esGeneral = useAdminGeneral()
+  const puedeAgregarDistribuidor = esGeneral && activa?.modulos == null
+  const [agregandoDistribuidor, setAgregandoDistribuidor] = useState(false)
 
   const lista = usuarios.data ?? []
   const visibles = filtrarUsuarios(lista, busqueda)
@@ -170,11 +177,21 @@ function UsuariosAdmin() {
         title="Usuarios"
         subtitle={`Quién tiene acceso a ${empresa} y con qué rol.`}
         actions={
-          <Button icon={<Icon name="plus" size={16} />} onClick={() => abrir({ tipo: 'invitar' })} disabled={ocupado || usuarios.isError}>
-            Invitar usuario
-          </Button>
+          <>
+            {puedeAgregarDistribuidor ? (
+              <Button variant="secondary" icon={<Icon name="plus" size={16} />} onClick={() => setAgregandoDistribuidor(true)}>
+                Agregar distribuidor
+              </Button>
+            ) : null}
+            <Button icon={<Icon name="plus" size={16} />} onClick={() => abrir({ tipo: 'invitar' })} disabled={ocupado || usuarios.isError}>
+              Invitar usuario
+            </Button>
+          </>
         }
       />
+      {agregandoDistribuidor && activa ? (
+        <ModalAgregarDistribuidor ownerId={activa.companyId} onCerrar={() => setAgregandoDistribuidor(false)} />
+      ) : null}
 
       {aviso && <StatusMessage tono={aviso.tono} titulo={aviso.titulo} {...(aviso.detalle ? { detalle: aviso.detalle } : {})} />}
 

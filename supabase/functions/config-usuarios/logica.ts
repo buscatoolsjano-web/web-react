@@ -19,8 +19,20 @@ const EMAIL = /^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/
 export type Pedido =
   | { accion: 'invitar'; companyId: string; email: string; nombre: string | null; rol: RolAsignable }
   | { accion: 'reenviar'; membershipId: string }
+  /**
+   * Alta de distribuidor en un paso (2026-11-30): su cuenta con la contraseña que
+   * pone quien lo da de alta, y su espacio (empresa propia, catálogo compartido
+   * con `descuento`). Sólo administradores generales; lo decide la base.
+   */
+  | { accion: 'crear_distribuidor'; ownerId: string; nombre: string; email: string; password: string; descuento: number }
 
-export type ErrorPedido = { error: 'datos_invalidos' | 'campos_no_permitidos' | 'email_invalido' | 'rol_invalido'; campo?: string }
+export type ErrorPedido = {
+  error: 'datos_invalidos' | 'campos_no_permitidos' | 'email_invalido' | 'rol_invalido' | 'contrasena_corta'
+  campo?: string
+}
+
+/** Lo mínimo de una contraseña elegida por el admin (Supabase pide 6; pedimos 8). */
+export const LARGO_MINIMO_CONTRASENA = 8
 
 export function normalizarEmail(email: string): string {
   return email.trim().toLowerCase()
@@ -29,6 +41,7 @@ export function normalizarEmail(email: string): string {
 const CAMPOS: Record<Pedido['accion'], readonly string[]> = {
   invitar: ['accion', 'company_id', 'email', 'nombre', 'rol'],
   reenviar: ['accion', 'membership_id'],
+  crear_distribuidor: ['accion', 'owner_company_id', 'nombre', 'email', 'password', 'descuento'],
 }
 
 /** Valida el cuerpo tal como llega. Cualquier campo extra se rechaza. */
@@ -36,10 +49,27 @@ export function validarPedido(cuerpo: unknown): Pedido | ErrorPedido {
   if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) return { error: 'datos_invalidos' }
   const c = cuerpo as Record<string, unknown>
   const accion = c.accion
-  if (accion !== 'invitar' && accion !== 'reenviar') return { error: 'datos_invalidos', campo: 'accion' }
+  if (accion !== 'invitar' && accion !== 'reenviar' && accion !== 'crear_distribuidor')
+    return { error: 'datos_invalidos', campo: 'accion' }
 
   const extra = Object.keys(c).find((k) => !CAMPOS[accion].includes(k))
   if (extra) return { error: 'campos_no_permitidos', campo: extra }
+
+  if (accion === 'crear_distribuidor') {
+    if (typeof c.owner_company_id !== 'string' || !UUID.test(c.owner_company_id))
+      return { error: 'datos_invalidos', campo: 'owner_company_id' }
+    if (typeof c.nombre !== 'string' || c.nombre.trim() === '' || c.nombre.trim().length > 120)
+      return { error: 'datos_invalidos', campo: 'nombre' }
+    if (typeof c.email !== 'string') return { error: 'email_invalido', campo: 'email' }
+    const emailD = normalizarEmail(c.email)
+    if (emailD.length > 254 || !EMAIL.test(emailD)) return { error: 'email_invalido', campo: 'email' }
+    if (typeof c.password !== 'string' || c.password.length < LARGO_MINIMO_CONTRASENA || c.password.length > 72)
+      return { error: 'contrasena_corta', campo: 'password' }
+    const descuento = c.descuento === undefined || c.descuento === null ? 0 : c.descuento
+    if (typeof descuento !== 'number' || !Number.isFinite(descuento) || descuento < 0 || descuento >= 100)
+      return { error: 'datos_invalidos', campo: 'descuento' }
+    return { accion, ownerId: c.owner_company_id, nombre: c.nombre.trim(), email: emailD, password: c.password, descuento }
+  }
 
   if (accion === 'reenviar') {
     if (typeof c.membership_id !== 'string' || !UUID.test(c.membership_id))
@@ -115,6 +145,10 @@ export const ERRORES_BASE = [
   'invitacion_no_pendiente',
   'cuenta_bloqueada',
   'nombre_invalido',
+  // Alta de distribuidor (2026-11-30).
+  'email_en_uso',
+  'empresa_invalida',
+  'descuento_invalido',
 ] as const
 
 export function codigoDeErrorBase(mensaje: string | undefined): string | null {
@@ -131,10 +165,14 @@ export function statusDe(codigo: string): number {
     case 'invitacion_no_pendiente':
     case 'cuenta_bloqueada':
     case 'identidad_ambigua':
+    case 'email_en_uso':
       return 409
     case 'rol_invalido':
     case 'email_invalido':
     case 'nombre_invalido':
+    case 'empresa_invalida':
+    case 'descuento_invalido':
+    case 'contrasena_corta':
       return 422
     default:
       return 400
@@ -159,5 +197,6 @@ export function clasificarErrorAuth(e: { status?: number; code?: string; message
     return { status: 502, error: 'correo_no_autorizado' }
   if (code === 'email_exists' || msg.includes('already been registered'))
     return { status: 409, error: 'ya_registrado' }
+  if (code === 'weak_password' || msg.includes('password')) return { status: 422, error: 'contrasena_debil' }
   return { status: 502, error: 'correo_no_enviado' }
 }

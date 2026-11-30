@@ -196,6 +196,20 @@ export function mensajeError(codigo: string): string {
       return 'No se pudo enviar el correo de invitación.'
     case 'sesion_invalida':
       return 'Tu sesión venció. Volvé a iniciar sesión.'
+    // Alta de distribuidor (2026-11-30).
+    case 'email_en_uso':
+    case 'ya_registrado':
+      return 'Ese mail ya tiene una cuenta en el sistema. Usá otro.'
+    case 'contrasena_corta':
+      return 'La contraseña tiene que tener al menos 8 caracteres.'
+    case 'contrasena_debil':
+      return 'La contraseña es muy débil. Usá una más larga o tocá «Generar».'
+    case 'descuento_invalido':
+      return 'El descuento tiene que estar entre 0 y 99 %.'
+    case 'empresa_invalida':
+      return 'Los distribuidores se agregan desde Buscatools.'
+    case 'cuenta_no_creada':
+      return 'No se pudo crear la cuenta. Intentá de nuevo.'
     case 'campos_no_permitidos':
     case 'datos_invalidos':
       return 'Los datos enviados no son válidos.'

@@ -92,6 +92,44 @@ export function invitarUsuario(d: DatosInvitacion): Promise<ResultadoInvitacion>
   return llamarFuncion({ accion: 'invitar', company_id: d.companyId, email: d.email, nombre: d.nombre, rol: d.rol })
 }
 
+export interface DatosDistribuidor {
+  /** La empresa que le comparte el catálogo (la activa: Buscatools). */
+  ownerId: string
+  nombre: string
+  email: string
+  password: string
+  /** Descuento sobre el PVP: su costo. */
+  descuento: number
+}
+
+/**
+ * Alta de distribuidor en un paso (2026-11-30): su cuenta con esa contraseña y
+ * su espacio con el catálogo compartido. Lo hace la Edge Function (la cuenta) y
+ * la base (todo lo demás, sólo para administradores generales).
+ */
+export async function crearDistribuidor(d: DatosDistribuidor): Promise<void> {
+  const respuesta = await supabase.functions.invoke<{ resultado?: string; error?: string }>('config-usuarios', {
+    body: {
+      accion: 'crear_distribuidor',
+      owner_company_id: d.ownerId,
+      nombre: d.nombre,
+      email: d.email,
+      password: d.password,
+      descuento: d.descuento,
+    },
+  })
+  const error: unknown = respuesta.error
+  if (error) {
+    if (error instanceof FunctionsHttpError) {
+      const json = (await (error.context as Response).json().catch(() => null)) as { error?: string } | null
+      throw new ErrorUsuarios(json?.error ?? 'desconocido')
+    }
+    if (error instanceof FunctionsFetchError) throw new ErrorUsuarios('sin_red')
+    throw new ErrorUsuarios('desconocido')
+  }
+  if (respuesta.data?.resultado !== 'distribuidor_creado') throw new ErrorUsuarios('desconocido')
+}
+
 export function reenviarInvitacion(membershipId: string): Promise<ResultadoInvitacion> {
   return llamarFuncion({ accion: 'reenviar', membership_id: membershipId })
 }

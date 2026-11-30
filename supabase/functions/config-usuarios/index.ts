@@ -90,6 +90,45 @@ Deno.serve(async (req) => {
 
   const redirectTo = destinoEnlace(origen)
 
+  // ── Alta de distribuidor (2026-11-30) ───────────────────────────────────────
+  // Cuenta con la contraseña que eligió el admin (ya confirmada: entra directo)
+  // y, en una transacción de la base, su espacio y el catálogo compartido. Si
+  // la base falla después de crear la cuenta, la cuenta se borra: no quedan
+  // cuentas sueltas sin empresa.
+  if (pedido.accion === 'crear_distribuidor') {
+    const { error: eVal } = await admin.rpc('config_validar_alta_distribuidor', {
+      p_actor: actor,
+      p_owner: pedido.ownerId,
+      p_email: pedido.email,
+    })
+    if (eVal) return errorDeBase(origen, eVal)
+
+    const { data: creado, error: eCre } = await admin.auth.admin.createUser({
+      email: pedido.email,
+      password: pedido.password,
+      email_confirm: true,
+      user_metadata: { full_name: pedido.nombre },
+    })
+    if (eCre || !creado.user) {
+      const c = clasificarErrorAuth(eCre)
+      console.error('config-usuarios: alta de distribuidor, cuenta no creada', c.error)
+      return responder(origen, c.status, { error: c.error === 'correo_no_enviado' ? 'cuenta_no_creada' : c.error })
+    }
+
+    const { data: companyId, error: eAlta } = await admin.rpc('config_alta_distribuidor', {
+      p_actor: actor,
+      p_owner: pedido.ownerId,
+      p_user: creado.user.id,
+      p_nombre: pedido.nombre,
+      p_descuento: pedido.descuento,
+    })
+    if (eAlta) {
+      await admin.auth.admin.deleteUser(creado.user.id)
+      return errorDeBase(origen, eAlta)
+    }
+    return responder(origen, 200, { resultado: 'distribuidor_creado', company_id: companyId })
+  }
+
   // ── Reenviar ───────────────────────────────────────────────────────────────
   if (pedido.accion === 'reenviar') {
     const { data, error } = await admin.rpc('config_preparar_reenvio', { p_actor: actor, p_membership: pedido.membershipId })

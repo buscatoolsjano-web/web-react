@@ -1,0 +1,23 @@
+.form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.mensaje {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+  user-select: all;
+}

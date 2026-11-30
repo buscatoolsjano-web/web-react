@@ -34,7 +34,7 @@ export function BotonPedirAlProveedor({ quoteId, aceptada }: { quoteId: string; 
   return (
     <>
       <Button
-        variant="primary"
+        variant="secondary"
         icon={<Icon name="arrow-right" size={16} />}
         disabled={!aceptada || pedido.isPending}
         title={aceptada ? undefined : 'Se pide al proveedor cuando el cliente acepta la cotización'}

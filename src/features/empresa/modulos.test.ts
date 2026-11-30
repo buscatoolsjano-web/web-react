@@ -28,10 +28,12 @@ describe('módulos por empresa', () => {
     expect(moduloDeRuta('/precios-viejos')).toBeNull()
   })
 
-  it('un distribuidor no entra a facturación, mails ni WhatsApp', () => {
+  it('un distribuidor tiene pedidos y entregas, pero no facturación, listas, mails ni WhatsApp', () => {
+    expect(rutaHabilitada('/ventas/pedidos', PRESET_DISTRIBUIDOR)).toBe(true)
+    expect(rutaHabilitada('/ventas/entregas/1', PRESET_DISTRIBUIDOR)).toBe(true)
     expect(rutaHabilitada('/ventas/facturas', PRESET_DISTRIBUIDOR)).toBe(false)
+    expect(rutaHabilitada('/precios', PRESET_DISTRIBUIDOR)).toBe(false)
     expect(rutaHabilitada('/emails', PRESET_DISTRIBUIDOR)).toBe(false)
     expect(rutaHabilitada('/whatsapp', PRESET_DISTRIBUIDOR)).toBe(false)
-    expect(rutaHabilitada('/precios', PRESET_DISTRIBUIDOR)).toBe(true)
   })
 })

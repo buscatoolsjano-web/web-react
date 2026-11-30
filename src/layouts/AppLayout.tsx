@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useIsMobile, useMediaQuery } from '@/hooks/useMediaQuery'
 import { useNoIndexar } from '@/hooks/useNoIndexar'
@@ -342,7 +342,10 @@ export function AppLayout() {
         <main className={styles.main} inert={abierto || undefined}>
           {session ? (
             <EstadoEmpresa cargando={empresa.cargando} error={empresa.error} sinEmpresa={!empresa.activa} onReintentar={empresa.reintentar} onSalir={() => void salirYVolverAlSitio()}>
-              {rutaPermitida ? (
+              {modulos != null && pathname === '/inicio' ? (
+                // Un distribuidor no tiene Inicio: entra directo al catálogo.
+                <Navigate to="/catalogo" replace />
+              ) : rutaPermitida ? (
                 <Outlet />
               ) : (
                 <EmptyState
