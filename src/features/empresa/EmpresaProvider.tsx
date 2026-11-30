@@ -4,6 +4,7 @@ import { listarMembresias, type Membresia } from '@/services/empresa/memberships
 import { useAuth } from '@/features/auth/useAuth'
 import { EmpresaContext, type EmpresaContextValue } from './empresaContext'
 import { guardarEmpresaPreferida, leerEmpresaPreferida } from './preferencia'
+import { registrarEmpresas } from './catalogoCompartido'
 
 
 
@@ -36,6 +37,11 @@ export function EmpresaProvider({ children }: { children: ReactNode }) {
     enabled: userId !== null,
     staleTime: 5 * 60_000,
   })
+
+  // Qué empresas leen el catálogo compartido. También acá, y no sólo en
+  // `listarMembresias`: al recargar, las membresías pueden llegar de la caché
+  // persistida sin pasar por el servicio. Es idempotente y barato.
+  useMemo(() => registrarEmpresas(membresias), [membresias])
 
   // La preferencia guardada sólo vale si sigue siendo una membresía real.
   const activa = useMemo<Membresia | null>(() => {

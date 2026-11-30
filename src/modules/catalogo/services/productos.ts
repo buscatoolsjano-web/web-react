@@ -1,4 +1,5 @@
 import { supabase } from '@/services/supabase/client'
+import { usaCatalogoCompartido } from '@/features/empresa/catalogoCompartido'
 import type { PlanDeConsulta } from '../lib/planDeConsulta'
 import { hoyIso, precioVigenteDe } from '../lib/precioVigente'
 import { resolverPrecio, type PvpDeProducto } from '../lib/pvp'
@@ -331,6 +332,9 @@ export async function consultarProductos(
   priceListId: string | null,
   esInterno: boolean,
 ): Promise<PaginaDeProductos> {
+  // Un distribuidor lee el catálogo de su proveedor, con la misma forma.
+  if (usaCatalogoCompartido(plan.companyId)) return consultarCompartido(plan)
+
   const { data: ranking, error: errorRpc } = await supabase.rpc('search_products', {
     p_company: plan.companyId,
     // Ver la nota en facetas.ts: los ausentes se omiten, no se mandan en
@@ -420,6 +424,34 @@ export async function consultarProductos(
   const ordenadas = ordenarPorRelevancia(filas, filasRanking)
 
   return { productos: conPvpAplicado(ordenadas.map(mapearListado), pvp), total }
+}
+
+/**
+ * El catálogo de un distribuidor (2026-11-30): el de su proveedor, por
+ * `catalogo_compartido_pagina`, que hace el ranking de `search_products` y trae
+ * las filas con la MISMA forma que el listado de acá, en un solo viaje. Sin
+ * costos ni stock; `precio` es el PVP del proveedor y cada fila trae su costo.
+ */
+async function consultarCompartido(plan: PlanDeConsulta): Promise<PaginaDeProductos> {
+  const { data, error } = await supabase.rpc('catalogo_compartido_pagina', {
+    p_company: plan.companyId,
+    ...(plan.texto !== null && { p_query: plan.texto }),
+    p_limit: plan.limite,
+    p_offset: plan.desplazamiento,
+    ...(plan.categoria !== null && { p_category: plan.categoria }),
+    ...(plan.marca !== null && { p_brand: plan.marca }),
+    p_attrs: plan.atributos,
+    ...(plan.subtipos !== null && { p_type: plan.subtipos }),
+    ...(plan.serie !== null && { p_series: [plan.serie] }),
+    p_ranges: plan.rangos,
+    p_orden: plan.orden,
+  })
+  if (error) throw new Error(`No se pudo leer el catálogo: ${error.message}`)
+  const r = (data ?? {}) as unknown as { total?: number; filas?: (FilaProducto & { costo_distribuidor?: number | null })[] }
+  return {
+    total: Number(r.total ?? 0),
+    productos: (r.filas ?? []).map((f) => ({ ...mapearListado(f), costoDistribuidor: f.costo_distribuidor ?? null })),
+  }
 }
 
 async function consultarProductosPorTextoDirecto(

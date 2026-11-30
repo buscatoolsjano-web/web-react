@@ -8963,6 +8963,22 @@ export type Database = {
       // Fase 87: el catálogo público. Las únicas tres funciones que puede
       // ejecutar alguien sin sesión. Agregadas a mano, como todo lo nuevo:
       // el generador reescribe tipos de todo el proyecto.
+      catalogo_compartido_atributos: { Args: { p_company: string }; Returns: Json }
+      catalogo_compartido_categorias: { Args: { p_company: string }; Returns: Json }
+      catalogo_compartido_facetas: {
+        Args: {
+          p_attrs?: Json
+          p_brand?: string
+          p_category?: string
+          p_company: string
+          p_con_atributos?: boolean
+          p_query?: string
+          p_ranges?: Json
+          p_series?: string[]
+          p_type?: string[]
+        }
+        Returns: Json
+      }
       catalogo_compartido_listar: {
         Args: {
           p_categoria?: string
@@ -8971,6 +8987,22 @@ export type Database = {
           p_pagina?: number
           p_por_pagina?: number
           p_query?: string
+        }
+        Returns: Json
+      }
+      catalogo_compartido_pagina: {
+        Args: {
+          p_attrs?: Json
+          p_brand?: string
+          p_category?: string
+          p_company: string
+          p_limit?: number
+          p_offset?: number
+          p_orden?: string
+          p_query?: string
+          p_ranges?: Json
+          p_series?: string[]
+          p_type?: string[]
         }
         Returns: Json
       }

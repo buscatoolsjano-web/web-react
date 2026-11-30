@@ -16,7 +16,8 @@ import { useEmpresa } from '@/features/empresa/useEmpresa'
 import { GuiaFiltros } from '@/modules/publico/components/GuiaFiltros'
 import { aplicarCambiosDeRango } from '@/modules/publico/lib/rangosGuia'
 import { ListadoProductos } from '../components/ListadoProductos'
-import { CatalogoCompartido } from '../components/CatalogoCompartido'
+import { FichaCompartida, PrecioDistribuidor } from '../components/CatalogoCompartido'
+import type { ProductoListado } from '../types'
 import { BarraCarrito } from '../components/BarraCarrito'
 import { ModalComparar } from '../components/ModalComparar'
 import { ModalEdicionMasiva } from '../components/ModalEdicionMasiva'
@@ -54,15 +55,19 @@ const PRODUCTO = { singular: 'producto', plural: 'productos' } as const
  */
 export function CatalogoPage() {
   const { activa } = useEmpresa()
-  return activa?.modulos != null ? <CatalogoCompartido /> : <CatalogoPropio />
-}
-
-function CatalogoPropio() {
-  const { activa } = useEmpresa()
   const { filtros, actualizar, limpiar } = useFiltrosCatalogo()
 
   const companyId = activa?.companyId ?? null
-  const esInterno = activa?.esInterno ?? false
+  /*
+   * Un distribuidor (2026-11-30) ve ESTA MISMA pantalla —lista o tabla, guía con
+   * fotos, filtros por columna— sobre el catálogo de su proveedor: los servicios
+   * leen `catalogo_compartido_*` (ver features/empresa/catalogoCompartido.ts).
+   * Acá sólo se le saca lo que no le corresponde (exportar, importar, alta,
+   * edición, carrito, comparar, stock) y el precio se lee como «PVP sugerido»
+   * con su costo debajo.
+   */
+  const esDistribuidor = activa?.modulos != null
+  const esInterno = (activa?.esInterno ?? false) && !esDistribuidor
 
   // El input es local y se vuelca a la URL con retraso: así no se dispara
   // una consulta por cada tecla.
@@ -144,10 +149,11 @@ function CatalogoPropio() {
    * decide la policy `products_write` (admin y employee). La pantalla sólo
    * evita ofrecer una acción que va a fallar.
    */
-  const puedeCrear = puedeCrearProductos(activa?.rol)
+  // Un distribuidor no da de alta ni edita productos: el catálogo es del proveedor.
+  const puedeCrear = puedeCrearProductos(activa?.rol) && !esDistribuidor
   // Importar actualiza en masa, así que es sólo para administradores (lo vuelve
   // a validar la RLS de products en cada update).
-  const esAdmin = activa?.rol === 'admin'
+  const esAdmin = activa?.rol === 'admin' && !esDistribuidor
   const [creando, setCreando] = useState(false)
   const [importando, setImportando] = useState(false)
   // Edición masiva de lo elegido (Fase 137): sólo admin, lo revalida la RLS.
@@ -441,6 +447,7 @@ function CatalogoPropio() {
                     Limpiar filtros
                   </Button>
                 ) : null}
+                {esDistribuidor ? null : (
                 <Button
                   variant="secondary"
                   size="sm"
@@ -454,6 +461,7 @@ function CatalogoPropio() {
                       : ' Exportando…'
                     : ` Exportar${seleccion.elegidos.length > 0 ? ` (${seleccion.elegidos.length})` : ''}`}
                 </Button>
+                )}
                 {esAdmin ? (
                   <Button variant="secondary" size="sm" onClick={() => setImportando(true)}>
                     <Icon name="upload" size={16} /> Importar
@@ -464,6 +472,7 @@ function CatalogoPropio() {
                     Nuevo
                   </Button>
                 ) : null}
+                {esDistribuidor ? null : (
                 <Button
                   variant="secondary"
                   size="sm"
@@ -479,6 +488,7 @@ function CatalogoPropio() {
                 >
                   Comparar{seleccion.elegidos.length > 0 ? ` (${seleccion.elegidos.length})` : ''}
                 </Button>
+                )}
                 {/* Editar en masa: un campo, un valor, para todos los elegidos.
                     Sólo admin —lo vuelve a decidir la RLS `products_write`—. */}
                 {esAdmin && seleccion.elegidos.length > 0 ? (
@@ -524,6 +534,12 @@ function CatalogoPropio() {
             definiciones={definiciones}
             priceListId={listaEfectiva?.id ?? null}
             conCarrito={esInterno}
+            {...(esDistribuidor
+              ? {
+                  etiquetaPrecio: 'PVP sugerido',
+                  precioCelda: (p: ProductoListado) => <PrecioDistribuidor pvp={p.precio} costo={p.costoDistribuidor ?? null} moneda={moneda} />,
+                }
+              : {})}
             seleccion={{
               elegidos: seleccion.ids,
               alternar: seleccion.alternar,
@@ -565,7 +581,10 @@ function CatalogoPropio() {
       {/* El producto va encima del catálogo, no en otra pantalla: la
           búsqueda, los filtros, la página y el scroll quedan atrás intactos
           porque nadie los tocó. */}
-      {seleccionado ? (
+      {seleccionado && esDistribuidor && companyId ? (
+        // La ficha del distribuidor: fotos, características, su costo y el PVP.
+        <FichaCompartida companyId={companyId} productId={seleccionado} onCerrar={cerrar} />
+      ) : seleccionado ? (
         <ModalProducto
           productoId={seleccionado}
           priceListId={listaEfectiva?.id ?? null}

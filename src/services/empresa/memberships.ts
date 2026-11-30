@@ -1,3 +1,4 @@
+import { registrarEmpresas } from '@/features/empresa/catalogoCompartido'
 import { supabase } from '@/services/supabase/client'
 
 /** Roles conocidos. Los internos ven costos y stock; los externos no. */
@@ -88,7 +89,7 @@ export async function listarMembresias(userId: string): Promise<Membresia[]> {
 
   if (error) throw new Error(`No se pudieron leer las empresas: ${error.message}`)
 
-  return (data ?? []).map((m) => ({
+  const membresias = (data ?? []).map((m) => ({
     companyId: m.company_id,
     companyName: m.companies?.name ?? '(sin nombre)',
     companySlug: m.companies?.slug ?? '',
@@ -109,4 +110,7 @@ export async function listarMembresias(userId: string): Promise<Membresia[]> {
       }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
   }))
+  // Los distribuidores leen el catálogo compartido (ver catalogoCompartido.ts).
+  registrarEmpresas(membresias)
+  return membresias
 }

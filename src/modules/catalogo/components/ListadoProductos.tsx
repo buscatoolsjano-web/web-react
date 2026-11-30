@@ -74,6 +74,8 @@ export interface ListadoProductosProps {
    * y se muestra con la tarifa tachada debajo.
    */
   precioCelda?: (producto: ProductoListado) => ReactNode
+  /** El encabezado de la columna de precio (un distribuidor ve «PVP sugerido»). */
+  etiquetaPrecio?: string
   /**
    * `false` cuando el listado vive DENTRO de un documento.
    *
@@ -182,6 +184,7 @@ export function ListadoProductos({
   filtroColumnas,
   accion = [],
   precioCelda,
+  etiquetaPrecio = 'Precio',
   navegable = true,
   claseDeFila,
   imagenesEager = false,
@@ -519,7 +522,7 @@ export function ListadoProductos({
               <th scope="col">Disponibilidad</th>
             )}
             <th scope="col" className={`${tabla.num} ${styles.colPrecio}`}>
-              Precio{moneda ? <span className={styles.aclaracion}> {moneda}</span> : null}
+              {etiquetaPrecio}{moneda ? <span className={styles.aclaracion}> {moneda}</span> : null}
             </th>
             {conCarrito ? (
               <th scope="col" className={styles.colCarrito}>

@@ -121,6 +121,13 @@ export function AppLayout() {
   // Un módulo que la empresa no tiene no se abre ni con el link directo
   // (módulos por empresa, 2026-11-27). La base igual lo rechaza.
   const rutaPermitida = rutaHabilitada(pathname, modulos)
+
+  // Un distribuidor trabaja con SU marca (2026-11-30): la pestaña del navegador
+  // dice el nombre de su empresa, no «Buscatools ERP».
+  const nombreEmpresa = empresa.activa?.companyName ?? null
+  useEffect(() => {
+    if (modulos != null && nombreEmpresa) document.title = nombreEmpresa
+  }, [modulos, nombreEmpresa])
   const conCajon = isMobile || isTablet
 
   // Cerrar el cajón al cruzar de breakpoint o al cambiar de ruta. Se ajusta

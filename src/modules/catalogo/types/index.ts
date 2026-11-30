@@ -262,6 +262,12 @@ export interface ProductoListado {
    * ninguna FOTO: un diagrama de catálogo compartido no cuenta como foto.
    */
   imagen: ImagenProducto | null
+  /**
+   * Sólo en el catálogo de un distribuidor (2026-11-30): lo que él le paga al
+   * proveedor. Ahí `precio` es el PVP del proveedor («precio de venta
+   * sugerido»). Ausente en el catálogo propio.
+   */
+  costoDistribuidor?: number | null
 }
 
 /**

@@ -78,7 +78,10 @@ export interface FichaCompartida {
   categoria: { id: string; nombre: string } | null
   imagenes: string[]
   atributos: { etiqueta: string; valor: string; unidad: string | null }[]
+  /** Su costo: lo que le paga al proveedor. */
   precio: number | null
+  /** El PVP del proveedor: el precio de venta sugerido. */
+  pvp: number | null
   moneda: string | null
   proveedor: string
 }

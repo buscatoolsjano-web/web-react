@@ -1,4 +1,5 @@
 import { supabase } from '@/services/supabase/client'
+import { usaCatalogoCompartido } from '@/features/empresa/catalogoCompartido'
 import type {
   CategoriaResumen,
   DefinicionAtributo,
@@ -92,15 +93,19 @@ export async function crearCategoriaDelCatalogo(companyId: string, nombre: strin
  * que siempre da cero es peor que un filtro que no está.
  */
 export async function listarCategorias(companyId: string): Promise<CategoriaResumen[]> {
-  const { data, error } = await supabase
-    .from('product_categories')
-    .select('id, name, slug, slug_publico, needs_review, position')
-    .eq('company_id', companyId)
-    .eq('is_active', true)
-    .order('position')
+  // Un distribuidor: los rubros del catálogo de su proveedor (2026-11-30).
+  const { data, error } = usaCatalogoCompartido(companyId)
+    ? await supabase.rpc('catalogo_compartido_categorias', { p_company: companyId })
+    : await supabase
+        .from('product_categories')
+        .select('id, name, slug, slug_publico, needs_review, position')
+        .eq('company_id', companyId)
+        .eq('is_active', true)
+        .order('position')
 
   if (error) throw new Error(`No se pudieron leer las categorías: ${error.message}`)
-  return (data ?? []).map((c) => ({
+  type Fila = { id: string; name: string; slug: string; slug_publico: string | null; needs_review: boolean }
+  return ((data ?? []) as unknown as Fila[]).map((c) => ({
     id: c.id,
     nombre: c.name,
     slug: c.slug,
@@ -136,7 +141,11 @@ export async function listarDefinicionesDeAtributos(
       .order('position')
       .order('key')
 
-  let { data, error } = await pedir(COLUMNAS_CON_OPCIONES)
+  // Un distribuidor: las características del catálogo de su proveedor, con la
+  // misma forma (2026-11-30).
+  let { data, error } = usaCatalogoCompartido(companyId)
+    ? await supabase.rpc('catalogo_compartido_atributos', { p_company: companyId })
+    : await pedir(COLUMNAS_CON_OPCIONES)
 
   // La lista cerrada de valores vive sólo en la base de São Paulo (Fase 30), y
   // `show_in_sheet` sólo a partir de la Fase 43. Contra una base que todavía no
@@ -294,7 +303,7 @@ export async function obtenerFacetas(plan: PlanDeConsulta): Promise<Facetas> {
   // generados los marcan opcionales porque tienen DEFAULT NULL en la función,
   // y con `exactOptionalPropertyTypes` pasar un undefined explícito no es lo
   // mismo que no pasar la clave. El resultado en la base es idéntico.
-  const { data, error } = await supabase.rpc('catalog_facets', {
+  const comunes = {
     p_company: plan.companyId,
     ...(plan.texto !== null && { p_query: plan.texto }),
     ...(plan.categoria !== null && { p_category: plan.categoria }),
@@ -303,6 +312,13 @@ export async function obtenerFacetas(plan: PlanDeConsulta): Promise<Facetas> {
     ...(plan.serie !== null && { p_series: [plan.serie] }),
     p_attrs: plan.atributos,
     p_ranges: plan.rangos,
+    p_con_atributos: plan.conAtributos,
+  }
+  // Un distribuidor: los filtros del catálogo de su proveedor (2026-11-30).
+  const { data, error } = usaCatalogoCompartido(plan.companyId)
+    ? await supabase.rpc('catalogo_compartido_facetas', comunes)
+    : await supabase.rpc('catalog_facets', {
+    ...comunes,
     // Fase 22: las facetas cuentan lo MISMO que el listado. Sin esto, el
     // filtro prometía 4.200 productos de una marca desactivada y la lista
     // mostraba cero.
@@ -316,7 +332,6 @@ export async function obtenerFacetas(plan: PlanDeConsulta): Promise<Facetas> {
      * Quién decide es `necesitaFacetasDeAtributo`, la misma función que usa
      * el panel para saber si los dibuja.
      */
-    p_con_atributos: plan.conAtributos,
   })
 
   if (error) throw new Error(`No se pudieron leer los filtros: ${error.message}`)
