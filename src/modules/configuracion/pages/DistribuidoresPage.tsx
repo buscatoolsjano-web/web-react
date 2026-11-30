@@ -70,7 +70,7 @@ export function DistribuidoresPage() {
         <EmptyState
           icon="users"
           title="Todavía no hay distribuidores"
-          description="Creá uno desde el selector de empresa: Agregar empresa → Tipo: Distribuidor."
+          description="Agregá uno desde Configuración → Usuarios → Agregar distribuidor."
         />
       ) : (
         <div className={styles.cuerpo}>

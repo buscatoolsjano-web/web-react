@@ -1,71 +1,15 @@
 import { supabase } from '@/services/supabase/client'
-import type { ProductoListado } from '../types'
-import { AJUSTES_POR_DEFECTO, type AjustesDistribuidor } from '../lib/precioDistribuidor'
 
 /**
- * Catálogo compartido con distribuidores (2026-11-27) — Fase 2.
+ * Catálogo compartido con distribuidores (2026-11-27).
  *
  * El distribuidor es una empresa propia y NO lee la tabla de productos del
  * proveedor: todo pasa por `catalogo_compartido_*`, que devuelven sólo campos
- * seguros (nada de costos, otras listas ni stock) y SU precio. Ver la migración
- * 20261127170140.
+ * seguros (nada de costos, otras listas ni stock). La página, los filtros, los
+ * rubros y las características van por los servicios de siempre (ver
+ * features/empresa/catalogoCompartido.ts); acá queda la ficha y lo del dueño:
+ * compartir, el panel, los límites y la suspensión.
  */
-
-export interface ItemCompartido {
-  id: string
-  sku: string
-  nombre: string
-  modelo: string | null
-  marca: { id: string; nombre: string } | null
-  categoria: { id: string; nombre: string } | null
-  imagen: string | null
-  precio: number | null
-}
-
-export interface OpcionFiltro {
-  id: string
-  nombre: string
-  cantidad: number
-}
-
-export interface PaginaCompartida {
-  /** `null` = esta empresa no tiene un catálogo compartido. */
-  proveedor: string | null
-  moneda: string | null
-  total: number
-  productos: ItemCompartido[]
-  categorias: OpcionFiltro[]
-  marcas: OpcionFiltro[]
-}
-
-export interface FiltrosCompartido {
-  q: string
-  categoria: string | null
-  marca: string | null
-  pagina: number
-  porPagina: number
-}
-
-export async function listarCompartido(companyId: string, f: FiltrosCompartido): Promise<PaginaCompartida> {
-  const { data, error } = await supabase.rpc('catalogo_compartido_listar', {
-    p_company: companyId,
-    ...(f.q.trim() !== '' && { p_query: f.q.trim() }),
-    ...(f.categoria !== null && { p_categoria: f.categoria }),
-    ...(f.marca !== null && { p_marca: f.marca }),
-    p_pagina: f.pagina,
-    p_por_pagina: f.porPagina,
-  })
-  if (error) throw new Error(`No se pudo leer el catálogo compartido: ${error.message}`)
-  const r = (data ?? {}) as Partial<PaginaCompartida>
-  return {
-    proveedor: r.proveedor ?? null,
-    moneda: r.moneda ?? null,
-    total: Number(r.total ?? 0),
-    productos: r.productos ?? [],
-    categorias: r.categorias ?? [],
-    marcas: r.marcas ?? [],
-  }
-}
 
 export interface FichaCompartida {
   id: string
@@ -90,41 +34,6 @@ export async function fichaCompartida(companyId: string, productId: string): Pro
   const { data, error } = await supabase.rpc('catalogo_compartido_producto', { p_company: companyId, p_product: productId })
   if (error) throw new Error(`No se pudo leer el producto: ${error.message}`)
   return (data as FichaCompartida | null) ?? null
-}
-
-/**
- * Un producto compartido con la forma del listado del catálogo, para que el
- * buscador de líneas de la cotización lo use sin saber de dónde vino.
- *
- * `precio` es el que se propone en la línea: el de VENTA del distribuidor en la
- * moneda del documento (ver lib/precioDistribuidor.ts), o `null` si no se
- * puede calcular en esa moneda.
- */
-export function comoProductoListado(p: ItemCompartido, precio: number | null): ProductoListado {
-  return {
-    enCatalogo: true,
-    motivoFueraDelCatalogo: null,
-    id: p.id,
-    sku: p.sku,
-    nombre: p.nombre,
-    modelo: p.modelo,
-    serie: null,
-    tipo: null,
-    esKit: false,
-    necesitaRevision: false,
-    marca: p.marca,
-    categoria: p.categoria ? { ...p.categoria, slug: '' } : null,
-    atributos: {},
-    precio,
-    precioOrigen: precio === null ? 'ninguno' : 'tarifa',
-    precioTarifa: precio,
-    precioDesde: null,
-    stock: null,
-    disponible: null,
-    imagen: p.imagen
-      ? { url: p.imagen, thumbUrl: p.imagen, kind: 'product_image', posicion: 0, esPrincipal: true }
-      : null,
-  }
 }
 
 // ── Lo del dueño: compartir el catálogo (sólo administradores generales) ──────
@@ -189,47 +98,6 @@ export async function guardarCompartido(c: CambioCompartido): Promise<void> {
   if (error) {
     const codigo = Object.keys(MENSAJES).find((k) => error.message.includes(k))
     throw new Error(codigo ? MENSAJES[codigo] : 'No se pudo guardar el catálogo compartido.')
-  }
-}
-
-// ── Lo del distribuidor: su margen y su moneda (Fase 3) ──────────────────────
-
-export async function leerAjustesDistribuidor(companyId: string): Promise<AjustesDistribuidor> {
-  const { data, error } = await supabase
-    .from('precios_distribuidor')
-    .select('margen_pct, margenes_rubro, moneda_venta, tipo_cambio')
-    .eq('company_id', companyId)
-    .maybeSingle()
-  if (error) throw new Error(`No se pudieron leer tus precios de venta: ${error.message}`)
-  if (!data) return AJUSTES_POR_DEFECTO
-  const rubros: Record<string, number> = {}
-  for (const [k, v] of Object.entries((data.margenes_rubro ?? {}) as Record<string, unknown>)) {
-    const n = Number(v)
-    if (Number.isFinite(n)) rubros[k] = n
-  }
-  return {
-    margenPct: Number(data.margen_pct),
-    margenesRubro: rubros,
-    monedaVenta: data.moneda_venta,
-    tipoCambio: Number(data.tipo_cambio),
-  }
-}
-
-export async function guardarAjustesDistribuidor(companyId: string, a: AjustesDistribuidor): Promise<void> {
-  const { error } = await supabase.from('precios_distribuidor').upsert({
-    company_id: companyId,
-    margen_pct: a.margenPct,
-    margenes_rubro: a.margenesRubro,
-    moneda_venta: a.monedaVenta,
-    tipo_cambio: a.tipoCambio,
-    updated_at: new Date().toISOString(),
-  })
-  if (error) {
-    throw new Error(
-      /row-level security|permission/i.test(error.message)
-        ? 'Sólo un administrador de tu empresa puede cambiar los precios de venta.'
-        : 'No se pudieron guardar los precios de venta.',
-    )
   }
 }
 
