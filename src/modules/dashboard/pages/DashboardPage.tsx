@@ -7,6 +7,7 @@ import { Icon } from '@/components/icons/Icon'
 import { useEmpresa } from '@/features/empresa/useEmpresa'
 import { etiquetaRol } from '@/modules/configuracion/lib/usuarios'
 import { AvisoPreventivos } from '@/modules/mantenimiento/components/AvisoPreventivos'
+import { AvisoPedidosDistribuidores } from '@/modules/ventas/components/AvisoPedidosDistribuidores'
 import { AccesosRapidos } from '../components/AccesosRapidos'
 import { VistaOperativa } from '../components/VistaOperativa'
 import { VistaVentas } from '../components/VistaVentas'
@@ -101,6 +102,7 @@ export function DashboardPage() {
       ) : null}
 
       {/* Los preventivos vencidos o por vencer (2026-11). Si no hay, no ocupa nada. */}
+      <AvisoPedidosDistribuidores />
       <AvisoPreventivos />
 
       {acomodando ? (

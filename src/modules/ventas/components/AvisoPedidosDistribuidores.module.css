@@ -1,0 +1,24 @@
+.lista {
+  display: grid;
+  gap: 4px;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.monto {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.mas {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+}

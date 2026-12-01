@@ -4203,6 +4203,44 @@ export type Database = {
           },
         ]
       }
+      pedidos_distribuidor: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          distributor_company_id: string
+          id: string
+          owner_company_id: string
+          quote_id: string
+          sales_order_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          distributor_company_id: string
+          id?: string
+          owner_company_id: string
+          quote_id: string
+          sales_order_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          distributor_company_id?: string
+          id?: string
+          owner_company_id?: string
+          quote_id?: string
+          sales_order_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pedidos_distribuidor_sales_order_id_fkey"
+            columns: ["sales_order_id"]
+            isOneToOne: false
+            referencedRelation: "sales_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       price_lists: {
         Row: {
           company_id: string

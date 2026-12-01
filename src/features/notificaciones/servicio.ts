@@ -1,6 +1,7 @@
 import { asignadosAMi, avisosDeSincronizacion } from '@/modules/emails/services/bandeja'
 import { listarChats } from '@/modules/chat/services/chat'
 import { listarConsultas } from '@/modules/ventas/services/consultas'
+import { pedidosDeDistribuidoresPendientes } from '@/modules/ventas/services/pedidosDistribuidores'
 
 /**
  * Las notificaciones (Fase 33 · E1).
@@ -162,6 +163,27 @@ async function consultasSinAtender(companyId: string): Promise<Notificacion[]> {
 }
 
 /**
+ * Pedidos de distribuidores a confirmar (2026-12-01). Se derivan del pedido en
+ * borrador: al confirmarlo o cancelarlo, el aviso se va solo.
+ */
+async function pedidosDeDistribuidores(companyId: string): Promise<Notificacion[]> {
+  try {
+    const pedidos = await pedidosDeDistribuidoresPendientes(companyId)
+    return pedidos.map((p) => ({
+      id: `pedido-distribuidor:${p.pedidoId}`,
+      tipo: 'alerta' as const,
+      de: p.distribuidor,
+      titulo: `Te hizo un pedido (${p.numero})`,
+      detalle: p.total !== null && p.moneda ? `${p.moneda} ${p.total.toLocaleString('es-AR', { maximumFractionDigits: 2 })} · a confirmar` : 'A confirmar',
+      cuando: p.cuando,
+      destino: `/ventas/pedidos/${p.pedidoId}`,
+    }))
+  } catch {
+    return []
+  }
+}
+
+/**
  * Todas las notificaciones, más recientes primero.
  *
  * Las fuentes se piden EN PARALELO: son independientes, y en serie la espera
@@ -171,11 +193,12 @@ export async function misNotificaciones(
   companyId: string,
   userId: string,
 ): Promise<Notificacion[]> {
-  const [problemas, consultas, correos, chats] = await Promise.all([
+  const [problemas, consultas, correos, chats, pedidos] = await Promise.all([
     problemasDeCorreo(companyId),
     consultasSinAtender(companyId),
     correosParaMi(companyId, userId),
     chatsParaMi(companyId),
+    pedidosDeDistribuidores(companyId),
   ])
   // Los problemas van SIEMPRE primero, sin importar la fecha: que el correo
   // haya dejado de entrar importa más que cualquier mensaje suelto, y además
@@ -184,5 +207,6 @@ export async function misNotificaciones(
   const personales = [...correos, ...chats].sort((a, b) =>
     (b.cuando ?? '').localeCompare(a.cuando ?? ''),
   )
-  return [...problemas, ...consultas, ...personales]
+  // Los pedidos de distribuidores, junto a las consultas: plata esperando.
+  return [...problemas, ...pedidos, ...consultas, ...personales]
 }
