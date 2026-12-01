@@ -6412,6 +6412,51 @@ export type Database = {
           },
         ]
       }
+      sales_quote_revisions: {
+        Row: {
+          cabecera: Json
+          company_id: string
+          created_at: string
+          created_by: string | null
+          currency_code: string | null
+          id: string
+          lineas: Json
+          quote_id: string
+          revision: number
+          subtotal: number | null
+          tax_amount: number | null
+          total: number | null
+        }
+        Insert: {
+          cabecera: Json
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          currency_code?: string | null
+          id?: string
+          lineas: Json
+          quote_id: string
+          revision: number
+          subtotal?: number | null
+          tax_amount?: number | null
+          total?: number | null
+        }
+        Update: {
+          cabecera?: Json
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          currency_code?: string | null
+          id?: string
+          lineas?: Json
+          quote_id?: string
+          revision?: number
+          subtotal?: number | null
+          tax_amount?: number | null
+          total?: number | null
+        }
+        Relationships: []
+      }
       sales_quotes: {
         Row: {
           follow_up_note: string | null
@@ -6443,6 +6488,7 @@ export type Database = {
           perception_pct: number | null
           price_list_id: string | null
           quote_date: string
+          revision: number
           review_reason: string | null
           salesperson_id: string | null
           series_code: string | null
@@ -6486,6 +6532,7 @@ export type Database = {
           perception_pct?: number | null
           price_list_id?: string | null
           quote_date: string
+          revision: number
           review_reason?: string | null
           salesperson_id?: string | null
           series_code?: string | null
@@ -6529,6 +6576,7 @@ export type Database = {
           perception_pct?: number | null
           price_list_id?: string | null
           quote_date?: string
+          revision?: number
           review_reason?: string | null
           salesperson_id?: string | null
           series_code?: string | null
@@ -10507,6 +10555,10 @@ export type Database = {
           capability: string
           company_id: string
         }[]
+      }
+      nueva_revision_cotizacion: {
+        Args: { p_esperado: string | null; p_quote: string }
+        Returns: Json
       }
       next_document_number: {
         Args: { p_company: string; p_doc_type: string; p_series?: string }

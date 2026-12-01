@@ -1,6 +1,7 @@
 import type { DefinicionAtributo } from '@/modules/catalogo/types'
 import { partesDeDescripcion, type DatosProductoImpreso, type ParteDescripcion } from './descripcionProducto'
 import { formatearDomicilio } from './formato'
+import { numeroConRevision } from './revisiones'
 import type { DocumentoDetalle, LineaDocumento, TipoDocumento } from '../types'
 
 /**
@@ -258,7 +259,8 @@ export function construirImprimible(
     tipo: doc.tipo,
     titulo: tituloDeHoja(ver, doc.tipo, doc.moneda),
     subtitulo: doc.titulo,
-    numero: doc.numero,
+    // «COTI-00012 · Rev. B» cuando hubo revisiones (2026-12-01).
+    numero: numeroConRevision(doc.numero, doc.revision),
     fecha: doc.fecha,
     cliente: doc.clienteNombre,
     clienteCuit: doc.clienteCuit,

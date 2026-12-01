@@ -344,7 +344,7 @@ function columnasDetalle(tipo: TipoDocumento): string {
   // global, percepción y validez; la entrega no tiene forma de pago.
   const propios =
     tipo === 'cotizacion'
-      ? ', payment_terms, valid_until, discount_pct, perception_pct, price_list_id'
+      ? ', payment_terms, valid_until, discount_pct, perception_pct, price_list_id, revision'
       : tipo === 'pedido'
         ? // Fase 17 · E3: el pedido elige a qué domicilio se entrega, y el
           // remito lo congela al emitirse.
@@ -539,6 +539,8 @@ export async function obtenerDocumento(
     creadoPor: f.creador?.full_name ?? null,
     creadoEn: f.created_at,
     actualizadoEn: f.updated_at,
+    // Revisiones de cotización (2026-12-01): 0 = A.
+    revision: Number((f as { revision?: number | null }).revision ?? 0),
     lineas: ((lineas ?? []) as unknown as FilaLinea[]).map((l, i) => aLinea(tipo, l, i)),
     origen:
       c.fkOrigen && f.origen

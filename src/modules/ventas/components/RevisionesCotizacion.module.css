@@ -1,0 +1,87 @@
+.panel {
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.titulo {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-base);
+}
+
+.lista {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.chico {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.subtitulo {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.cambios {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.agregada {
+  color: var(--color-success, #15803d);
+}
+
+.quitada {
+  color: var(--color-danger, #b91c1c);
+  text-decoration: line-through;
+}
+
+.cambiada {
+  color: var(--text);
+}
+
+.tablaScroll {
+  overflow-x: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.tabla th,
+.tabla td {
+  padding: 4px var(--space-2);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.num {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.capitulo {
+  font-weight: 700;
+}
+
+.alternativa {
+  color: var(--text-muted);
+}

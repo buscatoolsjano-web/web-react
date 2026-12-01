@@ -33,6 +33,8 @@ import { tieneModulo } from '@/features/empresa/modulos'
 import { BotonPedirAlProveedor } from '../components/BotonPedirAlProveedor'
 import { useAccionesDocumento } from '../components/AccionesDocumento'
 import { PanelSeguimiento } from '../components/PanelSeguimiento'
+import { BotonNuevaRevision, PanelRevisiones } from '../components/RevisionesCotizacion'
+import { numeroConRevision } from '../lib/revisiones'
 import { AvisoAutoridadStel } from '../components/AvisoAutoridadStel'
 import { AvisosHistoricos } from '../components/AvisosHistoricos'
 import { CadenaDocumento } from '../components/CadenaDocumento'
@@ -410,6 +412,8 @@ function Detalle() {
   const lineas = useMemo(() => (doc ? ordenarLineas(doc.lineas) : []), [doc])
   // La cotización ya tiene pedido si el panel de relacionados encontró uno.
   const yaTienePedido = (relacionados.data?.pedidos.length ?? 0) > 0
+  // «Nueva revisión» (2026-12-01): congela la versión actual. Con pedido ya no.
+  const puedeRevisar = escribe && !yaTienePedido
 
   // Mientras se edita, las acciones del documento no se ofrecen: duplicar o
   // cancelar con un borrador a medias es perder el borrador.
@@ -831,7 +835,7 @@ function Detalle() {
         // cancelar no van: con un borrador a medias se pierde.
         <ActionBar
           pegajosa
-          titulo={doc.numero}
+          titulo={numeroConRevision(doc.numero, doc.revision)}
           pasos={circuito}
           primary={
             <Button
@@ -887,7 +891,7 @@ function Detalle() {
         <ActionBar
           pegajosa
           volver={volver}
-          titulo={doc.numero}
+          titulo={numeroConRevision(doc.numero, doc.revision)}
           pasos={circuito}
           /*
             Acá vivía «Marcar como enviada», que se sacó en la Fase 43.
@@ -945,9 +949,10 @@ function Detalle() {
           more={
             // «Marcar rechazada» se mudó al seguimiento (2026-11), arriba de las
             // líneas, como «Marcar perdida…» y con su motivo.
-            acciones.hayMas || enviarPorMail ? (
+            acciones.hayMas || enviarPorMail || puedeRevisar ? (
               <MoreMenu>
                 {enviarPorMail}
+                {puedeRevisar ? <BotonNuevaRevision doc={doc} onHecho={() => void refrescar()} /> : null}
                 {acciones.mas}
               </MoreMenu>
             ) : null
@@ -979,6 +984,7 @@ function Detalle() {
           onCambio={() => void refrescar()}
         />
       ) : null}
+      {!editando ? <PanelRevisiones doc={doc} /> : null}
 
       <DocumentTabs
         id={idPestanas}

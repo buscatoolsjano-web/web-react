@@ -278,6 +278,8 @@ export interface DocumentoDetalle {
   creadoEn: string
   actualizadoEn: string
   lineas: LineaDocumento[]
+  /** Sólo cotizaciones: la revisión vigente (0 = A). Ver lib/revisiones.ts. */
+  revision?: number
   /** Documento origen, si lo hay. */
   origen: { tipo: TipoDocumento; id: string; numero: string } | null
 }
