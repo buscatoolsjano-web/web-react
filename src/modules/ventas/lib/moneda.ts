@@ -11,8 +11,11 @@
  * otra moneda no se sugiere (ver `precioSugerido`).
  */
 
-/** Las monedas de `public.currencies`. */
-export const MONEDAS_DOCUMENTO = ['USD', 'ARS', 'EUR'] as const
+/**
+ * Las monedas de `public.currencies`. Desde 2026-12-01 también las de los países
+ * de los distribuidores (CLP, UYU, PYG, BOB, BRL, PEN, COP, MXN).
+ */
+export const MONEDAS_DOCUMENTO = ['USD', 'ARS', 'EUR', 'CLP', 'UYU', 'PYG', 'BOB', 'BRL', 'PEN', 'COP', 'MXN'] as const
 
 export const CODIGO_MONEDA_REQUERIDA = 'DOCUMENT_CURRENCY_REQUIRED'
 

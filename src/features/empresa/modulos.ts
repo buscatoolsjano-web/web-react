@@ -29,11 +29,12 @@ export const MODULOS = [
 export type ClaveModulo = (typeof MODULOS)[number]['clave']
 
 /**
- * Lo que trae un distribuidor nuevo, además de lo básico: pedidos y notas de
+ * Lo que trae un distribuidor nuevo, además de lo básico: su casilla de mail
+ * (2026-12-01: conecta su Gmail y manda sus cotizaciones), pedidos y notas de
  * entrega (2026-11-30, «cotización, pedido de venta y nota de entrega»; sin
  * listas de precios ni informes: mientras menos cosas, mejor).
  */
-export const PRESET_DISTRIBUIDOR: readonly ClaveModulo[] = ['pedidos']
+export const PRESET_DISTRIBUIDOR: readonly ClaveModulo[] = ['emails', 'pedidos']
 
 /** `null`/`undefined` = la empresa tiene todos los módulos. */
 export function tieneModulo(modulos: readonly string[] | null | undefined, clave: ClaveModulo): boolean {

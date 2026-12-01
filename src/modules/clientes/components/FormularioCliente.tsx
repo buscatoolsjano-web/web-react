@@ -52,8 +52,8 @@ export interface FormularioClienteProps {
   onCancelar: () => void
 }
 
-/** Las tres monedas que existen en `currencies`. */
-const MONEDAS = ['USD', 'ARS', 'EUR'] as const
+/** Las monedas que existen en `currencies` (con las de otros países desde 2026-12-01). */
+const MONEDAS = ['USD', 'ARS', 'EUR', 'CLP', 'UYU', 'PYG', 'BOB', 'BRL', 'PEN', 'COP', 'MXN'] as const
 
 /**
  * Alta y edición del cliente.

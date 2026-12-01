@@ -8949,6 +8949,10 @@ export type Database = {
         }
         Returns: Json
       }
+      catalogo_compartido_impresion: {
+        Args: { p_company: string; p_ids: string[] }
+        Returns: Json
+      }
       catalogo_compartido_pagina: {
         Args: {
           p_attrs?: Json

@@ -14,7 +14,9 @@ describe('moneda del documento (Fase 14 E3)', () => {
   })
 
   it('las monedas son las de la tabla currencies', () => {
-    expect([...MONEDAS_DOCUMENTO]).toEqual(['USD', 'ARS', 'EUR'])
+    // Las tres de siempre primero; después las de los países de los
+    // distribuidores (migración 20261201134430).
+    expect([...MONEDAS_DOCUMENTO]).toEqual(['USD', 'ARS', 'EUR', 'CLP', 'UYU', 'PYG', 'BOB', 'BRL', 'PEN', 'COP', 'MXN'])
   })
 
   it('un precio de lista en otra moneda no se sugiere (FX_POLICY = UNDEFINED)', () => {

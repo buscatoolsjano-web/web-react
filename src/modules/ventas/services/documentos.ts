@@ -1,4 +1,5 @@
 import { supabase } from '@/services/supabase/client'
+import { usaCatalogoCompartido } from '@/features/empresa/catalogoCompartido'
 import type { DatosProductoImpreso } from '../lib/descripcionProducto'
 import { separarMotivos } from '../lib/estados'
 import { DOC_TYPE_DE } from '../lib/autoridad'
@@ -673,6 +674,10 @@ export async function datosDeProductosImpresos(
   const ids = [...new Set(productoIds)]
   if (ids.length === 0) return new Map()
 
+  // Un distribuidor cotiza con productos de su proveedor: la foto y los datos
+  // salen de `catalogo_compartido_impresion` (2026-12-01).
+  if (usaCatalogoCompartido(companyId)) return datosImpresosCompartidos(companyId, ids)
+
   const [productos, imagenes] = await Promise.all([
     supabase
       .from('products')
@@ -732,6 +737,39 @@ export async function datosDeProductosImpresos(
         atributos: {},
       })
     }
+  }
+  return datos
+}
+
+/** Lo mismo que `datosDeProductosImpresos`, para los productos compartidos. */
+async function datosImpresosCompartidos(companyId: string, ids: string[]): Promise<Map<string, DatosProductoImpreso>> {
+  const { data, error } = await supabase.rpc('catalogo_compartido_impresion', { p_company: companyId, p_ids: ids })
+  if (error) throw new Error(`No se pudieron leer los productos: ${error.message}`)
+  type Fila = {
+    id: string
+    model_code: string | null
+    series: string | null
+    origin_country: string | null
+    ncm_code: string | null
+    product_type: string | null
+    attributes: unknown
+    brands: { name: string } | null
+    product_categories: { slug: string } | null
+    foto: string | null
+  }
+  const datos = new Map<string, DatosProductoImpreso>()
+  for (const p of (data ?? []) as unknown as Fila[]) {
+    datos.set(p.id, {
+      foto: p.foto,
+      marca: p.brands?.name ?? null,
+      modelo: p.model_code,
+      origen: p.origin_country,
+      ncm: p.ncm_code,
+      tipo: p.product_type,
+      serie: p.series,
+      categoria: p.product_categories?.slug ?? null,
+      atributos: (p.attributes ?? {}) as Record<string, unknown>,
+    })
   }
   return datos
 }
