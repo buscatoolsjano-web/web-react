@@ -68,6 +68,12 @@ jobs:
           # la autorización la da el JWT de Supabase de cada persona.
           VITE_EMAILS_API_URL: https://buscatools-erp-email-api-545134968830.us-east1.run.app
 
+      # ¿Carga cada pantalla del build? (2026-12-01) El listado de Cotizaciones
+      # se cayó en producción con todos los tests en verde: un ciclo entre
+      # bloques del build dejaba una constante sin evaluar. Eso sólo existe en
+      # dist/, así que se prueba sobre dist/: cada pantalla en un proceso nuevo.
+      - run: npm run build:verificar
+
       # Prerender del sitio público (Fase 88 · SEO). Escribe en dist/ un
       # index.html real por producto y por categoría —con 200, que es lo único
       # que un buscador indexa— más sitemap.xml y robots.txt. Lee las RPC

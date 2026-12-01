@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:verificar": "node scripts/verificar-build.mjs",
     "prerender": "node scripts/fase88-prerender.mjs",
     "preview": "npm run build && vite preview",
     "lint": "eslint .",
