@@ -2,6 +2,7 @@ import { supabase } from '@/services/supabase/client'
 import { usaCatalogoCompartido } from '@/features/empresa/catalogoCompartido'
 import type { DatosProductoImpreso } from '../lib/descripcionProducto'
 import { separarMotivos } from '../lib/estados'
+import { numeroConRevision } from '../lib/revisiones'
 import { DOC_TYPE_DE } from '../lib/autoridad'
 import type {
   DocumentoDetalle,
@@ -117,7 +118,7 @@ function columnasListado(tipo: TipoDocumento): string {
    * no. Ver `nombreDelVendedor`.
    */
   const creador = ', creador:profiles!created_by ( full_name )'
-  const segundo = tipo === 'pedido' ? ', fulfillment_status' : ''
+  const segundo = tipo === 'pedido' ? ', fulfillment_status' : tipo === 'cotizacion' ? ', revision' : ''
   return `
     id, number, original_number, ${c.campoFecha}, title, currency_code, total,
     ${c.campoEstado}${segundo}, needs_review, review_reason, number_outlier,
@@ -164,7 +165,8 @@ function aFila(tipo: TipoDocumento, f: FilaCruda): DocumentoListado {
     // Para el histórico `number` y `original_number` son el mismo valor: la
     // migración conservó el número literal. Se muestra el original cuando
     // existe, para que lo que se ve en pantalla sea lo que estaba en el legacy.
-    numero: f.original_number ?? f.number,
+    // Las cotizaciones revisadas llevan su letra (2026-12-01): COTI-00012 · Rev. C.
+    numero: numeroConRevision(f.original_number ?? f.number, aNumero(f['revision']) ?? 0),
     fecha: aTexto(f[c.campoFecha]),
     clienteId: f.customers?.id ?? null,
     clienteNombre: nombreCliente(f.customers),

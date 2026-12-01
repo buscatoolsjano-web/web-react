@@ -60,7 +60,20 @@ export function MoreMenu({ children, label = 'Más' }: MoreMenuProps) {
         {label}
         <Icon name="chevron-down" size={16} className={styles.masFlecha} />
       </Button>
-      <div id={id} className={styles.masPanel} hidden={!abierto}>
+      {/*
+        Un clic en cualquier acción cierra el menú (2026-12-01): si la acción
+        abre un diálogo, el menú quedaba abierto atrás. El clic llega igual al
+        botón —esto escucha en la burbuja, después—, y el diálogo vive en un
+        portal, así que ocultar el panel no lo esconde.
+      */}
+      <div
+        id={id}
+        className={styles.masPanel}
+        hidden={!abierto}
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest('button')) setAbierto(false)
+        }}
+      >
         {children}
       </div>
     </div>

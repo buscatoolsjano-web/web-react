@@ -104,6 +104,12 @@ describe('Barra de acciones con «Más»', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(mas).toHaveAttribute('aria-expanded', 'false')
     expect(mas).toHaveFocus()
+
+    // Elegir una acción también lo cierra: si abre un diálogo, el menú no
+    // queda abierto atrás.
+    fireEvent.click(mas)
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicar' }))
+    expect(mas).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('un motivo de bloqueo es texto visible y el botón lo referencia, nunca un tooltip', () => {
