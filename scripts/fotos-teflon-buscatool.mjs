@@ -26,8 +26,19 @@
 import { createClient } from '@supabase/supabase-js'
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const BUSCATOOLS = 'bbcb2cee-aeaa-43c9-a7a0-da0fb2b2f59c'
 const arg = (n) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : null)
+// Una empresa por corrida, nunca mezcladas. `--empresa torquetools` (2026-12-04)
+// hace lo mismo en Torquetools, cuyo catálogo es un clon con los mismos SKU.
+const EMPRESAS = {
+  buscatools: 'bbcb2cee-aeaa-43c9-a7a0-da0fb2b2f59c',
+  torquetools: '492a0ee9-220f-4dc8-9eaa-ec914ea10907',
+}
+const BUSCATOOLS = EMPRESAS[arg('--empresa') ?? 'buscatools']
+if (!BUSCATOOLS) {
+  console.error(`--empresa debe ser una de: ${Object.keys(EMPRESAS).join(', ')}`)
+  process.exit(1)
+}
+console.log(`Empresa: ${arg('--empresa') ?? 'buscatools'}`)
 const aplicar = process.argv.includes('--aplicar')
 
 if (!process.env.SUPABASE_SECRET_KEY) {
@@ -76,7 +87,7 @@ for (let i = 0; i < skus.length; i += 150) {
   if (error) throw error
   productos.push(...data)
 }
-console.log(`App (Buscatools): ${productos.length} coinciden por SKU.`)
+console.log(`App (${arg('--empresa') ?? 'buscatools'}): ${productos.length} coinciden por SKU.`)
 
 // Sus fotos actuales.
 const fotos = new Map()
