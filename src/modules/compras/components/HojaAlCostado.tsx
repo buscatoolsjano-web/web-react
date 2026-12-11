@@ -8,6 +8,7 @@ import type { OpcionesImpresion as OpcionesVentas } from '@/modules/ventas/lib/i
 import editor from '@/modules/ventas/pages/EditorCotizacion.module.css'
 import type { DocumentoImprimible } from '../lib/impresion'
 import { aHojaDeVentas, opcionesDeHoja } from '../lib/hojaVentas'
+import { useFotosDeDocumento } from '../hooks/useFotosDeDocumento'
 
 /**
  * La hoja del documento al costado, en el detalle de una nota de entrega o
@@ -59,6 +60,7 @@ export function ConHojaAlCostado({
   etiqueta: string
   children: ReactNode
 }) {
+  const fotos = useFotosDeDocumento(doc, previa.ver)
   return (
     <div className={previa.ver && previa.pantallaAncha ? editor.conPrevia : undefined}>
       <div className={editor.columnaEditor}>{children}</div>
@@ -67,9 +69,9 @@ export function ConHojaAlCostado({
           <PanelHoja etiqueta={etiqueta} aclaracion={null} ajustarAlAncho opciones={OPCIONES_HOJA}>
             {(opciones, empresa) => (
               <VistaImpresion
-                doc={aHojaDeVentas(doc)}
+                doc={aHojaDeVentas(doc, fotos)}
                 empresa={empresa}
-                opciones={opcionesDeHoja(doc, opciones.papel === 'carta' ? 'carta' : 'A4')}
+                opciones={opcionesDeHoja(doc, opciones.papel === 'carta' ? 'carta' : 'A4', true)}
               />
             )}
           </PanelHoja>

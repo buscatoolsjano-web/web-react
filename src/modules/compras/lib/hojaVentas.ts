@@ -44,16 +44,23 @@ export function alicuotaDe(etiqueta: string | null): number | null {
   return m?.[1] ? Number(m[1].replace(',', '.')) : 0
 }
 
-export function opcionesDeHoja(doc: DocumentoImprimible, papel: 'A4' | 'carta'): OpcionesVentas {
+export function opcionesDeHoja(
+  doc: DocumentoImprimible,
+  papel: 'A4' | 'carta',
+  conFotos = false,
+): OpcionesVentas {
   return {
     formato: doc.tipo === 'recepcion' ? 'sin-valorar' : 'valorado',
     preciosConImpuestos: false,
     papel,
-    conFotos: false,
+    conFotos,
   }
 }
 
-export function aHojaDeVentas(doc: DocumentoImprimible): HojaVentas {
+/** La foto de cada producto, por id (ver `fotosDeProductos` en services/catalogo.ts). */
+export type FotosDeProductos = ReadonlyMap<string, string>
+
+export function aHojaDeVentas(doc: DocumentoImprimible, fotos: FotosDeProductos = new Map()): HojaVentas {
   const dato = (etiqueta: string) => doc.datos.find((d) => d.etiqueta === etiqueta)?.valor ?? null
   // Lo que la hoja de Ventas ya muestra en su lugar no se repite como extra.
   const yaMostrados = new Set(['Proveedor', 'Moneda', 'Condición de pago', 'CUIT'])
@@ -87,7 +94,7 @@ export function aHojaDeVentas(doc: DocumentoImprimible): HojaVentas {
       descuentoPct: l.descuentoPct,
       subtotal: l.neto,
       impuestoPct: alicuotaDe(l.impuesto),
-      foto: null,
+      foto: l.productoId ? (fotos.get(l.productoId) ?? null) : null,
       partes: [],
     })),
     subtotal: doc.totales?.subtotal ?? null,

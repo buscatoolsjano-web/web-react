@@ -69,6 +69,19 @@ export function LineasLibresFactura({
                 />
               </label>
 
+              <label className={styles.campo}>
+                <span className={styles.etiqueta}>Descripción</span>
+                <textarea
+                  className={styles.control}
+                  rows={2}
+                  value={l.detalle ?? ''}
+                  readOnly={!editable}
+                  placeholder="Opcional"
+                  aria-label={`Descripción de la línea libre ${i + 1}`}
+                  onChange={(e) => onCambiar(i, { detalle: e.target.value })}
+                />
+              </label>
+
               <div className={styles.numeros}>
                 <label className={styles.campoChico}>
                   <span className={styles.etiqueta}>Cantidad</span>

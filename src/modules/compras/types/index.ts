@@ -461,6 +461,8 @@ export interface PendienteDeFacturar {
   productId: string | null
   sku: string | null
   descripcion: string | null
+  /** La descripción larga, debajo del nombre (como en Ventas). `descripcion` es el nombre. */
+  detalle: string | null
   recibido: number
   facturado: number
   enBorrador: number
@@ -480,6 +482,8 @@ export interface LineaFactura {
   productId: string | null
   sku: string | null
   descripcion: string | null
+  /** La descripción larga, debajo del nombre (como en Ventas). `descripcion` es el nombre. */
+  detalle: string | null
   cantidad: number
   precioUnitario: number
   descuentoPct: number

@@ -92,12 +92,20 @@ export function GrillaFactura({
                 <span className={styles.tarjetaNum}>{p.recepcionNumero}</span>
                 {p.sku ?? '—'}
               </p>
-              <p className={styles.tarjetaDescripcion}>
-                {p.descripcion ?? '—'}
+              <div className={styles.tarjetaDescripcion}>
+                {editable && cantidad > 0 ? (
+                  <TextosLinea
+                    linea={carga.get(p.goodsReceiptLineId)}
+                    pendiente={p}
+                    onCambiar={(c) => onCambiar(p.goodsReceiptLineId, c)}
+                  />
+                ) : (
+                  p.descripcion ?? '—'
+                )}
                 {p.pedidoNumero ? (
                   <span className={styles.sinStock}>pedido {p.pedidoNumero}</span>
                 ) : null}
-              </p>
+              </div>
 
               <dl className={styles.cifras}>
                 <div>
@@ -240,7 +248,15 @@ export function GrillaFactura({
                   <td className={styles.mono}>{p.recepcionNumero}</td>
                   <td className={styles.mono}>{p.sku ?? '—'}</td>
                   <td className={styles.descripcion}>
-                    {p.descripcion ?? '—'}
+                    {editable && cantidad > 0 ? (
+                      <TextosLinea
+                        linea={carga.get(p.goodsReceiptLineId)}
+                        pendiente={p}
+                        onCambiar={(c) => onCambiar(p.goodsReceiptLineId, c)}
+                      />
+                    ) : (
+                      p.descripcion ?? '—'
+                    )}
                     {p.pedidoNumero ? (
                       <span className={styles.sinStock}>pedido {p.pedidoNumero}</span>
                     ) : null}
@@ -346,5 +362,41 @@ export function GrillaFactura({
         </p>
       ) : null}
     </div>
+  )
+}
+
+/**
+ * Nombre y descripción de la línea, editables mientras se factura
+ * (2026-12-11). «La idea es ponerle nombre y descripción», como en Ventas:
+ * arrancan con lo que decía el pedido y la factura guarda su propia copia.
+ */
+function TextosLinea({
+  linea,
+  pendiente,
+  onCambiar,
+}: {
+  linea: LineaAFacturar | undefined
+  pendiente: PendienteDeFacturar
+  onCambiar: (cambios: Partial<LineaAFacturar>) => void
+}) {
+  const ref = pendiente.sku ?? pendiente.recepcionNumero
+  return (
+    <span className={styles.textosLinea}>
+      <input
+        className={styles.textoNombre}
+        value={linea?.descripcion ?? pendiente.descripcion ?? ''}
+        placeholder="Nombre"
+        aria-label={`Nombre de ${ref}`}
+        onChange={(e) => onCambiar({ descripcion: e.target.value })}
+      />
+      <textarea
+        className={styles.textoDetalle}
+        rows={2}
+        value={linea?.detalle ?? pendiente.detalle ?? ''}
+        placeholder="Descripción (opcional)"
+        aria-label={`Descripción de ${ref}`}
+        onChange={(e) => onCambiar({ detalle: e.target.value })}
+      />
+    </span>
   )
 }

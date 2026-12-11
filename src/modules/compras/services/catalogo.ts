@@ -232,3 +232,34 @@ export async function costosDeProductos(
   }
   return salida
 }
+
+/**
+ * La foto de cada producto de un documento de Compras, para imprimirlo
+ * (2026-12-11). La miniatura si existe —16 mm de papel no piden más— y si no,
+ * la original; la principal gana.
+ *
+ * No usa `datosDeProductosImpresos` de Ventas a propósito: ése desvía al
+ * catálogo compartido cuando la empresa lo usa (GAS, Torquear), y lo que se
+ * compra son productos PROPIOS de la empresa.
+ */
+export async function fotosDeProductos(
+  companyId: string,
+  productIds: readonly string[],
+): Promise<Map<string, string>> {
+  const ids = [...new Set(productIds)].filter((x) => x !== '')
+  const fotos = new Map<string, string>()
+  if (ids.length === 0) return fotos
+  const { data, error } = await supabase
+    .from('product_images')
+    .select('product_id, thumb_url, source_url, is_primary')
+    .eq('company_id', companyId)
+    .in('product_id', ids)
+    .order('is_primary', { ascending: false })
+  if (error) throw new Error(`No se pudieron leer las fotos: ${error.message}`)
+  for (const f of data ?? []) {
+    if (fotos.has(f.product_id)) continue
+    const url = f.thumb_url ?? f.source_url
+    if (url) fotos.set(f.product_id, url)
+  }
+  return fotos
+}

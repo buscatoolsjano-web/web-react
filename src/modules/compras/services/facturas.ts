@@ -68,6 +68,26 @@ export async function pendienteDeFacturar(
   })
   if (error) throw new Error(`No se pudo leer lo pendiente de facturar: ${error.message}`)
 
+  // La descripción larga sigue al documento como en Ventas (2026-12-11): pedido
+  // → factura. La RPC no la trae, así que se pide aparte por la línea del pedido.
+  const idsPedido = [
+    ...new Set(
+      ((data ?? []) as unknown as { purchase_order_line_id: string | null }[])
+        .map((f) => f.purchase_order_line_id)
+        .filter((x): x is string => x !== null),
+    ),
+  ]
+  const detalles = new Map<string, string>()
+  if (idsPedido.length > 0) {
+    const { data: dp, error: eDp } = await supabase
+      .from('purchase_order_lines')
+      .select('id, description_snapshot')
+      .eq('company_id', companyId)
+      .in('id', idsPedido)
+    if (eDp) throw new Error(`No se pudo leer lo pendiente de facturar: ${eDp.message}`)
+    for (const f of dp ?? []) if (f.description_snapshot) detalles.set(f.id, f.description_snapshot)
+  }
+
   return ((data ?? []) as unknown as {
     goods_receipt_line_id: string
     goods_receipt_id: string
@@ -99,6 +119,7 @@ export async function pendienteDeFacturar(
     productId: f.product_id,
     sku: f.sku,
     descripcion: f.descripcion,
+    detalle: f.purchase_order_line_id ? (detalles.get(f.purchase_order_line_id) ?? null) : null,
     recibido: aNumero(f.recibido),
     facturado: aNumero(f.facturado),
     enBorrador: aNumero(f.en_borrador),
@@ -311,7 +332,7 @@ export async function lineasDeFactura(
     .from('supplier_invoice_lines')
     .select(
       `id, line_no, goods_receipt_line_id, purchase_order_line_id, product_id,
-       sku_snapshot, description_snapshot, quantity, unit_price, discount_pct,
+       sku_snapshot, description_snapshot, detail_snapshot, quantity, unit_price, discount_pct,
        tax_treatment, tax_rate_snapshot, line_total,
        recepcion:goods_receipt_lines!goods_receipt_line_id (
          goods_receipt:goods_receipts!goods_receipt_id ( number )
@@ -334,6 +355,7 @@ export async function lineasDeFactura(
     product_id: string | null
     sku_snapshot: string | null
     description_snapshot: string | null
+    detail_snapshot: string | null
     quantity: number | string
     unit_price: number | string
     discount_pct: number | string
@@ -354,6 +376,7 @@ export async function lineasDeFactura(
     productId: l.product_id,
     sku: l.sku_snapshot,
     descripcion: l.description_snapshot,
+    detalle: l.detail_snapshot,
     cantidad: aNumero(l.quantity),
     precioUnitario: aNumero(l.unit_price),
     descuentoPct: aNumero(l.discount_pct),
@@ -433,7 +456,10 @@ export interface LineaAFacturar {
   purchaseOrderLineId: string | null
   productId: string | null
   sku: string | null
+  /** El nombre de la línea (`description_snapshot`, por historia). */
   descripcion: string | null
+  /** La descripción larga, debajo del nombre (`detail_snapshot`, 2026-12-11). */
+  detalle: string | null
   cantidad: number
   precioUnitario: number
   descuentoPct: number
@@ -454,6 +480,7 @@ function filaLinea(companyId: string, facturaId: string, l: LineaAFacturar, line
     product_id: l.productId,
     sku_snapshot: l.sku?.trim() || null,
     description_snapshot: l.descripcion?.trim() || null,
+    detail_snapshot: l.detalle?.trim() || null,
     quantity: l.cantidad,
     unit_price: l.precioUnitario,
     discount_pct: l.descuentoPct,

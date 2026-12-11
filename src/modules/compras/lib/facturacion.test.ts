@@ -5,6 +5,7 @@ import type { LineaFactura } from '../types'
 
 const aFacturar = (cambios: Partial<LineaAFacturar> = {}): LineaAFacturar => ({
   goodsReceiptLineId: null,
+  detalle: null,
   purchaseOrderLineId: null,
   productId: null,
   sku: null,
@@ -20,6 +21,7 @@ const aFacturar = (cambios: Partial<LineaAFacturar> = {}): LineaAFacturar => ({
 const linea = (cambios: Partial<LineaFactura> = {}): LineaFactura => ({
   id: 'l1',
   numeroLinea: 1,
+  detalle: null,
   goodsReceiptLineId: null,
   purchaseOrderLineId: null,
   productId: null,

@@ -13,6 +13,7 @@ import type { EmpresaImpresion } from '@/modules/ventas/lib/impresion'
 import { VistaImpresion } from '@/modules/ventas/components/VistaImpresion'
 import { HojaImpresa } from '@/modules/ventas/components/HojaImpresa'
 import { aHojaDeVentas, opcionesDeHoja } from '../lib/hojaVentas'
+import { useFotosDeDocumento } from '../hooks/useFotosDeDocumento'
 import styles from './ModalImpresionCompras.module.css'
 
 export interface ModalImpresionComprasProps {
@@ -35,6 +36,8 @@ export interface ModalImpresionComprasProps {
 export function ModalImpresionCompras({ doc, onCerrar }: ModalImpresionComprasProps) {
   const { activa } = useEmpresa()
   const [opciones, setOpciones] = useState<OpcionesImpresion>(OPCIONES_INICIALES)
+  const fotos = useFotosDeDocumento(doc, opciones.conFotos)
+  const hoja = aHojaDeVentas(doc, fotos)
 
   const { data: empresaDb } = useQuery({
     queryKey: ['ventas', activa?.companyId, 'empresa-impresion'],
@@ -65,7 +68,7 @@ export function ModalImpresionCompras({ doc, onCerrar }: ModalImpresionComprasPr
           pone la hoja. */}
       <HojaImpresa prioridad="modal" papel={opciones.papel}>
         {() => (
-          <VistaImpresion doc={aHojaDeVentas(doc)} empresa={empresa} opciones={opcionesDeHoja(doc, opciones.papel)} />
+          <VistaImpresion doc={hoja} empresa={empresa} opciones={opcionesDeHoja(doc, opciones.papel, opciones.conFotos)} />
         )}
       </HojaImpresa>
       <div ref={caja} className={styles.caja} role="dialog" aria-modal="true" aria-labelledby={idTitulo} tabIndex={-1}>
@@ -78,12 +81,21 @@ export function ModalImpresionCompras({ doc, onCerrar }: ModalImpresionComprasPr
 
         <div className={styles.cuerpo}>
           <aside className={styles.opciones}>
+            <label className={styles.check}>
+              <input
+                type="checkbox"
+                checked={opciones.conFotos}
+                onChange={(e) => setOpciones((o) => ({ ...o, conFotos: e.target.checked }))}
+              />
+              Con foto del producto
+            </label>
+
             <label className={styles.campo}>
               <span>Papel</span>
               <select
                 className={styles.control}
                 value={opciones.papel}
-                onChange={(e) => setOpciones({ papel: e.target.value as 'A4' | 'carta' })}
+                onChange={(e) => setOpciones((o) => ({ ...o, papel: e.target.value as 'A4' | 'carta' }))}
               >
                 <option value="A4">A4 (210 × 297 mm)</option>
                 <option value="carta">Carta (216 × 279 mm)</option>
@@ -100,7 +112,7 @@ export function ModalImpresionCompras({ doc, onCerrar }: ModalImpresionComprasPr
           </aside>
 
           <div className={styles.previa}>
-            <VistaImpresion doc={aHojaDeVentas(doc)} empresa={empresa} opciones={opcionesDeHoja(doc, opciones.papel)} />
+            <VistaImpresion doc={hoja} empresa={empresa} opciones={opcionesDeHoja(doc, opciones.papel, opciones.conFotos)} />
           </div>
         </div>
       </div>

@@ -7043,6 +7043,7 @@ export type Database = {
           company_id: string
           created_at: string
           description_snapshot: string | null
+          detail_snapshot: string | null
           discount_pct: number
           goods_receipt_line_id: string | null
           id: string
@@ -7063,6 +7064,7 @@ export type Database = {
           company_id: string
           created_at?: string
           description_snapshot?: string | null
+          detail_snapshot?: string | null
           discount_pct?: number
           goods_receipt_line_id?: string | null
           id?: string
@@ -7083,6 +7085,7 @@ export type Database = {
           company_id?: string
           created_at?: string
           description_snapshot?: string | null
+          detail_snapshot?: string | null
           discount_pct?: number
           goods_receipt_line_id?: string | null
           id?: string

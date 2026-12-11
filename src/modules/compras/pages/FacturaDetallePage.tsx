@@ -309,8 +309,9 @@ export function FacturaDetallePage() {
                     {l.recepcionNumero ?? <span className={listado.falta}>sin recepción</span>}
                   </td>
                   <td className={listado.numero}>{l.sku ?? '—'}</td>
-                  <td className={listado.recorta} title={l.descripcion ?? undefined}>
+                  <td className={listado.recorta} title={[l.descripcion, l.detalle].filter(Boolean).join('\n') || undefined}>
                     {l.descripcion ?? '—'}
+                    {l.detalle ? <span className={listado.falta}> · {l.detalle}</span> : null}
                   </td>
                   <td className={listado.derecha}>{formatearNumero(l.cantidad)}</td>
                   <td className={listado.derecha}>

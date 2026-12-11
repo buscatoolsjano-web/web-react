@@ -413,3 +413,31 @@
     color: var(--color-primary-text);
   }
 }
+
+/* Nombre y descripción editables de una línea de factura (2026-12-11). */
+.textosLinea {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 16rem;
+}
+
+.textoNombre,
+.textoDetalle {
+  width: 100%;
+  font: inherit;
+  font-size: var(--text-sm);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.textoNombre {
+  font-weight: 600;
+}
+
+.textoDetalle {
+  resize: vertical;
+  color: var(--text-muted);
+}

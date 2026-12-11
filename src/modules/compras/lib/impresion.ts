@@ -52,9 +52,11 @@ export const TITULO_DE: Record<TipoImpresion, string> = {
 
 export interface OpcionesImpresion {
   papel: 'A4' | 'carta'
+  /** La foto de cada producto en la línea (2026-12-11, «quiero imprimirlo con las fotos»). */
+  conFotos: boolean
 }
 
-export const OPCIONES_INICIALES: OpcionesImpresion = { papel: 'A4' }
+export const OPCIONES_INICIALES: OpcionesImpresion = { papel: 'A4', conFotos: true }
 
 export interface EmpresaImpresion {
   nombre: string
@@ -69,6 +71,8 @@ export interface EmpresaImpresion {
 
 export interface LineaImpresa {
   id: string
+  /** Para buscar su foto. `null` en un concepto sin producto. */
+  productoId: string | null
   esCapitulo: boolean
   numero: number | null
   sku: string | null
@@ -153,6 +157,7 @@ export function imprimiblePedido(
     ],
     lineas: lineas.map((l) => ({
       id: l.id,
+      productoId: l.productId,
       esCapitulo: l.tipoLinea === 'chapter',
       numero: l.tipoLinea === 'chapter' ? null : l.numeroLinea,
       sku: l.sku,
@@ -214,6 +219,7 @@ export function imprimiblePedidoBorrador(
     ],
     lineas: lineas.map((l) => ({
       id: l.id,
+      productoId: l.productId,
       esCapitulo: l.tipoLinea === 'chapter',
       numero: l.tipoLinea === 'chapter' ? null : l.numeroLinea,
       sku: l.sku,
@@ -260,6 +266,7 @@ export function imprimibleRecepcion(
     ],
     lineas: lineas.map((l, i) => ({
       id: l.id,
+      productoId: l.productId,
       esCapitulo: false,
       numero: i + 1,
       sku: l.sku,
@@ -311,11 +318,13 @@ export function imprimibleFactura(
     ],
     lineas: lineas.map((l) => ({
       id: l.id,
+      productoId: l.productId,
       esCapitulo: false,
       numero: l.numeroLinea,
       sku: l.sku,
       nombre: l.descripcion,
-      descripcion: null,
+      // La descripción larga, debajo del nombre (2026-12-11).
+      descripcion: l.detalle,
       cantidad: l.cantidad,
       precio: l.precioUnitario,
       descuentoPct: l.descuentoPct,

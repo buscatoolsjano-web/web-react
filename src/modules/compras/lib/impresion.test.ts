@@ -107,6 +107,7 @@ const factura = (cambios: Partial<FacturaDetalle> = {}): FacturaDetalle => ({
 const lineaFactura = (cambios: Partial<LineaFactura> = {}): LineaFactura => ({
   id: 'lf1',
   numeroLinea: 1,
+  detalle: null,
   goodsReceiptLineId: 'rl1',
   purchaseOrderLineId: 'pl1',
   productId: null,
