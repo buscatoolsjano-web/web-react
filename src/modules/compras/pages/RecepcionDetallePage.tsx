@@ -16,6 +16,7 @@ import { ActionBar } from '@/components/document/ActionBar'
 import docUi from '@/components/document/Document.module.css'
 import { ChipRecepcionDoc } from '../components/ChipEstado'
 import { ModalImpresionCompras } from '../components/ModalImpresionCompras'
+import { BotonVistaPrevia, ConHojaAlCostado, usePreviaAlCostado } from '../components/HojaAlCostado'
 import { imprimibleRecepcion } from '../lib/impresion'
 import { GrillaRecepcion } from '../components/GrillaRecepcion'
 import { formatearFecha, formatearFechaHora, formatearNumero } from '../lib/formato'
@@ -75,6 +76,8 @@ export function RecepcionDetallePage() {
   const [borrando, setBorrando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [imprimiendo, setImprimiendo] = useState(false)
+  // La hoja al costado, como en el pedido (2026-12-11).
+  const previa = usePreviaAlCostado()
 
   // Lo pendiente del pedido, excluyendo ESTA recepción: si no, sus propias
   // cantidades aparecerían como «en borrador» compitiendo consigo mismas.
@@ -197,11 +200,12 @@ export function RecepcionDetallePage() {
     acciones.cabecera.error?.message ?? acciones.lineas.error?.message ?? null
 
   const unidades = guardadas.reduce((a, l) => a + l.cantidad, 0)
+  const hoja = imprimibleRecepcion(recepcion, guardadas)
 
   return (
     <div className={docUi.pagina}>
       {imprimiendo ? (
-        <ModalImpresionCompras doc={imprimibleRecepcion(recepcion, guardadas)} onCerrar={() => setImprimiendo(false)} />
+        <ModalImpresionCompras doc={hoja} onCerrar={() => setImprimiendo(false)} />
       ) : null}
 
       <PageHeader
@@ -333,6 +337,7 @@ export function RecepcionDetallePage() {
               <Button variant="secondary" icon={<Icon name="printer" size={16} />} onClick={() => setImprimiendo(true)}>
                 Imprimir
               </Button>
+              <BotonVistaPrevia ver={previa.ver} onClick={previa.alternar} />
             </>
           }
           danger={
@@ -350,6 +355,7 @@ export function RecepcionDetallePage() {
         />
       ) : null}
 
+      <ConHojaAlCostado previa={previa} doc={hoja} etiqueta="Nota de entrega de proveedor">
       <section className={styles.bloque}>
         <dl className={styles.datos}>
           <Dato etiqueta="Pedido de compra">
@@ -527,6 +533,7 @@ export function RecepcionDetallePage() {
           </div>
         )}
       </section>
+      </ConHojaAlCostado>
       <ConfirmDialog
         open={confirmando}
         title={`¿Confirmar la recepción ${recepcion.numero}?`}

@@ -15,6 +15,7 @@ import { ActionBar } from '@/components/document/ActionBar'
 import docUi from '@/components/document/Document.module.css'
 import { ChipFactura } from '../components/ChipEstado'
 import { ModalImpresionCompras } from '../components/ModalImpresionCompras'
+import { BotonVistaPrevia, ConHojaAlCostado, usePreviaAlCostado } from '../components/HojaAlCostado'
 import { PanelAdjuntosCompras } from '../components/PanelAdjuntosCompras'
 import { PanelHistorial } from '../components/PanelHistorial'
 import { PanelTotales } from '../components/PanelTotales'
@@ -83,6 +84,8 @@ export function FacturaDetallePage() {
   const [borrando, setBorrando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [imprimiendo, setImprimiendo] = useState(false)
+  // La hoja al costado, como en el pedido (2026-12-11).
+  const previa = usePreviaAlCostado()
 
   if (isPending) {
     return (
@@ -117,17 +120,15 @@ export function FacturaDetallePage() {
   const filas = lineas.data ?? []
   const diferencias = diferenciasConPedido(filas)
   const reparto = repartoDeLineas(filas)
+  const hoja = imprimibleFactura(factura, filas, etiquetaDeTratamiento, [
+    ...(relacionados.data?.recepciones ?? []).map((r) => r.numero),
+    ...(relacionados.data?.pedidos ?? []).map((x) => x.numero),
+  ])
 
   return (
     <div className={docUi.pagina}>
       {imprimiendo ? (
-        <ModalImpresionCompras
-          doc={imprimibleFactura(factura, filas, etiquetaDeTratamiento, [
-            ...(relacionados.data?.recepciones ?? []).map((r) => r.numero),
-            ...(relacionados.data?.pedidos ?? []).map((x) => x.numero),
-          ])}
-          onCerrar={() => setImprimiendo(false)}
-        />
+        <ModalImpresionCompras doc={hoja} onCerrar={() => setImprimiendo(false)} />
       ) : null}
 
       <PageHeader
@@ -204,9 +205,12 @@ export function FacturaDetallePage() {
         secondary={
           // Imprimir: se imprime lo que el proveedor facturó, sin arreglar
           // nada. Si facturó a otro precio que la orden, sale ese precio.
-          <Button variant="secondary" icon={<Icon name="printer" size={16} />} onClick={() => setImprimiendo(true)}>
-            Imprimir
-          </Button>
+          <>
+            <Button variant="secondary" icon={<Icon name="printer" size={16} />} onClick={() => setImprimiendo(true)}>
+              Imprimir
+            </Button>
+            <BotonVistaPrevia ver={previa.ver} onClick={previa.alternar} />
+          </>
         }
         danger={
           (escribe && puede.anular) || (escribe && puede.borrar) ? (
@@ -244,6 +248,7 @@ export function FacturaDetallePage() {
         </div>
       ) : null}
 
+      <ConHojaAlCostado previa={previa} doc={hoja} etiqueta="Factura de proveedor">
       <section className={styles.bloque}>
         <dl className={styles.datos}>
           <Dato etiqueta="Número del proveedor">
@@ -355,6 +360,7 @@ export function FacturaDetallePage() {
           sinGuardar={false}
         />
       </section>
+      </ConHojaAlCostado>
 
       <section className={styles.bloque}>
         <h2 className={styles.datoEtiqueta}>Documentos relacionados</h2>
