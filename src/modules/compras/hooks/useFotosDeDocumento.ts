@@ -17,7 +17,8 @@ export function useFotosDeProductos(
     queryKey: ['compras', companyId, 'fotos-impresion', ids],
     queryFn: () => fotosDeProductos(companyId!, ids),
     enabled: activo && companyId !== null && ids.length > 0,
-    staleTime: 10 * 60_000,
+    // Corto a propósito: una foto recién cargada tiene que verse al volver a abrir la hoja.
+    staleTime: 30_000,
   })
   return data ?? SIN_FOTOS
 }
