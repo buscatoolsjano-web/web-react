@@ -51,6 +51,13 @@ export interface Membresia {
   catalogoPublico: boolean
   /** Módulos habilitados además de lo básico; `null`/ausente = todos. Ver features/empresa/modulos.ts. */
   modulos?: string[] | null
+  /**
+   * `true` si esta empresa no tiene catálogo propio y ve el de su proveedor
+   * (`catalog_shares` activo). Los distribuidores, y desde 2026-12-11 también
+   * empresas completas como Torquear y GAS, que no copian el de Buscatools
+   * porque no entra en la base. Ver features/empresa/catalogoCompartido.ts.
+   */
+  catalogoCompartido?: boolean
   /** Sólo para roles externos: el cliente al que representa. */
   customerId: string | null
   /** Las listas de precios visibles de ESTA empresa. Ver el tipo de arriba. */
@@ -82,7 +89,7 @@ export async function listarMembresias(userId: string): Promise<Membresia[]> {
   const { data, error } = await supabase
     .from('company_memberships')
     .select(
-      'company_id, role, customer_id, companies ( name, slug, logo_path, catalogo_publico, modulos, price_lists ( id, name, currency_code, is_default ) )',
+      'company_id, role, customer_id, companies ( name, slug, logo_path, catalogo_publico, modulos, catalog_shares!catalog_shares_distributor_company_id_fkey ( is_active ), price_lists ( id, name, currency_code, is_default ) )',
     )
     .eq('user_id', userId)
     .eq('status', 'active')
@@ -98,6 +105,8 @@ export async function listarMembresias(userId: string): Promise<Membresia[]> {
     esInterno: esRolInterno(m.role),
     catalogoPublico: m.companies?.catalogo_publico ?? false,
     modulos: m.companies?.modulos ?? null,
+    // Uno por empresa (unique en distributor_company_id): llega como objeto.
+    catalogoCompartido: m.companies?.catalog_shares?.is_active === true,
     customerId: m.customer_id,
     // El orden lo pone el cliente: ordenar DENTRO de un embed anidado dos
     // niveles no es algo que PostgREST exprese bien, y son tres filas.

@@ -30,6 +30,7 @@ import docUi from '@/components/document/Document.module.css'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEmpresa } from '@/features/empresa/useEmpresa'
 import { tieneModulo } from '@/features/empresa/modulos'
+import { leeCatalogoAjeno } from '@/features/empresa/catalogoCompartido'
 import { BotonPedirAlProveedor } from '../components/BotonPedirAlProveedor'
 import { useAccionesDocumento } from '../components/AccionesDocumento'
 import { PanelSeguimiento } from '../components/PanelSeguimiento'
@@ -903,7 +904,7 @@ function Detalle() {
           secondary={
             <>
               {/* Un distribuidor además le pide la mercadería a su proveedor (Fase 4). */}
-              {activa?.modulos != null ? (
+              {leeCatalogoAjeno(activa) ? (
                 <BotonPedirAlProveedor quoteId={doc.id} aceptada={doc.estado === 'accepted'} />
               ) : null}
               {permiso.editable ? (

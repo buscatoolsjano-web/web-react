@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { leeCatalogoAjeno } from '@/features/empresa/catalogoCompartido'
 import { Field } from '@/components/forms/Field'
 import { Input, Select } from '@/components/forms/controls'
 import { Button } from '@/components/ui/Button'
@@ -66,7 +67,8 @@ export function CatalogoPage() {
    * edición, carrito, comparar, stock) y el precio se lee como «PVP sugerido»
    * con su costo debajo.
    */
-  const esDistribuidor = activa?.modulos != null
+  // Desde 2026-12-11 también una empresa completa sin catálogo propio (Torquear, GAS).
+  const esDistribuidor = leeCatalogoAjeno(activa)
   const esInterno = (activa?.esInterno ?? false) && !esDistribuidor
 
   // El input es local y se vuelca a la URL con retraso: así no se dispara

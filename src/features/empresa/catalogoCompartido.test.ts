@@ -14,6 +14,15 @@ describe('catálogo compartido: quién lo usa', () => {
     expect(usaCatalogoCompartido(null)).toBe(false)
   })
 
+  it('también una empresa completa con el catálogo de su proveedor (Torquear, GAS)', () => {
+    registrarEmpresas([
+      { companyId: 'torquear', modulos: null, catalogoCompartido: true },
+      { companyId: 'buscatools', modulos: null, catalogoCompartido: false },
+    ])
+    expect(usaCatalogoCompartido('torquear')).toBe(true)
+    expect(usaCatalogoCompartido('buscatools')).toBe(false)
+  })
+
   it('cada carga reemplaza la anterior', () => {
     registrarEmpresas([{ companyId: 'distribuidor', modulos: ['pedidos'] }])
     registrarEmpresas([{ companyId: 'otro', modulos: null }])
