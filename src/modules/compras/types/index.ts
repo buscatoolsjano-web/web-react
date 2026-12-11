@@ -352,6 +352,8 @@ export interface LineaRecepcion {
   productId: string | null
   sku: string | null
   descripcion: string | null
+  /** La descripción larga de la línea del pedido (marca, modelo…): la recepción no la guarda. */
+  detalle: string | null
   cantidad: number
 }
 

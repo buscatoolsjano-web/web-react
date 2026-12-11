@@ -189,7 +189,7 @@ describe('imprimiblePedido', () => {
 
 describe('imprimibleRecepcion', () => {
   const lineas: LineaRecepcion[] = [
-    { id: 'rl1', purchaseOrderLineId: 'pl1', productId: null, sku: 'PRO001', descripcion: 'Algo', cantidad: 7 },
+    { id: 'rl1', purchaseOrderLineId: 'pl1', productId: null, sku: 'PRO001', descripcion: 'Algo', detalle: null, cantidad: 7 },
   ]
 
   it('no lleva totales: no está valorizada', () => {

@@ -292,7 +292,9 @@ export async function lineasDeRecepcion(
 ): Promise<LineaRecepcion[]> {
   const { data, error } = await supabase
     .from('goods_receipt_lines')
-    .select('id, purchase_order_line_id, product_id, sku_snapshot, name_snapshot, quantity')
+    .select(
+      'id, purchase_order_line_id, product_id, sku_snapshot, name_snapshot, quantity, purchase_order_lines!goods_receipt_lines_purchase_order_line_id_fkey ( description_snapshot )',
+    )
     .eq('company_id', companyId)
     .eq('goods_receipt_id', recepcionId)
     .order('created_at', { ascending: true })
@@ -304,6 +306,7 @@ export async function lineasDeRecepcion(
     productId: l.product_id,
     sku: l.sku_snapshot,
     descripcion: l.name_snapshot,
+    detalle: l.purchase_order_lines?.description_snapshot ?? null,
     cantidad: aNumero(l.quantity),
   }))
 }

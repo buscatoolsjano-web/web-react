@@ -271,7 +271,7 @@ export function imprimibleRecepcion(
       numero: i + 1,
       sku: l.sku,
       nombre: l.descripcion,
-      descripcion: null,
+      descripcion: l.detalle,
       cantidad: l.cantidad,
       precio: null,
       descuentoPct: 0,
