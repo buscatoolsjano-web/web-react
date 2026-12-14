@@ -263,7 +263,23 @@
   width: 100%;
   border-collapse: collapse;
   font-size: var(--text-sm);
-  min-width: 30rem;
+  /* Mandan los anchos del colgroup: la tabla nunca es más ancha que su caja. */
+  table-layout: fixed;
+}
+
+.colRefLinea {
+  width: 32%;
+}
+
+.colCantLinea {
+  width: 6.5rem;
+}
+
+/* Una referencia larga («TC.CTB200N2X19D-G») corta donde haga falta en vez de
+   empujar las otras columnas. */
+.refLinea {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .tablaLineas th,

@@ -96,6 +96,16 @@
     margin-right: 0;
     justify-content: center;
   }
+  /* Exportar, Importar, Nuevo, Comparar: en una sola fila no entraban y
+     estiraban la barra (y la página) 24 px más que la pantalla (2026-12). */
+  .acciones {
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-left: 0;
+  }
+  .pagination > * {
+    min-width: 0;
+  }
 }
 
 /* Las acciones del listado, en la misma fila que el rango y la navegación.

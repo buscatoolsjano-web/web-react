@@ -641,13 +641,16 @@
    Van en dos: cantidad · precio · % dto. arriba, impuesto y subtotal abajo. La
    última columna se ajusta a lo que lleve (el subtotal), no a un ancho fijo. */
 @container editor (max-width: 30rem) {
+  /* Seis pistas para dos renglones parejos: tres cajas arriba (2 + 2 + 2) y
+     dos abajo (3 + 3). Con tres columnas el subtotal quedaba en un tercio y
+     «773,96» no entraba. */
   .tabla tr {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-template-areas:
-      'ref    ref    ref'
-      'nombre nombre acc'
-      'cant   precio dto'
-      'iva    iva    sub';
+      'ref    ref    ref    acc    acc    acc'
+      'nombre nombre nombre nombre nombre nombre'
+      'cant   cant   precio precio dto    dto'
+      'iva    iva    iva    sub    sub    sub';
   }
 }
 

@@ -167,7 +167,7 @@ export function BotonesHeader() {
       {puedeChat ? (
         <Link
           to="/chat"
-          className={styles.boton}
+          className={`${styles.boton} ${styles.soloEscritorio}`}
           aria-label={sinLeerChat === 0 ? 'Chat interno' : `Chat interno: ${sinLeerChat} sin leer`}
         >
           <Icon name="message-circle" size={20} />

@@ -194,8 +194,11 @@
 }
 
 @media (max-width: 767px) {
-  .nombre {
-    max-width: 120px;
+  /* En el teléfono la empresa la dice el logo del header: el disparador
+     queda en el ícono solo, o el header no entraba (2026-12). */
+  .nombre,
+  .flecha {
+    display: none;
   }
   .disparador {
     max-width: 180px;

@@ -516,6 +516,13 @@ export function RecepcionDetallePage() {
         ) : (
           <div className={styles.scrollLineas}>
             <table className={styles.tablaLineas}>
+              {/* Anchos fijos: con la hoja al costado la referencia larga
+                  empujaba la cantidad afuera de la tabla. */}
+              <colgroup>
+                <col className={styles.colRefLinea} />
+                <col />
+                <col className={styles.colCantLinea} />
+              </colgroup>
               <thead>
                 <tr>
                   <th scope="col">Referencia</th>
@@ -528,7 +535,7 @@ export function RecepcionDetallePage() {
               <tbody>
                 {guardadas.map((l) => (
                   <tr key={l.id}>
-                    <td className={styles.mono}>{l.sku ?? '—'}</td>
+                    <td className={styles.refLinea}>{l.sku ?? '—'}</td>
                     <td>
                       {l.descripcion ?? '—'}
                       {l.productId === null ? (

@@ -129,7 +129,7 @@
 .leyendaPunto { background: #16a34a; border-radius: 50%; }
 
 /* ── Listas ─────────────────────────────────────────────────────────────── */
-.lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
 .lista li {
   display: flex;
   justify-content: space-between;
@@ -139,6 +139,10 @@
   font-size: var(--text-sm);
 }
 .lista li:last-child { border-bottom: none; }
-.listaTexto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text); }
+.listaTexto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text); }
 .listaNum { font-variant-numeric: tabular-nums; font-weight: var(--weight-semibold); color: var(--color-text); }
 .sku { color: var(--color-text-muted); font-size: var(--text-xs); }
+
+/* Una ruta larga se corta con «…»: sin esto la columna se estiraba y el panel
+   se salía de la grilla (2026-12). */
+.dosColumnas > .panel { min-width: 0; }

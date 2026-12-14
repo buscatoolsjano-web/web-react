@@ -96,6 +96,13 @@
 /* En pantalla angosta quedan sólo los íconos: el header no da para el texto, y
    entre perder el botón o perder la palabra, se pierde la palabra. */
 @media (max-width: 767px) {
+  /* El chat está en el menú; en el header del teléfono no entra. */
+  .soloEscritorio {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
   .pildoraTexto {
     display: none;
   }

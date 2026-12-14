@@ -709,3 +709,21 @@
   color: var(--color-text);
   white-space: nowrap;
 }
+
+/* Teléfono: las acciones (asignar, borrar) bajan a un renglón propio debajo
+   del mail. Al costado se llevaban el ancho y el mail quedaba en 80 px: sin
+   remitente y con el asunto en una palabra (2026-12). */
+@media (max-width: 767px) {
+  .item {
+    flex-wrap: wrap;
+  }
+  .item > .fila {
+    flex-basis: calc(100% - 3rem);
+  }
+  .accionesFila {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+    padding: 0 var(--space-3) var(--space-2);
+    border-left: 0;
+  }
+}

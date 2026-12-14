@@ -293,14 +293,20 @@ export function AppLayout() {
                 cambia de contexto: la empresa y la sesión. */}
             <BotonesHeader />
             {/* La web pública tal como la ven los clientes, en otra pestaña:
-                sin cerrar la sesión del ERP. */}
-            <IconButton
-              icon="eye"
-              aria-label="Ver la web como la ven los clientes"
-              className={styles.botonHeader}
-              onClick={() => window.open('/', '_blank', 'noopener')}
-            />
-            <BotonApariencia className={styles.botonHeader} />
+                sin cerrar la sesión del ERP. En el teléfono estos dos van al
+                menú: en el header de 375 px no entraban y la página entera
+                quedaba de 586 px de ancho (2026-12). */}
+            {isMobile ? null : (
+              <>
+                <IconButton
+                  icon="eye"
+                  aria-label="Ver la web como la ven los clientes"
+                  className={styles.botonHeader}
+                  onClick={() => window.open('/', '_blank', 'noopener')}
+                />
+                <BotonApariencia className={styles.botonHeader} />
+              </>
+            )}
             <EmpresaSelector />
             <MenuUsuario email={email} nombre={nombreVisible(user)} empresa={empresa.activa?.companyName ?? null} rol={empresa.activa?.rol ?? null} onSalir={() => void salirYVolverAlSitio()} />
           </div>
@@ -339,6 +345,16 @@ export function AppLayout() {
             <div ref={panelCajon} id={idCajon} className={styles.cajon} role="dialog" aria-modal="true" aria-label="Menú principal">
               <div className={styles.cajonCabecera}>
                 <span className={styles.cajonTitulo}>Menú</span>
+                {isMobile ? (
+                  <>
+                    <IconButton
+                      icon="eye"
+                      aria-label="Ver la web como la ven los clientes"
+                      onClick={() => window.open('/', '_blank', 'noopener')}
+                    />
+                    <BotonApariencia />
+                  </>
+                ) : null}
                 <IconButton icon="x" aria-label="Cerrar menú" onClick={cerrarCajon} />
               </div>
               <PanelNav grupos={grupos} abrir={cajon.modulo} onNavegar={cerrarCajon} />

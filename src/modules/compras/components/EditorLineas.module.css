@@ -457,9 +457,33 @@
   .tabla td.cNeto {
     white-space: nowrap;
   }
+  /* «Todavía no hay líneas.», a lo ancho de la tarjeta y no en una celda. */
+  .tabla td.vacio {
+    grid-column: 1 / -1;
+    padding: var(--space-3);
+    text-align: center;
+  }
   /* Un capítulo, una tarjeta simple a lo ancho. */
   .tabla tbody tr.capitulo {
     display: block;
     background: var(--surface-alt);
+  }
+}
+
+/* Teléfono: cinco cajas en una fila no entran (quedaban de 60 px). Igual que
+   en Ventas: tres arriba y dos abajo, mitad y mitad. */
+@container editor (max-width: 30rem) {
+  /* Subir, bajar y borrar miden 44 px cada uno con el dedo: necesitan dos
+     tercios del renglón; la referencia, si es larga, corta. */
+  .tabla td.cRef {
+    overflow-wrap: anywhere;
+  }
+  .tabla tbody tr {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-areas:
+      'ref    ref    acc    acc    acc    acc'
+      'prod   prod   prod   prod   prod   prod'
+      'cant   cant   precio precio dto    dto'
+      'imp    imp    imp    neto   neto   neto';
   }
 }
