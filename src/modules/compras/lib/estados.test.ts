@@ -49,9 +49,9 @@ describe('editabilidadDe', () => {
     expect(e.cancelar).toBe(true)
   })
 
-  it('confirmado CON recepción: las líneas se congelan y no se cancela', () => {
+  it('confirmado CON recepción: las líneas se siguen editando (la base cuida lo recibido) y no se cancela', () => {
     const e = editabilidadDe('confirmed', true)
-    expect(e.lineas).toBe(false)
+    expect(e.lineas).toBe(true)
     expect(e.cancelar).toBe(false)
     // La llegada estimada y las notas se siguen pudiendo ajustar.
     expect(e.logistica).toBe(true)
@@ -81,10 +81,11 @@ describe('editabilidadDe', () => {
     }
   })
 
-  it('un borrador con recepción confirmada tampoco edita líneas', () => {
-    // No debería pasar —una recepción sale de un pedido confirmado— pero si
-    // pasa, manda la mercadería recibida.
-    expect(editabilidadDe('draft', true).lineas).toBe(false)
+  it('con recepción las líneas se editan igual: lo recibido lo protege la base', () => {
+    // Desde 2026-12-14 se agregan líneas y se cambia lo que no llegó; sacar o
+    // bajar lo recibido lo rechaza el trigger, no la pantalla.
+    expect(editabilidadDe('draft', true).lineas).toBe(true)
+    expect(editabilidadDe('cancelled', true).lineas).toBe(false)
   })
 })
 

@@ -147,8 +147,19 @@ export function useGuardarPedido(id: string) {
       onSuccess: invalidar,
     }),
     lineas: useMutation({
-      mutationFn: (lineas: LineaPedidoCompra[]) => guardarLineas(companyId!, id, lineas),
-      onSuccess: invalidar,
+      mutationFn: ({
+        lineas,
+        guardadas,
+      }: {
+        lineas: LineaPedidoCompra[]
+        /** Con mercadería recibida: las líneas como estaban, para aplicar la diferencia. */
+        guardadas?: LineaPedidoCompra[] | undefined
+      }) => guardarLineas(companyId!, id, lineas, guardadas),
+      onSuccess: () => {
+        invalidar()
+        // El estado de recepción puede cambiar (se agregó algo por recibir).
+        void qc.invalidateQueries({ queryKey: ['compras', companyId] })
+      },
     }),
   }
 }

@@ -9881,6 +9881,10 @@ export type Database = {
         Args: { p_condicion: string; p_cuit?: string; p_customer: string }
         Returns: Json
       }
+      facturar_pedido: {
+        Args: { p_numero_proveedor?: string | null; p_pedido: string }
+        Returns: Json
+      }
       factura_venta_anular_borrador: {
         Args: { p_invoice: string }
         Returns: Json
@@ -10766,6 +10770,16 @@ export type Database = {
       }
       rechazar_cotizacion_mantenimiento: {
         Args: { p_motivo?: string | null; p_order: string }
+        Returns: Json
+      }
+      recibir_todo: {
+        Args: {
+          p_deposito?: string | null
+          p_documento?: string | null
+          p_facturar?: boolean
+          p_fecha?: string | null
+          p_pedido: string
+        }
         Returns: Json
       }
       reciclar_mensajes_whatsapp: {

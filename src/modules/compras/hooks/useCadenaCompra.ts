@@ -3,8 +3,15 @@ import { useEmpresa } from '@/features/empresa/useEmpresa'
 import {
   cadenaDeCompra,
   deshacerCompra,
+  facturaABorrador,
+  facturarPedido,
+  pedidoABorrador,
+  recibirTodo,
   type CadenaCompra,
+  type OpcionesRecibirTodo,
   type PlanDeshacer,
+  type ResultadoFacturarPedido,
+  type ResultadoRecibirTodo,
   type TipoDocumentoCompra,
 } from '../services/cadena'
 
@@ -51,4 +58,39 @@ export function useDeshacerCompra(pedidoId: string) {
       void qc.invalidateQueries({ queryKey: ['stock'] })
     },
   })
+}
+
+/** Las acciones de un clic de la compra (etapas 3 y 4, 2026-12-14). */
+export function useAccionesCompra() {
+  const { activa } = useEmpresa()
+  const companyId = activa?.companyId ?? null
+  const qc = useQueryClient()
+  // Tocan pedido, notas de entrega, facturas y stock: se refresca todo Compras.
+  const refrescar = () => {
+    void qc.invalidateQueries({ queryKey: ['compras', companyId] })
+    void qc.invalidateQueries({ queryKey: ['stock'] })
+  }
+
+  return {
+    recibirTodo: useMutation<
+      ResultadoRecibirTodo,
+      Error,
+      { pedidoId: string } & OpcionesRecibirTodo
+    >({
+      mutationFn: ({ pedidoId, ...o }) => recibirTodo(pedidoId, o),
+      onSuccess: refrescar,
+    }),
+    facturarPedido: useMutation<ResultadoFacturarPedido, Error, string>({
+      mutationFn: (pedidoId) => facturarPedido(pedidoId),
+      onSuccess: refrescar,
+    }),
+    pedidoABorrador: useMutation<boolean, Error, string>({
+      mutationFn: (id) => pedidoABorrador(companyId!, id),
+      onSuccess: refrescar,
+    }),
+    facturaABorrador: useMutation<boolean, Error, string>({
+      mutationFn: (id) => facturaABorrador(companyId!, id),
+      onSuccess: refrescar,
+    }),
+  }
 }

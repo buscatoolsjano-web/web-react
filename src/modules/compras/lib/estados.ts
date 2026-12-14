@@ -90,7 +90,9 @@ export function editabilidadDe(
     cabecera: !cancelado,
     identidad: borrador,
     logistica: !cancelado,
-    lineas: !cancelado && !conRecepcion,
+    // Con mercadería recibida también (2026-12-14): se agregan líneas y se
+    // cambia lo que no llegó. Lo que llegó lo cuida el trigger.
+    lineas: !cancelado,
     confirmar: borrador,
     // Un pedido con mercadería recibida no se cancela: ya hubo impacto
     // operativo. Lo rechaza el servidor con `restrict_violation`.

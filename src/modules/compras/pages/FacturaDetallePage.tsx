@@ -17,7 +17,7 @@ import { ChipFactura } from '../components/ChipEstado'
 import { ModalImpresionCompras } from '../components/ModalImpresionCompras'
 import { ModalEditarFactura } from '../components/ModalEditarFactura'
 import { CadenaCompra, NotaPasoSiguiente } from '../components/CadenaCompra'
-import { useCadenaCompra } from '../hooks/useCadenaCompra'
+import { useAccionesCompra, useCadenaCompra } from '../hooks/useCadenaCompra'
 import { pasoSiguiente } from '../lib/pasoSiguiente'
 import { BotonVistaPrevia, ConHojaAlCostado, usePreviaAlCostado } from '../components/HojaAlCostado'
 import { PanelAdjuntosCompras } from '../components/PanelAdjuntosCompras'
@@ -92,6 +92,8 @@ export function FacturaDetallePage() {
   const previa = usePreviaAlCostado()
   const cadena = useCadenaCompra('factura', id)
   const [editando, setEditando] = useState(false)
+  const [reabriendo, setReabriendo] = useState(false)
+  const accionesCompra = useAccionesCompra()
 
   if (isPending) {
     return (
@@ -162,7 +164,9 @@ export function FacturaDetallePage() {
         }
         actions={
           <div className={docUi.importe}>
-            <span className={docUi.importeValor}>{formatearImporte(factura.total, factura.moneda)}</span>
+            <span className={docUi.importeValor}>
+              {formatearImporte(factura.total, factura.moneda)}
+            </span>
             <span className={docUi.importeLabel}>Total</span>
           </div>
         }
@@ -180,8 +184,9 @@ export function FacturaDetallePage() {
         <Alert tone="info">
           <p>
             Esta factura está <strong>registrada</strong>: sus importes y líneas quedaron
-            congelados. El número del proveedor, el vencimiento, la condición de pago y las notas
-            se pueden completar con «Editar». Anularla no mueve stock: libera lo facturado.
+            congelados. El número del proveedor, el vencimiento, la condición de pago y las notas se
+            pueden completar con «Editar»; para cambiar líneas o importes, «Volver a borrador». Ni
+            anularla ni volverla a borrador mueve stock.
           </p>
         </Alert>
       ) : (
@@ -209,7 +214,11 @@ export function FacturaDetallePage() {
       ) : null}
 
       <ActionBar
-        pasos={cadena.data ? <CadenaCompra cadena={cadena.data} actual="factura" siguiente={siguiente} /> : null}
+        pasos={
+          cadena.data ? (
+            <CadenaCompra cadena={cadena.data} actual="factura" siguiente={siguiente} />
+          ) : null
+        }
         note={<NotaPasoSiguiente paso={siguiente} />}
         primary={
           escribe && puede.registrar ? (
@@ -217,7 +226,11 @@ export function FacturaDetallePage() {
               Registrar factura
             </Button>
           ) : escribe && irAlSiguiente ? (
-            <LinkButton to={irAlSiguiente.to} variant="primary" icon={<Icon name="arrow-right" size={16} />}>
+            <LinkButton
+              to={irAlSiguiente.to}
+              variant="primary"
+              icon={<Icon name="arrow-right" size={16} />}
+            >
               {irAlSiguiente.label}
             </LinkButton>
           ) : null
@@ -227,11 +240,19 @@ export function FacturaDetallePage() {
           // nada. Si facturó a otro precio que la orden, sale ese precio.
           <>
             {escribe && !anulada ? (
-              <Button variant="secondary" icon={<Icon name="edit" size={16} />} onClick={() => setEditando(true)}>
+              <Button
+                variant="secondary"
+                icon={<Icon name="edit" size={16} />}
+                onClick={() => setEditando(true)}
+              >
                 Editar
               </Button>
             ) : null}
-            <Button variant="secondary" icon={<Icon name="printer" size={16} />} onClick={() => setImprimiendo(true)}>
+            <Button
+              variant="secondary"
+              icon={<Icon name="printer" size={16} />}
+              onClick={() => setImprimiendo(true)}
+            >
               Imprimir
             </Button>
             <BotonVistaPrevia ver={previa.ver} onClick={previa.alternar} />
@@ -240,13 +261,22 @@ export function FacturaDetallePage() {
         danger={
           escribe && (puede.anular || puede.borrar || anulada) ? (
             <>
+              {escribe && factura.estado === 'registered' ? (
+                <Button variant="secondary" onClick={() => setReabriendo(true)}>
+                  Volver a borrador
+                </Button>
+              ) : null}
               {escribe && puede.anular ? (
                 <Button variant="secondary" onClick={() => setAnulando(true)}>
                   Anular factura
                 </Button>
               ) : null}
               {escribe && (puede.borrar || anulada) ? (
-                <Button variant="danger" icon={<Icon name="trash" size={16} />} onClick={() => setBorrando(true)}>
+                <Button
+                  variant="danger"
+                  icon={<Icon name="trash" size={16} />}
+                  onClick={() => setBorrando(true)}
+                >
                   {anulada ? 'Eliminar' : 'Borrar borrador'}
                 </Button>
               ) : null}
@@ -268,124 +298,129 @@ export function FacturaDetallePage() {
               </li>
             ))}
           </ul>
-          Es un aviso, no un error: el proveedor puede facturar distinto de lo que se le pidió.
-          El pedido <strong>no se modificó</strong>.
+          Es un aviso, no un error: el proveedor puede facturar distinto de lo que se le pidió. El
+          pedido <strong>no se modificó</strong>.
         </div>
       ) : null}
 
       <ConHojaAlCostado previa={previa} doc={hoja} etiqueta="Factura de proveedor">
-      <section className={styles.bloque}>
-        <dl className={styles.datos}>
-          <Dato etiqueta="Número del proveedor">
-            {factura.numeroProveedor ?? <Falta>sin número</Falta>}
-          </Dato>
-          <Dato etiqueta="Referencia interna">{factura.numero}</Dato>
-          <Dato etiqueta="Proveedor">
-            <Link className={styles.enlace} to={`/compras/proveedores/${factura.proveedorId}`}>
-              {factura.proveedor}
-            </Link>
-          </Dato>
-          <Dato etiqueta="Fecha">{formatearFecha(factura.fecha)}</Dato>
-          <Dato etiqueta="Vencimiento">
-            {factura.vencimiento ? formatearFecha(factura.vencimiento) : <Falta>sin vencimiento</Falta>}
-          </Dato>
-          <Dato etiqueta="Moneda">{factura.moneda}</Dato>
-          <Dato etiqueta="Tipo de cambio">
-            {factura.tipoCambio ?? <Falta>sin tipo de cambio</Falta>}
-          </Dato>
-          <Dato etiqueta="Condición de pago">
-            {factura.formaPago ?? <Falta>no definida</Falta>}
-          </Dato>
-          <Dato etiqueta="Cargada por">{factura.autor ?? <Falta>—</Falta>}</Dato>
-          <Dato etiqueta="Última modificación">
-            {formatearFechaHora(factura.actualizadoEn)}
-          </Dato>
-        </dl>
+        <section className={styles.bloque}>
+          <dl className={styles.datos}>
+            <Dato etiqueta="Número del proveedor">
+              {factura.numeroProveedor ?? <Falta>sin número</Falta>}
+            </Dato>
+            <Dato etiqueta="Referencia interna">{factura.numero}</Dato>
+            <Dato etiqueta="Proveedor">
+              <Link className={styles.enlace} to={`/compras/proveedores/${factura.proveedorId}`}>
+                {factura.proveedor}
+              </Link>
+            </Dato>
+            <Dato etiqueta="Fecha">{formatearFecha(factura.fecha)}</Dato>
+            <Dato etiqueta="Vencimiento">
+              {factura.vencimiento ? (
+                formatearFecha(factura.vencimiento)
+              ) : (
+                <Falta>sin vencimiento</Falta>
+              )}
+            </Dato>
+            <Dato etiqueta="Moneda">{factura.moneda}</Dato>
+            <Dato etiqueta="Tipo de cambio">
+              {factura.tipoCambio ?? <Falta>sin tipo de cambio</Falta>}
+            </Dato>
+            <Dato etiqueta="Condición de pago">
+              {factura.formaPago ?? <Falta>no definida</Falta>}
+            </Dato>
+            <Dato etiqueta="Cargada por">{factura.autor ?? <Falta>—</Falta>}</Dato>
+            <Dato etiqueta="Última modificación">{formatearFechaHora(factura.actualizadoEn)}</Dato>
+          </dl>
 
-        {factura.notas ? <p className={styles.notas}>{factura.notas}</p> : null}
-      </section>
+          {factura.notas ? <p className={styles.notas}>{factura.notas}</p> : null}
+        </section>
 
-      <section className={styles.bloque}>
-        <div className={listado.scroll}>
-          <table className={listado.tabla}>
-            <thead>
-              <tr>
-                <th scope="col">#</th>
-                <th scope="col">Origen</th>
-                <th scope="col">Referencia</th>
-                <th scope="col">Descripción</th>
-                <th scope="col" className={listado.derecha}>
-                  Cantidad
-                </th>
-                <th scope="col" className={listado.derecha}>
-                  Precio
-                </th>
-                <th scope="col">Impuesto</th>
-                <th scope="col" className={listado.derecha}>
-                  Neto
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {filas.map((l) => (
-                <tr key={l.id}>
-                  <td className={listado.numero}>{l.numeroLinea}</td>
-                  <td className={listado.numero}>
-                    {l.recepcionNumero ?? <span className={listado.falta}>sin recepción</span>}
-                  </td>
-                  <td className={listado.numero}>{l.sku ?? '—'}</td>
-                  <td className={listado.recorta} title={[l.descripcion, l.detalle].filter(Boolean).join('\n') || undefined}>
-                    {l.descripcion ?? '—'}
-                    {l.detalle ? <span className={listado.falta}> · {l.detalle}</span> : null}
-                  </td>
-                  <td className={listado.derecha}>{formatearNumero(l.cantidad)}</td>
-                  <td className={listado.derecha}>
-                    {formatearImporte(l.precioUnitario, factura.moneda)}
-                  </td>
-                  <td>{etiquetaDeTratamiento(l.tratamientoImpuesto)}</td>
-                  <td className={listado.derecha}>
-                    {formatearImporte(l.netoServidor, factura.moneda)}
-                  </td>
-                </tr>
-              ))}
-              {filas.length === 0 ? (
+        <section className={styles.bloque}>
+          <div className={listado.scroll}>
+            <table className={listado.tabla}>
+              <thead>
                 <tr>
-                  <td colSpan={8} className={styles.nota}>
-                    Esta factura no tiene líneas.
-                  </td>
+                  <th scope="col">#</th>
+                  <th scope="col">Origen</th>
+                  <th scope="col">Referencia</th>
+                  <th scope="col">Descripción</th>
+                  <th scope="col" className={listado.derecha}>
+                    Cantidad
+                  </th>
+                  <th scope="col" className={listado.derecha}>
+                    Precio
+                  </th>
+                  <th scope="col">Impuesto</th>
+                  <th scope="col" className={listado.derecha}>
+                    Neto
+                  </th>
                 </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {filas.map((l) => (
+                  <tr key={l.id}>
+                    <td className={listado.numero}>{l.numeroLinea}</td>
+                    <td className={listado.numero}>
+                      {l.recepcionNumero ?? <span className={listado.falta}>sin recepción</span>}
+                    </td>
+                    <td className={listado.numero}>{l.sku ?? '—'}</td>
+                    <td
+                      className={listado.recorta}
+                      title={[l.descripcion, l.detalle].filter(Boolean).join('\n') || undefined}
+                    >
+                      {l.descripcion ?? '—'}
+                      {l.detalle ? <span className={listado.falta}> · {l.detalle}</span> : null}
+                    </td>
+                    <td className={listado.derecha}>{formatearNumero(l.cantidad)}</td>
+                    <td className={listado.derecha}>
+                      {formatearImporte(l.precioUnitario, factura.moneda)}
+                    </td>
+                    <td>{etiquetaDeTratamiento(l.tratamientoImpuesto)}</td>
+                    <td className={listado.derecha}>
+                      {formatearImporte(l.netoServidor, factura.moneda)}
+                    </td>
+                  </tr>
+                ))}
+                {filas.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className={styles.nota}>
+                      Esta factura no tiene líneas.
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
 
-        {reparto.sinRecepcion > 0 ? (
-          <p className={styles.nota}>
-            {reparto.conRecepcion} {reparto.conRecepcion === 1 ? 'línea sale' : 'líneas salen'} de
-            mercadería recibida ({formatearImporte(reparto.netoConRecepcion, factura.moneda)}) y{' '}
-            {reparto.sinRecepcion} {reparto.sinRecepcion === 1 ? 'es' : 'son'} conceptos sin
-            recepción ({formatearImporte(reparto.netoSinRecepcion, factura.moneda)}). Ninguna
-            mueve stock.
-          </p>
-        ) : null}
+          {reparto.sinRecepcion > 0 ? (
+            <p className={styles.nota}>
+              {reparto.conRecepcion} {reparto.conRecepcion === 1 ? 'línea sale' : 'líneas salen'} de
+              mercadería recibida ({formatearImporte(reparto.netoConRecepcion, factura.moneda)}) y{' '}
+              {reparto.sinRecepcion} {reparto.sinRecepcion === 1 ? 'es' : 'son'} conceptos sin
+              recepción ({formatearImporte(reparto.netoSinRecepcion, factura.moneda)}). Ninguna
+              mueve stock.
+            </p>
+          ) : null}
 
-        <PanelTotales
-          moneda={factura.moneda}
-          servidor={{
-            subtotal: factura.subtotal,
-            impuesto: factura.impuesto,
-            total: factura.total,
-          }}
-          previo={{
-            bruto: factura.subtotal,
-            descuento: 0,
-            subtotal: factura.subtotal,
-            impuesto: factura.impuesto,
-            total: factura.total,
-          }}
-          sinGuardar={false}
-        />
-      </section>
+          <PanelTotales
+            moneda={factura.moneda}
+            servidor={{
+              subtotal: factura.subtotal,
+              impuesto: factura.impuesto,
+              total: factura.total,
+            }}
+            previo={{
+              bruto: factura.subtotal,
+              descuento: 0,
+              subtotal: factura.subtotal,
+              impuesto: factura.impuesto,
+              total: factura.total,
+            }}
+            sinGuardar={false}
+          />
+        </section>
       </ConHojaAlCostado>
 
       <section className={styles.bloque}>
@@ -458,7 +493,11 @@ export function FacturaDetallePage() {
           acciones.registrar.mutate(undefined, {
             onSuccess: (r) => {
               setRegistrando(false)
-              setAviso(r.yaEstaba ? 'Esta factura ya estaba registrada.' : `Registrada. ${r.lineas} ${r.lineas === 1 ? 'línea' : 'líneas'}.`)
+              setAviso(
+                r.yaEstaba
+                  ? 'Esta factura ya estaba registrada.'
+                  : `Registrada. ${r.lineas} ${r.lineas === 1 ? 'línea' : 'líneas'}.`,
+              )
             },
             onError: () => setRegistrando(false),
           })
@@ -483,6 +522,32 @@ export function FacturaDetallePage() {
           })
         }
       />
+      <ConfirmDialog
+        open={reabriendo}
+        title={`¿Volver la factura ${factura.numero} a borrador?`}
+        description="Deja de contar como facturada y se puede editar entera: líneas, cantidades y precios. No mueve stock. Después se vuelve a registrar."
+        confirmLabel="Volver a borrador"
+        cancelLabel="Cancelar"
+        busy={accionesCompra.facturaABorrador.isPending}
+        onCancel={() => {
+          accionesCompra.facturaABorrador.reset()
+          setReabriendo(false)
+        }}
+        onConfirm={() =>
+          accionesCompra.facturaABorrador.mutate(factura.id, {
+            onSuccess: (ok) => {
+              setReabriendo(false)
+              if (!ok) setAviso('Alguien más ya cambió el estado de esta factura.')
+            },
+          })
+        }
+      >
+        {accionesCompra.facturaABorrador.error ? (
+          <Alert tone="danger" role="alert">
+            <p>{accionesCompra.facturaABorrador.error.message}</p>
+          </Alert>
+        ) : null}
+      </ConfirmDialog>
       <ModalEditarFactura
         open={editando}
         factura={factura}

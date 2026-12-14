@@ -20,7 +20,8 @@ import { PanelAdjuntosCompras } from '../components/PanelAdjuntosCompras'
 import { PanelRelacionadosPedido } from '../components/PanelRelacionadosPedido'
 import { CadenaCompra, NotaPasoSiguiente } from '../components/CadenaCompra'
 import { ModalDeshacerCompra } from '../components/ModalDeshacerCompra'
-import { useCadenaCompra } from '../hooks/useCadenaCompra'
+import { ModalRecibirTodo } from '../components/ModalRecibirTodo'
+import { useAccionesCompra, useCadenaCompra } from '../hooks/useCadenaCompra'
 import { pasoSiguiente } from '../lib/pasoSiguiente'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import editor from '@/modules/ventas/pages/EditorCotizacion.module.css'
@@ -110,6 +111,9 @@ export function PedidoDetallePage() {
   const guardar = useGuardarPedido(id ?? '')
   const estado = useEstadoPedido(id ?? '')
   const cadena = useCadenaCompra('pedido', id)
+  const acciones = useAccionesCompra()
+  // «Recibir todo» (false) o «Ya llegó todo» con la factura (true).
+  const [recibiendo, setRecibiendo] = useState<boolean | null>(null)
 
   const [pestana, setPestana] = useState<Pestana>('pedido')
   const [editando, setEditando] = useState(false)
@@ -220,7 +224,11 @@ export function PedidoDetallePage() {
         datos: datosActuales,
         puedeIdentidad: puede.identidad,
       })
-      if (puede.lineas) await guardar.lineas.mutateAsync(lineasActuales)
+      if (puede.lineas)
+        await guardar.lineas.mutateAsync({
+          lineas: lineasActuales,
+          guardadas: pedido.conRecepcion ? (lineasServidor.data ?? []) : undefined,
+        })
       salirDeEdicion()
     } catch {
       // El mensaje ya queda en `guardar.*.error`; no se sale de edición para
@@ -238,6 +246,18 @@ export function PedidoDetallePage() {
       : null
   const tieneDocumentos =
     (cadena.data?.recepciones.length ?? 0) > 0 || (cadena.data?.facturas.length ?? 0) > 0
+  // Volver a borrador: confirmado y sin nada vivo que haya salido de él.
+  const sinDocumentosVivos =
+    !!cadena.data &&
+    cadena.data.recepciones.every((r) => r.estado === 'cancelled') &&
+    cadena.data.facturas.every((f) => f.estado === 'cancelled')
+  const puedeVolverABorrador = escribe && pedido.estado === 'confirmed' && sinDocumentosVivos
+  const facturarTodo = () =>
+    acciones.facturarPedido.mutate(pedido.id, {
+      onSuccess: (r) => void navegar(`/compras/facturas/${r.facturaId}`),
+    })
+  const errorDeAccion =
+    acciones.facturarPedido.error?.message ?? acciones.pedidoABorrador.error?.message ?? null
 
   return (
     <div className={docUi.pagina}>
@@ -307,20 +327,27 @@ export function PedidoDetallePage() {
       {pedido.conRecepcion ? (
         <Alert tone="info">
           <p>
-            Este pedido ya tiene mercadería recibida: <strong>sus líneas están congeladas</strong>.
-            La llegada estimada, la condición de pago y las notas sí se pueden ajustar. Para volver
-            atrás, «Deshacer compra» anula todo lo que salió del pedido, en orden.
+            Este pedido ya tiene mercadería recibida. Con «Editar» se pueden{' '}
+            <strong>agregar productos</strong> y cambiar lo que todavía no llegó; lo recibido no se
+            saca ni baja de lo que entró. Para volver atrás, «Deshacer compra» anula todo lo que
+            salió del pedido, en orden.
           </p>
         </Alert>
       ) : pedido.estado === 'confirmed' ? (
         <Alert tone="info">
           <p>
             Este pedido está confirmado: el proveedor ya lo tiene. El proveedor, la moneda y la
-            fecha no se cambian, y <strong>cada cambio queda registrado</strong>.
+            fecha no se cambian (para eso, «Volver a borrador»), y{' '}
+            <strong>cada cambio queda registrado</strong>.
           </p>
         </Alert>
       ) : null}
 
+      {errorDeAccion ? (
+        <Alert tone="danger" role="alert" title="No se pudo completar la acción">
+          <p>{errorDeAccion}</p>
+        </Alert>
+      ) : null}
       {aviso ? (
         <Alert tone="warning" role="alert">
           <p>{aviso}</p>
@@ -349,7 +376,21 @@ export function PedidoDetallePage() {
           }
           note={<NotaPasoSiguiente paso={siguiente} />}
           primary={
-            irAlSiguiente ? (
+            irAlSiguiente && siguiente?.tipo === 'recibir' ? (
+              // Recibir todo de una: arma la nota de entrega y la confirma.
+              <Button icon={<Icon name="check" size={16} />} onClick={() => setRecibiendo(false)}>
+                Recibir todo
+              </Button>
+            ) : irAlSiguiente && siguiente?.tipo === 'facturar' ? (
+              // Facturar todo lo recibido: queda la factura en borrador.
+              <Button
+                icon={<Icon name="arrow-right" size={16} />}
+                loading={acciones.facturarPedido.isPending}
+                onClick={facturarTodo}
+              >
+                Facturar todo
+              </Button>
+            ) : irAlSiguiente ? (
               // El paso siguiente de la compra: recibir, confirmar la nota de
               // entrega, facturar lo recibido o registrar la factura.
               <LinkButton
@@ -367,6 +408,31 @@ export function PedidoDetallePage() {
           }
           secondary={
             <>
+              {irAlSiguiente && siguiente?.tipo === 'recibir' ? (
+                <LinkButton to={irAlSiguiente.to} variant="secondary">
+                  Recibir una parte
+                </LinkButton>
+              ) : null}
+              {irAlSiguiente && siguiente?.tipo === 'facturar' ? (
+                <LinkButton to={irAlSiguiente.to} variant="secondary">
+                  Elegir qué facturar
+                </LinkButton>
+              ) : null}
+              {escribe && puede.confirmar ? (
+                // Compra directa: la mercadería ya está acá.
+                <Button variant="secondary" onClick={() => setRecibiendo(true)}>
+                  Ya llegó todo
+                </Button>
+              ) : null}
+              {puedeVolverABorrador ? (
+                <Button
+                  variant="secondary"
+                  loading={acciones.pedidoABorrador.isPending}
+                  onClick={() => acciones.pedidoABorrador.mutate(pedido.id)}
+                >
+                  Volver a borrador
+                </Button>
+              ) : null}
               {escribe && puede.cabecera ? (
                 <Button
                   variant="secondary"
@@ -627,6 +693,18 @@ export function PedidoDetallePage() {
             onError: () => setConfirmando(false),
           })
         }
+      />
+      <ModalRecibirTodo
+        open={recibiendo !== null}
+        pedidoId={pedido.id}
+        numero={pedido.numero}
+        enBorrador={pedido.estado === 'draft'}
+        facturarInicial={recibiendo === true}
+        onCerrar={() => setRecibiendo(null)}
+        onHecho={(r) => {
+          setRecibiendo(null)
+          if (r.factura) void navegar(`/compras/facturas/${r.factura.facturaId}`)
+        }}
       />
       <ModalDeshacerCompra
         open={deshaciendo !== null}

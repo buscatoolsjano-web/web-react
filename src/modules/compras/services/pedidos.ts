@@ -161,7 +161,8 @@ export async function monedasUsadas(companyId: string): Promise<string[]> {
     .limit(2000)
   if (error) throw new Error(`No se pudieron leer las monedas: ${error.message}`)
   const vistas = new Set<string>()
-  for (const f of (data ?? []) as unknown as { currency_code: string }[]) vistas.add(f.currency_code)
+  for (const f of (data ?? []) as unknown as { currency_code: string }[])
+    vistas.add(f.currency_code)
   return [...vistas].sort()
 }
 
@@ -356,12 +357,7 @@ export async function relacionadosDePedido(
 
 // ── Escritura ──────────────────────────────────────────────────────────────
 
-function filaLinea(
-  companyId: string,
-  pedidoId: string,
-  l: LineaPedidoCompra,
-  lineNo: number,
-) {
+function filaLinea(companyId: string, pedidoId: string, l: LineaPedidoCompra, lineNo: number) {
   const capitulo = l.tipoLinea === 'chapter'
   return {
     company_id: companyId,
@@ -432,7 +428,13 @@ export async function crearPedido(
 
   const { data, error } = await supabase
     .from('purchase_orders')
-    .insert({ company_id: companyId, number: numero, series_code: 'PC', status: 'draft', ...cabecera(d) })
+    .insert({
+      company_id: companyId,
+      number: numero,
+      series_code: 'PC',
+      status: 'draft',
+      ...cabecera(d),
+    })
     .select('id, number')
     .single()
   if (error) throw new Error(traducir(error.message, error.code))
@@ -495,7 +497,13 @@ export async function guardarLineas(
   companyId: string,
   pedidoId: string,
   lineas: readonly LineaPedidoCompra[],
+  guardadas?: readonly LineaPedidoCompra[],
 ): Promise<void> {
+  // Con mercadería recibida (2026-12-14) no se puede borrar y volver a
+  // insertar: las líneas que llegaron están atadas a la nota de entrega. Se
+  // aplica la diferencia y la base decide qué se puede.
+  if (guardadas) return guardarLineasConRecepcion(companyId, pedidoId, lineas, guardadas)
+
   const { error: eDel } = await supabase
     .from('purchase_order_lines')
     .delete()
@@ -509,6 +517,54 @@ export async function guardarLineas(
     .from('purchase_order_lines')
     .insert(lineas.map((l, i) => filaLinea(companyId, pedidoId, l, i + 1)))
   if (error) throw new Error(traducir(error.message, error.code))
+}
+
+/**
+ * Las líneas de un pedido que ya recibió mercadería: se sacan las que ya no
+ * están, se actualizan las que siguen (conservan su número de línea) y las
+ * nuevas van al final. El trigger rechaza sacar lo que llegó, cambiarle el
+ * producto o bajarlo de lo recibido.
+ */
+async function guardarLineasConRecepcion(
+  companyId: string,
+  pedidoId: string,
+  lineas: readonly LineaPedidoCompra[],
+  guardadas: readonly LineaPedidoCompra[],
+): Promise<void> {
+  const porId = new Map(guardadas.map((l) => [l.id, l]))
+  const siguen = new Set(lineas.filter((l) => porId.has(l.id)).map((l) => l.id))
+
+  const sacar = guardadas.filter((l) => !siguen.has(l.id)).map((l) => l.id)
+  if (sacar.length > 0) {
+    const { error } = await supabase
+      .from('purchase_order_lines')
+      .delete()
+      .eq('company_id', companyId)
+      .eq('purchase_order_id', pedidoId)
+      .in('id', sacar)
+    if (error) throw new Error(traducir(error.message, error.code))
+  }
+
+  for (const l of lineas) {
+    const antes = porId.get(l.id)
+    if (!antes) continue
+    const fila = filaLinea(companyId, pedidoId, l, antes.numeroLinea)
+    const { error } = await supabase
+      .from('purchase_order_lines')
+      .update({ ...fila, line_no: antes.numeroLinea })
+      .eq('company_id', companyId)
+      .eq('id', l.id)
+    if (error) throw new Error(traducir(error.message, error.code))
+  }
+
+  const nuevas = lineas.filter((l) => !porId.has(l.id))
+  if (nuevas.length > 0) {
+    let n = Math.max(0, ...guardadas.map((l) => l.numeroLinea))
+    const { error } = await supabase
+      .from('purchase_order_lines')
+      .insert(nuevas.map((l) => filaLinea(companyId, pedidoId, l, ++n)))
+    if (error) throw new Error(traducir(error.message, error.code))
+  }
 }
 
 /**
@@ -584,9 +640,12 @@ export async function borrarPedido(id: string, motivo: string): Promise<void> {
   } catch (e) {
     const texto = e instanceof Error ? e.message : ''
     if (texto.includes('goods_receipts')) {
-      throw new Error('Este pedido tiene notas de entrega de proveedor: borralas primero o dejalo cancelado.', {
-        cause: e,
-      })
+      throw new Error(
+        'Este pedido tiene notas de entrega de proveedor: borralas primero o dejalo cancelado.',
+        {
+          cause: e,
+        },
+      )
     }
     throw new Error(mensajeDeBorrado(e), { cause: e })
   }
@@ -665,15 +724,17 @@ export async function facturasDelPedido(
     .order('number', { ascending: true })
   if (error) throw new Error(`No se pudieron leer las facturas: ${error.message}`)
 
-  return ((data ?? []) as unknown as {
-    id: string
-    number: string
-    supplier_number: string | null
-    invoice_date: string
-    currency_code: string
-    total: number | string
-    status: string
-  }[]).map((f) => ({
+  return (
+    (data ?? []) as unknown as {
+      id: string
+      number: string
+      supplier_number: string | null
+      invoice_date: string
+      currency_code: string
+      total: number | string
+      status: string
+    }[]
+  ).map((f) => ({
     id: f.id,
     numero: f.number,
     numeroProveedor: f.supplier_number,
