@@ -15,6 +15,10 @@ import { ActionBar } from '@/components/document/ActionBar'
 import docUi from '@/components/document/Document.module.css'
 import { ChipFactura } from '../components/ChipEstado'
 import { ModalImpresionCompras } from '../components/ModalImpresionCompras'
+import { ModalEditarFactura } from '../components/ModalEditarFactura'
+import { CadenaCompra, NotaPasoSiguiente } from '../components/CadenaCompra'
+import { useCadenaCompra } from '../hooks/useCadenaCompra'
+import { pasoSiguiente } from '../lib/pasoSiguiente'
 import { BotonVistaPrevia, ConHojaAlCostado, usePreviaAlCostado } from '../components/HojaAlCostado'
 import { PanelAdjuntosCompras } from '../components/PanelAdjuntosCompras'
 import { PanelHistorial } from '../components/PanelHistorial'
@@ -86,6 +90,8 @@ export function FacturaDetallePage() {
   const [imprimiendo, setImprimiendo] = useState(false)
   // La hoja al costado, como en el pedido (2026-12-11).
   const previa = usePreviaAlCostado()
+  const cadena = useCadenaCompra('factura', id)
+  const [editando, setEditando] = useState(false)
 
   if (isPending) {
     return (
@@ -116,6 +122,14 @@ export function FacturaDetallePage() {
   }
 
   const puede = editabilidadDeFactura(factura.estado)
+  const anulada = factura.estado === 'cancelled'
+  // Qué sigue en la compra (2026-12-14). Si es registrar ESTA factura, el
+  // botón ya está.
+  const siguiente = cadena.data ? pasoSiguiente(cadena.data) : null
+  const irAlSiguiente =
+    siguiente?.destino && siguiente.boton && siguiente.destino !== `/compras/facturas/${factura.id}`
+      ? { to: siguiente.destino, label: siguiente.boton }
+      : null
   const escribe = permisos.editarProveedor
   const filas = lineas.data ?? []
   const diferencias = diferenciasConPedido(filas)
@@ -165,16 +179,16 @@ export function FacturaDetallePage() {
       ) : factura.estado === 'registered' ? (
         <Alert tone="info">
           <p>
-            Esta factura está <strong>registrada</strong> y quedó congelada. Una factura no mueve
-            stock —el stock entró con la recepción—, así que anularla no deshace nada físico: lo
-            que hace es liberar lo facturado.
+            Esta factura está <strong>registrada</strong>: sus importes y líneas quedaron
+            congelados. El número del proveedor, el vencimiento, la condición de pago y las notas
+            se pueden completar con «Editar». Anularla no mueve stock: libera lo facturado.
           </p>
         </Alert>
       ) : (
         <Alert tone="neutral">
           <p>
             Esta factura está <strong>anulada</strong>. No se modifica, y lo que facturaba volvió a
-            quedar pendiente de facturar.
+            quedar pendiente de facturar. Si no tiene que quedar en la lista, se puede eliminar.
           </p>
         </Alert>
       )}
@@ -195,17 +209,28 @@ export function FacturaDetallePage() {
       ) : null}
 
       <ActionBar
+        pasos={cadena.data ? <CadenaCompra cadena={cadena.data} actual="factura" siguiente={siguiente} /> : null}
+        note={<NotaPasoSiguiente paso={siguiente} />}
         primary={
           escribe && puede.registrar ? (
             <Button icon={<Icon name="check" size={16} />} onClick={() => setRegistrando(true)}>
               Registrar factura
             </Button>
+          ) : escribe && irAlSiguiente ? (
+            <LinkButton to={irAlSiguiente.to} variant="primary" icon={<Icon name="arrow-right" size={16} />}>
+              {irAlSiguiente.label}
+            </LinkButton>
           ) : null
         }
         secondary={
           // Imprimir: se imprime lo que el proveedor facturó, sin arreglar
           // nada. Si facturó a otro precio que la orden, sale ese precio.
           <>
+            {escribe && !anulada ? (
+              <Button variant="secondary" icon={<Icon name="edit" size={16} />} onClick={() => setEditando(true)}>
+                Editar
+              </Button>
+            ) : null}
             <Button variant="secondary" icon={<Icon name="printer" size={16} />} onClick={() => setImprimiendo(true)}>
               Imprimir
             </Button>
@@ -213,16 +238,16 @@ export function FacturaDetallePage() {
           </>
         }
         danger={
-          (escribe && puede.anular) || (escribe && puede.borrar) ? (
+          escribe && (puede.anular || puede.borrar || anulada) ? (
             <>
               {escribe && puede.anular ? (
                 <Button variant="secondary" onClick={() => setAnulando(true)}>
                   Anular factura
                 </Button>
               ) : null}
-              {escribe && puede.borrar ? (
+              {escribe && (puede.borrar || anulada) ? (
                 <Button variant="danger" icon={<Icon name="trash" size={16} />} onClick={() => setBorrando(true)}>
-                  Borrar borrador
+                  {anulada ? 'Eliminar' : 'Borrar borrador'}
                 </Button>
               ) : null}
             </>
@@ -458,11 +483,17 @@ export function FacturaDetallePage() {
           })
         }
       />
+      <ModalEditarFactura
+        open={editando}
+        factura={factura}
+        lineas={filas}
+        onCerrar={() => setEditando(false)}
+      />
       <ConfirmBorrado
         open={borrando}
-        que={`el borrador ${factura.numero}`}
-        description="Se borra la factura en borrador y sus líneas. No se puede deshacer, pero el motivo y una copia de lo borrado quedan en Configuración → Borrados."
-        confirmLabel="Borrar borrador"
+        que={anulada ? `la factura ${factura.numero}` : `el borrador ${factura.numero}`}
+        description="Se borra la factura y sus líneas. No se puede deshacer, pero el motivo y una copia de lo borrado quedan en Configuración → Borrados."
+        confirmLabel={anulada ? 'Eliminar' : 'Borrar borrador'}
         busy={acciones.borrar.isPending}
         onCancel={() => setBorrando(false)}
         onConfirm={(motivo) =>

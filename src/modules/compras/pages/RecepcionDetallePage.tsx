@@ -16,6 +16,9 @@ import { ActionBar } from '@/components/document/ActionBar'
 import docUi from '@/components/document/Document.module.css'
 import { ChipRecepcionDoc } from '../components/ChipEstado'
 import { ModalImpresionCompras } from '../components/ModalImpresionCompras'
+import { CadenaCompra, NotaPasoSiguiente } from '../components/CadenaCompra'
+import { useCadenaCompra } from '../hooks/useCadenaCompra'
+import { pasoSiguiente } from '../lib/pasoSiguiente'
 import { BotonVistaPrevia, ConHojaAlCostado, usePreviaAlCostado } from '../components/HojaAlCostado'
 import { imprimibleRecepcion } from '../lib/impresion'
 import { GrillaRecepcion } from '../components/GrillaRecepcion'
@@ -78,6 +81,7 @@ export function RecepcionDetallePage() {
   const [imprimiendo, setImprimiendo] = useState(false)
   // La hoja al costado, como en el pedido (2026-12-11).
   const previa = usePreviaAlCostado()
+  const cadena = useCadenaCompra('recepcion', id)
 
   // Lo pendiente del pedido, excluyendo ESTA recepción: si no, sus propias
   // cantidades aparecerían como «en borrador» compitiendo consigo mismas.
@@ -134,6 +138,14 @@ export function RecepcionDetallePage() {
   }
 
   const esBorrador = recepcion.estado === 'draft'
+  const anulada = recepcion.estado === 'cancelled'
+  // Qué sigue en la compra (2026-12-14). Si el paso es esta misma nota, el
+  // botón de confirmar ya está.
+  const siguiente = cadena.data ? pasoSiguiente(cadena.data) : null
+  const irAlSiguiente =
+    siguiente?.destino && siguiente.boton && siguiente.destino !== `/compras/recepciones/${recepcion.id}`
+      ? { to: siguiente.destino, label: siguiente.boton }
+      : null
   const escribe = permisos.editarProveedor
   const guardadas = lineasGuardadas.data ?? []
 
@@ -238,7 +250,8 @@ export function RecepcionDetallePage() {
           <p>
             {recepcion.anuladaEn ? `El ${formatearFechaHora(recepcion.anuladaEn)}. ` : ''}
             Se descontó del stock lo que había sumado.
-            {recepcion.motivoAnulacion ? ` Motivo: ${recepcion.motivoAnulacion}.` : ''}
+            {recepcion.motivoAnulacion ? ` Motivo: ${recepcion.motivoAnulacion}.` : ''} Si no
+            tiene que quedar en la lista, se puede eliminar.
           </p>
         </Alert>
       ) : (
@@ -255,7 +268,7 @@ export function RecepcionDetallePage() {
         open={anulando}
         tone="danger"
         title={`¿Anular la recepción ${recepcion.numero}?`}
-        description="Se descuenta del stock lo que sumó y queda anulada; el pedido de compra vuelve a quedar pendiente de recibir. No se puede si la mercadería ya salió o si está en una factura de proveedor."
+        description="Se descuenta del stock lo que sumó y queda anulada; el pedido de compra vuelve a quedar pendiente de recibir. No se puede si la mercadería ya salió, ni si está en una factura de proveedor sin anular: primero se anula la factura."
         confirmLabel="Anular recepción"
         busy={anular.isPending}
         confirmDisabled={motivo.trim() === ''}
@@ -309,19 +322,18 @@ export function RecepcionDetallePage() {
 
       {!editando ? (
         <ActionBar
+          pasos={cadena.data ? <CadenaCompra cadena={cadena.data} actual="recepcion" siguiente={siguiente} /> : null}
+          note={<NotaPasoSiguiente paso={siguiente} />}
           primary={
             escribe && esBorrador ? (
               <Button icon={<Icon name="check" size={16} />} onClick={() => setConfirmando(true)}>
                 Confirmar recepción
               </Button>
-            ) : escribe && recepcion.estado === 'confirmed' ? (
-              // Facturar lo que llegó. Sólo desde una recepción confirmada:
-              // facturar lo que todavía no entró no es facturar, es adelantar.
-              // La grilla de la factura vuelve a preguntarle al servidor qué
-              // queda pendiente, así que si ya está toda facturada la pantalla
-              // lo dice sola.
-              <LinkButton to={`/compras/facturas/nueva?recepcion=${recepcion.id}&proveedor=${recepcion.proveedorId}`} variant="primary">
-                Facturar
+            ) : escribe && irAlSiguiente ? (
+              // El paso siguiente de la compra: facturar lo recibido,
+              // registrar la factura, recibir lo que falta…
+              <LinkButton to={irAlSiguiente.to} variant="primary" icon={<Icon name="arrow-right" size={16} />}>
+                {irAlSiguiente.label}
               </LinkButton>
             ) : null
           }
@@ -349,6 +361,11 @@ export function RecepcionDetallePage() {
               // Si se cargó mal: descuenta lo que sumó y queda anulada.
               <Button variant="danger" icon={<Icon name="x" size={16} />} onClick={() => { anular.reset(); setMotivo(''); setAnulando(true) }}>
                 Anular recepción
+              </Button>
+            ) : escribe && anulada ? (
+              // Anulada ya devolvió el stock: se puede sacar de la lista.
+              <Button variant="danger" icon={<Icon name="trash" size={16} />} onClick={() => setBorrando(true)}>
+                Eliminar
               </Button>
             ) : null
           }
@@ -558,9 +575,9 @@ export function RecepcionDetallePage() {
       />
       <ConfirmBorrado
         open={borrando}
-        que={`el borrador ${recepcion.numero}`}
-        description="Se borra la nota de entrega de proveedor en borrador y sus líneas. No se puede deshacer, pero el motivo y una copia de lo borrado quedan en Configuración → Borrados."
-        confirmLabel="Borrar borrador"
+        que={esBorrador ? `el borrador ${recepcion.numero}` : `la nota de entrega ${recepcion.numero}`}
+        description="Se borra la nota de entrega de proveedor y sus líneas. No se puede deshacer, pero el motivo y una copia de lo borrado quedan en Configuración → Borrados."
+        confirmLabel={esBorrador ? 'Borrar borrador' : 'Eliminar'}
         busy={acciones.borrar.isPending}
         onCancel={() => setBorrando(false)}
         onConfirm={(motivo) =>

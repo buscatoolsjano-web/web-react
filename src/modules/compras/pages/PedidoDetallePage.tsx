@@ -11,7 +11,6 @@ import { Alert } from '@/components/feedback/Alert'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { ConfirmDialog } from '@/components/modals/ConfirmDialog'
-import { ConfirmBorrado } from '@/components/modals/ConfirmBorrado'
 import { ActionBar } from '@/components/document/ActionBar'
 import docUi from '@/components/document/Document.module.css'
 import { ChipEstado, ChipRecepcion } from '../components/ChipEstado'
@@ -19,6 +18,10 @@ import { FormularioPedido } from '../components/FormularioPedido'
 import { ModalImpresionCompras } from '../components/ModalImpresionCompras'
 import { PanelAdjuntosCompras } from '../components/PanelAdjuntosCompras'
 import { PanelRelacionadosPedido } from '../components/PanelRelacionadosPedido'
+import { CadenaCompra, NotaPasoSiguiente } from '../components/CadenaCompra'
+import { ModalDeshacerCompra } from '../components/ModalDeshacerCompra'
+import { useCadenaCompra } from '../hooks/useCadenaCompra'
+import { pasoSiguiente } from '../lib/pasoSiguiente'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import editor from '@/modules/ventas/pages/EditorCotizacion.module.css'
 import { VistaPreviaPedidoCompra } from '../components/VistaPreviaPedidoCompra'
@@ -44,7 +47,9 @@ import styles from './ProveedorDetallePage.module.css'
 
 // El composer de Emails pesa: se baja recién al tocar «Enviar al proveedor».
 const ModalEnviarPedidoCompra = lazy(() =>
-  import('../components/ModalEnviarPedidoCompra').then((m) => ({ default: m.ModalEnviarPedidoCompra })),
+  import('../components/ModalEnviarPedidoCompra').then((m) => ({
+    default: m.ModalEnviarPedidoCompra,
+  })),
 )
 
 type Pestana = 'pedido' | 'adjuntos' | 'relacionados'
@@ -104,6 +109,7 @@ export function PedidoDetallePage() {
   const relacionados = useRelacionadosDePedido(id)
   const guardar = useGuardarPedido(id ?? '')
   const estado = useEstadoPedido(id ?? '')
+  const cadena = useCadenaCompra('pedido', id)
 
   const [pestana, setPestana] = useState<Pestana>('pedido')
   const [editando, setEditando] = useState(false)
@@ -113,8 +119,8 @@ export function PedidoDetallePage() {
   const [proveedorEditado, setProveedorEditado] = useState<ProveedorBuscado | null>(null)
   const [errores, setErrores] = useState<ErrorDePedido[]>([])
   const [confirmando, setConfirmando] = useState(false)
-  const [cancelando, setCancelando] = useState(false)
-  const [borrando, setBorrando] = useState(false)
+  // Deshacer la compra entera (null = cerrado; true = además borrar).
+  const [deshaciendo, setDeshaciendo] = useState<boolean | null>(null)
   // La hoja al costado (Fase 236): sola con 1280 px o más, salvo que la
   // persona la abra o la cierre.
   const pantallaAncha = useMediaQuery('(min-width: 1280px)')
@@ -135,7 +141,9 @@ export function PedidoDetallePage() {
   const envios = useQuery({
     queryKey: ['compras', companyId, 'envios-pedido', id],
     queryFn: async () =>
-      (await historialDeEntidad(companyId!, 'purchase_order', id!, 50)).filter((e) => e.accion === 'emailed'),
+      (await historialDeEntidad(companyId!, 'purchase_order', id!, 50)).filter(
+        (e) => e.accion === 'emailed',
+      ),
     enabled: companyId !== null && !!id,
     staleTime: 30_000,
   })
@@ -222,18 +230,25 @@ export function PedidoDetallePage() {
 
   const errorAlGuardar = guardar.cabecera.error?.message ?? guardar.lineas.error?.message ?? null
 
-  const recibir = escribe && pedido.estado === 'confirmed' && pedido.estadoRecepcion !== 'received'
+  // Qué sigue en la compra (2026-12-14): el botón principal y la nota lo dicen.
+  const siguiente = cadena.data ? pasoSiguiente(cadena.data) : null
+  const irAlSiguiente =
+    escribe && siguiente?.destino && siguiente.boton && siguiente.tipo !== 'confirmar'
+      ? { to: siguiente.destino, label: siguiente.boton }
+      : null
+  const tieneDocumentos =
+    (cadena.data?.recepciones.length ?? 0) > 0 || (cadena.data?.facturas.length ?? 0) > 0
 
   return (
     <div className={docUi.pagina}>
       {enviando ? (
         <Suspense fallback={null}>
-        <ModalEnviarPedidoCompra
-          pedidoId={pedido.id}
-          proveedorId={pedido.proveedorId}
-          doc={imprimiblePedido(pedido, lineasServidor.data ?? [], etiquetaDeTratamiento)}
-          onCerrar={() => setEnviando(false)}
-        />
+          <ModalEnviarPedidoCompra
+            pedidoId={pedido.id}
+            proveedorId={pedido.proveedorId}
+            doc={imprimiblePedido(pedido, lineasServidor.data ?? [], etiquetaDeTratamiento)}
+            onCerrar={() => setEnviando(false)}
+          />
         </Suspense>
       ) : null}
 
@@ -283,8 +298,8 @@ export function PedidoDetallePage() {
         <Alert tone="neutral">
           <p>
             Este pedido está <strong>cancelado</strong>: no se modifica ni se reabre. Si hace falta
-            uno parecido, duplicalo. Si no tiene que quedar, eliminalo: el motivo queda en
-            Configuración → Borrados.
+            uno parecido, duplicalo. Si no tiene que quedar, eliminalo junto con lo que salió de él:
+            el motivo queda en Configuración → Borrados.
           </p>
         </Alert>
       ) : null}
@@ -292,9 +307,9 @@ export function PedidoDetallePage() {
       {pedido.conRecepcion ? (
         <Alert tone="info">
           <p>
-            Este pedido ya tiene mercadería recibida: <strong>sus líneas están congeladas</strong> y
-            no se puede cancelar. La llegada estimada, la condición de pago y las notas sí se pueden
-            ajustar, y cada cambio queda registrado.
+            Este pedido ya tiene mercadería recibida: <strong>sus líneas están congeladas</strong>.
+            La llegada estimada, la condición de pago y las notas sí se pueden ajustar. Para volver
+            atrás, «Deshacer compra» anula todo lo que salió del pedido, en orden.
           </p>
         </Alert>
       ) : pedido.estado === 'confirmed' ? (
@@ -311,7 +326,10 @@ export function PedidoDetallePage() {
           <p>{aviso}</p>
         </Alert>
       ) : null}
-      {estado.confirmar.error || estado.cancelar.error || estado.duplicar.error || estado.borrar.error ? (
+      {estado.confirmar.error ||
+      estado.cancelar.error ||
+      estado.duplicar.error ||
+      estado.borrar.error ? (
         <Alert tone="danger" role="alert" title="No se pudo completar la acción">
           <p>
             {estado.confirmar.error?.message ??
@@ -324,17 +342,22 @@ export function PedidoDetallePage() {
 
       {!editando ? (
         <ActionBar
+          pasos={
+            cadena.data ? (
+              <CadenaCompra cadena={cadena.data} actual="pedido" siguiente={siguiente} />
+            ) : null
+          }
+          note={<NotaPasoSiguiente paso={siguiente} />}
           primary={
-            recibir ? (
-              // Recibir mercadería. Sólo desde un pedido confirmado y mientras
-              // quede algo por recibir: un pedido ya recibido del todo no
-              // necesita otra nota de entrega de proveedor.
+            irAlSiguiente ? (
+              // El paso siguiente de la compra: recibir, confirmar la nota de
+              // entrega, facturar lo recibido o registrar la factura.
               <LinkButton
-                to={`/compras/recepciones/nueva?pedido=${pedido.id}`}
+                to={irAlSiguiente.to}
                 variant="primary"
-                icon={<Icon name="package" size={16} />}
+                icon={<Icon name="arrow-right" size={16} />}
               >
-                Recibir mercadería
+                {irAlSiguiente.label}
               </LinkButton>
             ) : escribe && puede.confirmar ? (
               <Button icon={<Icon name="check" size={16} />} onClick={() => setConfirmando(true)}>
@@ -371,23 +394,14 @@ export function PedidoDetallePage() {
                 aria-label={verPrevia ? 'Ocultar vista previa' : 'Vista previa'}
                 title={verPrevia ? 'Ocultar vista previa' : 'Vista previa'}
               />
-              {/* Facturar. Se factura lo RECIBIDO, no lo pedido: el enlace lleva
-                  a la pantalla con el proveedor puesto y ahí aparece lo pendiente
-                  de facturar de todas sus recepciones confirmadas —que puede
-                  venir de este pedido y de otros—. Por eso no se filtra por
-                  pedido: una factura no es de un pedido. */}
               {escribe && pedido.estado !== 'cancelled' ? (
-                <Button variant="secondary" icon={<Icon name="mail" size={16} />} onClick={() => setEnviando(true)}>
+                <Button
+                  variant="secondary"
+                  icon={<Icon name="mail" size={16} />}
+                  onClick={() => setEnviando(true)}
+                >
                   Enviar al proveedor
                 </Button>
-              ) : null}
-              {escribe && pedido.estado === 'confirmed' && pedido.estadoRecepcion !== 'pending' ? (
-                <LinkButton
-                  to={`/compras/facturas/nueva?proveedor=${pedido.proveedorId}`}
-                  variant="secondary"
-                >
-                  Facturar
-                </LinkButton>
               ) : null}
               {escribe ? (
                 <Button
@@ -405,22 +419,20 @@ export function PedidoDetallePage() {
             </>
           }
           danger={
-            escribe && (puede.cancelar || puede.borrar) ? (
+            escribe ? (
               <>
-                {puede.cancelar ? (
-                  <Button variant="secondary" onClick={() => setCancelando(true)}>
-                    Cancelar pedido
+                {pedido.estado !== 'cancelled' ? (
+                  <Button variant="secondary" onClick={() => setDeshaciendo(false)}>
+                    {tieneDocumentos ? 'Deshacer compra' : 'Cancelar pedido'}
                   </Button>
                 ) : null}
-                {puede.borrar ? (
-                  <Button
-                    variant="secondary"
-                    icon={<Icon name="trash" size={16} />}
-                    onClick={() => setBorrando(true)}
-                  >
-                    Eliminar
-                  </Button>
-                ) : null}
+                <Button
+                  variant="secondary"
+                  icon={<Icon name="trash" size={16} />}
+                  onClick={() => setDeshaciendo(true)}
+                >
+                  Eliminar
+                </Button>
               </>
             ) : null
           }
@@ -616,37 +628,16 @@ export function PedidoDetallePage() {
           })
         }
       />
-      <ConfirmDialog
-        open={cancelando}
-        tone="danger"
-        title={`¿Cancelar el pedido ${pedido.numero}?`}
-        description="Un pedido cancelado no se modifica ni se reabre. Si hace falta uno parecido, se duplica."
-        confirmLabel="Cancelar pedido"
-        cancelLabel="Volver"
-        busy={estado.cancelar.isPending}
-        onCancel={() => setCancelando(false)}
-        onConfirm={() =>
-          estado.cancelar.mutate(undefined, {
-            onSuccess: (ok) => {
-              setCancelando(false)
-              if (!ok) setAviso('Alguien más ya cambió el estado de este pedido.')
-            },
-            onError: () => setCancelando(false),
-          })
-        }
-      />
-      <ConfirmBorrado
-        open={borrando}
-        que={`el pedido ${pedido.numero}`}
-        description="Se borra el pedido y sus líneas. No se puede deshacer, pero el motivo y una copia de lo borrado quedan en Configuración → Borrados."
-        busy={estado.borrar.isPending}
-        onCancel={() => setBorrando(false)}
-        onConfirm={(motivo) =>
-          estado.borrar.mutate(motivo, {
-            onSuccess: () => void navegar('/compras/pedidos'),
-            onError: () => setBorrando(false),
-          })
-        }
+      <ModalDeshacerCompra
+        open={deshaciendo !== null}
+        pedidoId={pedido.id}
+        numero={pedido.numero}
+        borrarInicial={deshaciendo === true}
+        onCerrar={() => setDeshaciendo(null)}
+        onHecho={(borrado) => {
+          setDeshaciendo(null)
+          if (borrado) void navegar('/compras/pedidos')
+        }}
       />
     </div>
   )

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { useEmpresa } from '@/features/empresa/useEmpresa'
 import {
+  actualizarDatosFactura,
   actualizarFactura,
   anularFactura,
   borrarFactura,
@@ -15,6 +16,7 @@ import {
   pendienteDeFacturar,
   registrarFactura,
   relacionadosDeFactura,
+  type DatosEditablesFactura,
   type DatosFactura,
   type LineaAFacturar,
 } from '../services/facturas'
@@ -251,6 +253,10 @@ export function useEditarFactura(id: string) {
     }),
     lineas: useMutation({
       mutationFn: (lineas: LineaAFacturar[]) => guardarLineasFactura(companyId!, id, lineas),
+      onSuccess: listo,
+    }),
+    datos: useMutation({
+      mutationFn: (d: DatosEditablesFactura) => actualizarDatosFactura(companyId!, id, d),
       onSuccess: listo,
     }),
     registrar: useMutation({ mutationFn: () => registrarFactura(id), onSuccess: listo }),

@@ -9232,8 +9232,16 @@ export type Database = {
         }
         Returns: Json
       }
+      cadena_de_compra: {
+        Args: { p_id: string; p_tipo: string }
+        Returns: Json
+      }
       cadena_de_documento: {
         Args: { p_id: string; p_tipo: string }
+        Returns: Json
+      }
+      deshacer_compra: {
+        Args: { p_borrar?: boolean; p_motivo: string; p_pedido: string; p_simular?: boolean }
         Returns: Json
       }
       cambiar_estado_email: {

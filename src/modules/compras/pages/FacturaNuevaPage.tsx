@@ -39,7 +39,12 @@ const hoy = () => new Date().toISOString().slice(0, 10)
  */
 export function FacturaNuevaPage() {
   const [params] = useSearchParams()
-  const recepcionInicial = params.get('recepcion')
+  // Una o varias notas de entrega (`?recepciones=a,b` llega desde el pedido).
+  const recepcionesIniciales = (params.get('recepciones') ?? params.get('recepcion') ?? '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean)
+  const desdeDocumento = recepcionesIniciales.length > 0
   const proveedorInicial = params.get('proveedor')
   const { activa } = useEmpresa()
   const companyId = activa?.companyId ?? null
@@ -57,6 +62,9 @@ export function FacturaNuevaPage() {
   const [carga, setCarga] = useState<CargaPorLinea>(new Map())
   const [libres, setLibres] = useState<LineaAFacturar[]>([])
   const [intentado, setIntentado] = useState(false)
+  // Viniendo de un pedido o de una nota de entrega, lo pendiente se carga
+  // entero de entrada: es lo que se quiere casi siempre, y se puede bajar.
+  const [precargado, setPrecargado] = useState(false)
 
   const proveedor = useQuery<ProveedorBuscado | null>({
     queryKey: ['compras', companyId, 'proveedor-breve', proveedorId],
@@ -67,7 +75,7 @@ export function FacturaNuevaPage() {
 
   const pendiente = usePendienteDeFacturar(
     proveedorId,
-    recepcionInicial ? [recepcionInicial] : null,
+    desdeDocumento ? recepcionesIniciales : null,
   )
   const lineasPendientes = pendiente.data ?? []
 
@@ -143,6 +151,11 @@ export function FacturaNuevaPage() {
           ]),
       ),
     )
+
+  if (desdeDocumento && !precargado && pendiente.data) {
+    setPrecargado(true)
+    facturarTodo()
+  }
 
   const todas = [...carga.values(), ...libres.filter((l) => l.cantidad > 0)]
   const previo = totalesDeFactura(todas)

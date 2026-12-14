@@ -1,0 +1,19 @@
+/* Un documento anulado de la cadena: existe, pero no cuenta. */
+.anulado {
+  opacity: 0.55;
+  border-style: dashed;
+}
+
+/* «Paso siguiente: …» en la nota de la barra de acciones. */
+.nota {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.nota strong {
+  color: var(--text);
+}

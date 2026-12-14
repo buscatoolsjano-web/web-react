@@ -566,6 +566,36 @@ export async function actualizarFactura(
   if (error) throw new Error(traducir(error.message, error.code))
 }
 
+/**
+ * Lo que se puede cambiar de una factura YA registrada (2026-12-14): lo que
+ * no es contable. El trigger `app.proteger_factura_registrada()` rechaza
+ * cualquier otra columna.
+ */
+export interface DatosEditablesFactura {
+  numeroProveedor: string
+  vencimiento: string
+  formaPago: string
+  notas: string
+}
+
+export async function actualizarDatosFactura(
+  companyId: string,
+  id: string,
+  d: DatosEditablesFactura,
+): Promise<void> {
+  const { error } = await supabase
+    .from('supplier_invoices')
+    .update({
+      supplier_number: vacioANulo(d.numeroProveedor),
+      due_date: vacioANulo(d.vencimiento),
+      payment_terms: vacioANulo(d.formaPago),
+      notes: vacioANulo(d.notas),
+    })
+    .eq('company_id', companyId)
+    .eq('id', id)
+  if (error) throw new Error(traducir(error.message, error.code))
+}
+
 /** Reemplaza las líneas de un borrador. Una registrada no llega acá. */
 export async function guardarLineasFactura(
   companyId: string,
