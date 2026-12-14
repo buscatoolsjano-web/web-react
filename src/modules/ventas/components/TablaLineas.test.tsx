@@ -9,6 +9,10 @@ vi.mock('@/services/supabase/client', () => ({ supabase: {} }))
 import { TablaLineas } from './TablaLineas'
 import type { LineaDocumento } from '../types'
 
+/** El importe de la línea: la moneda va en su propio span (en la tarjeta sube al rótulo). */
+const importe = (texto: string) => (_: string, el: Element | null) =>
+  el?.tagName === 'SPAN' && el.textContent === texto && !el.parentElement?.closest('span')
+
 const base: LineaDocumento = {
   id: 'l1',
   numeroLinea: 1,
@@ -36,7 +40,7 @@ describe('<TablaLineas>', () => {
     )
     expect(screen.getByText('Precio')).toBeInTheDocument()
     // 100 × 2 − 10 % = 180
-    expect(screen.getByText('USD 180,00')).toBeInTheDocument()
+    expect(screen.getByText(importe('USD 180,00'))).toBeInTheDocument()
   })
 
   it('una entrega histórica sin precios oculta las columnas y explica por qué', () => {
@@ -92,7 +96,7 @@ describe('<TablaLineas>', () => {
       <TablaLineas lineas={[{ ...base, precioUnitario: 100 }]} moneda="USD" tipo="cotizacion" />,
     )
     const rotulos = [...container.querySelectorAll('tbody td')].map((td) => td.getAttribute('data-label'))
-    expect(rotulos).toEqual(['#', 'Referencia', 'Producto', 'Descripción', 'Cant.', 'Precio', '% Dto.', 'Impuesto', 'Subtotal'])
+    expect(rotulos).toEqual(['#', 'Referencia', 'Producto', 'Descripción', 'Cant.', 'Precio', '% Dto.', 'Impuesto', 'Subtotal USD'])
   })
 
   it('marca el SKU cuyo producto ya no está en el catálogo', () => {

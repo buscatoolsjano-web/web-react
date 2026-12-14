@@ -428,19 +428,17 @@
    */
   .tabla tr {
     display: grid;
-    grid-template-columns:
-      calc(4ch + 2.25rem)
-      minmax(calc(9ch + 1rem), 1.2fr)
-      calc(3ch + 2.25rem)
-      minmax(calc(8ch + 2.75rem), 1fr)
-      minmax(calc(9ch + 0.5rem), 1fr);
+    /* Cinco cajas del MISMO ancho (2026-12), igual que en Compras: con anchos
+       a medida la fila no cuadraba (cantidad 66 px, precio 217, % dto. 59). */
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     grid-template-areas:
       'ref    ref    ref    ref    ref'
       'nombre nombre nombre nombre acc'
       'cant   precio dto    iva    sub';
     column-gap: var(--space-2);
     row-gap: var(--space-2);
-    align-items: start;
+    /* Las cajas de una misma fila, de la misma altura. */
+    align-items: stretch;
     padding: var(--space-3);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
@@ -592,7 +590,28 @@
   }
   .tabla td.subtotal::before {
     color: var(--color-primary-text);
-    text-align: right;
+    text-align: left;
+  }
+  .tabla td.subtotal {
+    white-space: nowrap;
+  }
+  /* La moneda ya está en el rótulo. */
+  .monedaSubtotal {
+    display: none;
+  }
+  /* Sin las flechitas del navegador: se comían el ancho de la caja. */
+  .tabla td :is(.inputNum) {
+    appearance: textfield;
+    -moz-appearance: textfield;
+    padding-inline: var(--space-1);
+  }
+  .tabla td .inputNum::-webkit-outer-spin-button,
+  .tabla td .inputNum::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .tabla td .inputSelect {
+    padding-inline: var(--space-1);
   }
   /* La referencia, como una etiqueta; el nombre, en su campo. */
   .tabla td.celdaNombre :is(input, textarea) {
@@ -623,7 +642,7 @@
    última columna se ajusta a lo que lleve (el subtotal), no a un ancho fijo. */
 @container editor (max-width: 30rem) {
   .tabla tr {
-    grid-template-columns: calc(4ch + 2.25rem) minmax(0, 1fr) minmax(calc(3ch + 2.25rem), auto);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-areas:
       'ref    ref    ref'
       'nombre nombre acc'

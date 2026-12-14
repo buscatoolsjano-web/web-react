@@ -10,6 +10,10 @@ import { EditorLineas } from './EditorLineas'
 import type { UltimoPrecio } from '@/modules/clientes/types'
 import type { LineaDocumento } from '../types'
 
+/** El importe de la línea: la moneda va en su propio span (en la tarjeta sube al rótulo). */
+const importe = (texto: string) => (_: string, el: Element | null) =>
+  el?.tagName === 'SPAN' && el.textContent === texto && !el.parentElement?.closest('span')
+
 const linea = (p: Partial<LineaDocumento> = {}): LineaDocumento => ({
   id: 'l1',
   numeroLinea: 1,
@@ -90,7 +94,7 @@ describe('<EditorLineas>', () => {
   it('muestra el neto de la línea con su descuento', () => {
     montar([linea()])
     // 2 × 50 − 10 % = 90
-    expect(screen.getByText('USD 90,00')).toBeInTheDocument()
+    expect(screen.getByText(importe('USD 90,00'))).toBeInTheDocument()
   })
 
   // Fase 28 · E11: una nota es UNA caja de texto y nada más.

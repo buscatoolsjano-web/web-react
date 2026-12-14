@@ -38,18 +38,19 @@ function aNumero(v: string): number {
  * posición en un array. En el legacy el índice ERA la identidad, y de ahí
  * salió el `entregado[idx]` que hubo que reconstruir en Stage 2.5.
  *
- * Cada campo se guarda al salir del control (`onBlur`) y sólo si cambió. El
- * neto que se ve mientras se escribe es una previsualización: el que vale es
- * el que devuelve el servidor.
+ * Los campos son CONTROLADOS, como en Ventas (2026-12): cada tecla actualiza
+ * la línea y el neto se recalcula mientras se escribe. Antes se guardaban al
+ * salir del control (`onBlur`) y, si se escribía un precio y se tocaba
+ * «Guardar cambios» sin salir del campo, el precio no viajaba: quedaba en 0.
+ * El neto que se ve es una previsualización; el que vale es el del servidor.
  *
  * La columna **Precio** es el precio de COMPRA y se escribe a mano. Debajo,
  * cuando existe, aparece qué se pagó la última vez por ese producto en esta
  * misma moneda. Es un dato de un pedido confirmado, no una sugerencia
  * automática: nadie autocompleta nada.
  *
- * Los campos son no controlados y llevan de `key` su valor (Fase 241): si
- * el valor cambia desde la hoja de la vista previa, el campo se vuelve a
- * montar con el nuevo. Mientras se escribe no cambia (se guarda al salir).
+ * Al ser controlados, un cambio hecho desde la hoja de la vista previa se ve
+ * acá sin más (lo que antes resolvía la `key` de la Fase 241).
  */
 export function EditorLineas({
   lineas,
@@ -60,15 +61,8 @@ export function EditorLineas({
   onEliminar,
   onMover,
 }: EditorLineasProps) {
-  const commit = (
-    l: LineaPedidoCompra,
-    campo: CampoLinea,
-    valorActual: string | number | null,
-    valorNuevo: string | number | null,
-  ) => {
-    if (String(valorActual ?? '') === String(valorNuevo ?? '')) return
-    onCambiar(l.id, campo, valorNuevo)
-  }
+  const cambiar = (l: LineaPedidoCompra, campo: CampoLinea, valor: string | number | null) =>
+    onCambiar(l.id, campo, valor)
 
   return (
     <div className={styles.scroll}>
@@ -121,11 +115,10 @@ export function EditorLineas({
                   <td colSpan={6}>
                     <input
                       className={styles.texto}
-                      key={String(l.nombre ?? '')}
-                      defaultValue={l.nombre ?? ''}
+                      value={l.nombre ?? ''}
                       readOnly={!editable}
                       aria-label="Título del capítulo"
-                      onBlur={(e) => commit(l, 'nombre', l.nombre, e.target.value)}
+                      onChange={(e) => cambiar(l, 'nombre', e.target.value)}
                     />
                   </td>
                 ) : (
@@ -133,23 +126,21 @@ export function EditorLineas({
                     <td className={styles.cRef} data-label="Ref.">
                       <input
                         className={styles.sku}
-                        key={String(l.sku ?? '')}
-                        defaultValue={l.sku ?? ''}
+                        value={l.sku ?? ''}
                         // El SKU de un producto del catálogo es su snapshot:
                         // no se edita, o dejaría de coincidir con el producto.
                         readOnly={!editable || l.productId !== null}
                         aria-label="Referencia"
-                        onBlur={(e) => commit(l, 'sku', l.sku, e.target.value || null)}
+                        onChange={(e) => cambiar(l, 'sku', e.target.value || null)}
                       />
                     </td>
                     <td className={styles.cProd}>
                       <input
                         className={styles.texto}
-                        key={String(l.nombre ?? '')}
-                        defaultValue={l.nombre ?? ''}
+                        value={l.nombre ?? ''}
                         readOnly={!editable}
                         aria-label="Descripción"
-                        onBlur={(e) => commit(l, 'nombre', l.nombre, e.target.value || null)}
+                        onChange={(e) => cambiar(l, 'nombre', e.target.value || null)}
                       />
                       {l.productId === null ? (
                         <span className={styles.libre}>línea libre</span>
@@ -168,6 +159,16 @@ export function EditorLineas({
                           ) : null}
                         </span>
                       ) : null}
+                      {/* En la tarjeta, el último precio va debajo del nombre:
+                          dentro de la cajita del precio no entraba y se salía. */}
+                      {ultimo ? (
+                        <span
+                          className={styles.ultimoTarjeta}
+                          title={`${ultimo.numero} · ${ultimo.proveedor} · ${ultimo.fecha}`}
+                        >
+                          Última compra: {formatearImporte(ultimo.precio, moneda)} · {ultimo.numero}
+                        </span>
+                      ) : null}
                     </td>
                     <td className={`${styles.derecha} ${styles.cCant}`} data-label="Cant.">
                       <input
@@ -175,26 +176,22 @@ export function EditorLineas({
                         step="any"
                         min="0"
                         className={styles.numero}
-                        key={String(l.cantidad)}
-                        defaultValue={l.cantidad}
+                        value={l.cantidad}
                         readOnly={!editable}
                         aria-label="Cantidad"
-                        onBlur={(e) => commit(l, 'cantidad', l.cantidad, aNumero(e.target.value))}
+                        onChange={(e) => cambiar(l, 'cantidad', aNumero(e.target.value))}
                       />
                     </td>
-                    <td className={`${styles.derecha} ${styles.cPrecio}`} data-label="Precio de compra">
+                    <td className={`${styles.derecha} ${styles.cPrecio}`} data-label="Precio">
                       <input
                         type="number"
                         step="any"
                         min="0"
                         className={styles.numero}
-                        key={String(l.precioUnitario ?? 0)}
-                        defaultValue={l.precioUnitario ?? 0}
+                        value={l.precioUnitario ?? 0}
                         readOnly={!editable}
                         aria-label="Precio de compra"
-                        onBlur={(e) =>
-                          commit(l, 'precioUnitario', l.precioUnitario, aNumero(e.target.value))
-                        }
+                        onChange={(e) => cambiar(l, 'precioUnitario', aNumero(e.target.value))}
                       />
                       {ultimo ? (
                         <span
@@ -212,13 +209,10 @@ export function EditorLineas({
                         min="0"
                         max="100"
                         className={styles.numero}
-                        key={String(l.descuentoPct)}
-                        defaultValue={l.descuentoPct}
+                        value={l.descuentoPct}
                         readOnly={!editable}
                         aria-label="Descuento"
-                        onBlur={(e) =>
-                          commit(l, 'descuentoPct', l.descuentoPct, aNumero(e.target.value))
-                        }
+                        onChange={(e) => cambiar(l, 'descuentoPct', aNumero(e.target.value))}
                       />
                     </td>
                     <td className={styles.cImp} data-label="Impuesto">
@@ -242,16 +236,14 @@ export function EditorLineas({
                           min="0"
                           max="100"
                           className={styles.numero}
-                          key={String(l.tasaImpuesto ?? '')}
-                          defaultValue={l.tasaImpuesto ?? ''}
+                          value={l.tasaImpuesto ?? ''}
                           readOnly={!editable}
                           placeholder="alícuota"
                           aria-label="Alícuota"
-                          onBlur={(e) =>
-                            commit(
+                          onChange={(e) =>
+                            cambiar(
                               l,
                               'tasaImpuesto',
-                              l.tasaImpuesto,
                               e.target.value === '' ? null : aNumero(e.target.value),
                             )
                           }
@@ -261,8 +253,20 @@ export function EditorLineas({
                   </>
                 )}
 
-                <td className={`${styles.derecha} ${styles.cNeto}`} data-label="Neto">
-                  {l.tipoLinea === 'chapter' ? '' : formatearImporte(netoDeLinea(l), moneda)}
+                <td
+                  className={`${styles.derecha} ${styles.cNeto}`}
+                  data-label={moneda.trim() === '' ? 'Neto' : `Neto ${moneda.trim()}`}
+                >
+                  {/* En la tarjeta la moneda sube al rótulo («NETO USD»): en la
+                      caja angosta «USD 1.261,00» no entraba en un renglón. */}
+                  {l.tipoLinea === 'chapter' ? null : (
+                    <>
+                      {moneda.trim() !== '' ? (
+                        <span className={styles.monedaNeto}>{moneda.trim()} </span>
+                      ) : null}
+                      {formatearImporte(netoDeLinea(l), '')}
+                    </>
+                  )}
                 </td>
 
                 {editable ? (

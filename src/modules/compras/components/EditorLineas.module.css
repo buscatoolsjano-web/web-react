@@ -214,6 +214,23 @@
   padding: 0 var(--space-2);
 }
 
+/* La versión del último precio para la tarjeta: sólo se ve en ese modo. */
+.ultimoTarjeta {
+  display: none;
+}
+
+/* Sin las flechitas del navegador en los números: ocupaban el ancho de la caja
+   y en cada navegador se veían distinto. Se escribe o se usa la rueda. */
+.numero {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.numero::-webkit-outer-spin-button,
+.numero::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 /* Una línea libre se distingue: no está en el catálogo. */
 .libre {
   display: block;
@@ -289,18 +306,16 @@
   }
   .tabla tbody tr {
     display: grid;
-    grid-template-columns:
-      calc(4ch + 2.25rem)
-      minmax(calc(9ch + 1rem), 1.2fr)
-      calc(3ch + 2.25rem)
-      minmax(calc(8ch + 2.75rem), 1fr)
-      minmax(calc(9ch + 0.5rem), 1fr);
+    /* Cinco cajas del MISMO ancho (2026-12): antes el precio era más ancho que
+       cantidad, % dto. e impuesto y la fila no cuadraba. */
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     grid-template-areas:
-      'ref    ref    ref    ref    acc'
+      'ref    ref    ref    acc    acc'
       'prod   prod   prod   prod   prod'
       'cant   precio dto    imp    neto';
     gap: var(--space-2);
-    align-items: start;
+    /* Las cinco cajas, de la misma altura. */
+    align-items: stretch;
     padding: var(--space-3);
     border: 1px solid var(--border);
     border-left: 3px solid var(--color-primary);
@@ -367,11 +382,34 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: var(--space-1) var(--space-2) var(--space-2);
+    padding: var(--space-1);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--surface-alt);
     white-space: normal;
+  }
+  /* El rótulo se alinea con el texto del control, no con el borde de la caja. */
+  .tabla td.cCant::before,
+  .tabla td.cPrecio::before,
+  .tabla td.cDto::before,
+  .tabla td.cImp::before,
+  .tabla td.cNeto::before {
+    padding-inline: var(--space-1);
+  }
+  /* Dentro de la tarjeta, el último precio va debajo del nombre. */
+  .tabla td.cPrecio .ultimo {
+    display: none;
+  }
+  .ultimoTarjeta {
+    display: block;
+    margin-top: 2px;
+    padding-inline: var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    cursor: help;
+  }
+  .tabla td :is(.numero, .select) {
+    padding-inline: var(--space-1);
   }
   .tabla td.cCant::before,
   .tabla td.cPrecio::before,
@@ -394,7 +432,11 @@
   }
   /* El neto es el resultado: resaltado con el color del módulo. */
   .tabla td.cNeto {
-    justify-content: space-between;
+    /* El importe, centrado en el alto del control de las otras cajas. */
+    display: grid;
+    grid-template-rows: auto 1fr;
+    align-items: center;
+    padding-inline-end: var(--space-2);
     border-color: color-mix(in srgb, var(--color-primary) 40%, var(--border));
     background: var(--color-primary-soft);
     color: var(--color-primary-text);
@@ -403,6 +445,17 @@
   }
   .tabla td.cNeto::before {
     color: var(--color-primary-text);
+  }
+  /* Todos los rótulos a la izquierda; los importes, a la derecha. */
+  .tabla td.cNeto::before {
+    justify-self: start;
+  }
+  /* La moneda ya está en el rótulo. */
+  .monedaNeto {
+    display: none;
+  }
+  .tabla td.cNeto {
+    white-space: nowrap;
   }
   /* Un capítulo, una tarjeta simple a lo ancho. */
   .tabla tbody tr.capitulo {

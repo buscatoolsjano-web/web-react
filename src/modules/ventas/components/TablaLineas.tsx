@@ -502,10 +502,20 @@ export function TablaLineas({ lineas, moneda, tipo, edicion = null, disponibilid
                           impuesto(l)
                         )}
                       </td>
-                      <td className={`${styles.derecha} ${styles.subtotal}`} data-label="Subtotal">
-                        {l.alternativa ? <span className={styles.noSuma}>(</span> : null}
-                        {editando ? formatearImporte(netoDeLinea(l), moneda) : formatearImporte(subtotal(l), moneda)}
-                        {l.alternativa ? <span className={styles.noSuma}>)</span> : null}
+                      <td
+                        className={`${styles.derecha} ${styles.subtotal}`}
+                        data-label={moneda ? `Subtotal ${moneda}` : 'Subtotal'}
+                      >
+                        {/* Un solo hijo: en la tarjeta la celda es una columna y
+                            los paréntesis quedaban cada uno en su renglón. La
+                            moneda sube al rótulo («SUBTOTAL USD») en la tarjeta,
+                            donde «USD 1.119,18» no entraba en la caja. */}
+                        <span className={styles.valorSubtotal}>
+                          {l.alternativa ? <span className={styles.noSuma}>(</span> : null}
+                          {moneda ? <span className={styles.monedaSubtotal}>{moneda} </span> : null}
+                          {formatearImporte(editando ? netoDeLinea(l) : subtotal(l), null)}
+                          {l.alternativa ? <span className={styles.noSuma}>)</span> : null}
+                        </span>
                       </td>
                     </>
                   ) : null}
