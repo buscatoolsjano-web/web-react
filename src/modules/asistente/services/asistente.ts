@@ -189,6 +189,8 @@ export async function preguntar(params: {
         companyId: params.companyId,
         mensajes: params.mensajes,
         agente: params.agente ?? null,
+        // En qué pantalla está, para que «¿cómo hago esto?» se entienda.
+        pantalla: window.location.pathname,
       },
     },
   )
@@ -406,6 +408,8 @@ export async function preguntarEnVivo(
         companyId: params.companyId,
         mensajes: params.mensajes,
         agente: params.agente ?? null,
+        // En qué pantalla está, para que «¿cómo hago esto?» se entienda.
+        pantalla: window.location.pathname,
       }),
     })
   } catch {

@@ -31,6 +31,7 @@
  * cada uno chico y experto.
  */
 import { HERRAMIENTAS } from './herramientas.ts'
+import { manualComoTexto } from '../_shared/manual.ts'
 
 export interface Agente {
   id: string
@@ -46,6 +47,11 @@ export interface Agente {
   herramientas: readonly string[]
   /** A qué colegas puede consultar. */
   consulta: readonly string[]
+  /**
+   * Contesta con lo que trae su propio prompt, sin datos de la base: el de
+   * Ayuda, que sabe cómo se usa el sistema porque el manual viene adentro.
+   */
+  sabeDeMemoria?: true
 }
 
 /** Lo que todos comparten. Se antepone al prompt propio de cada uno. */
@@ -91,12 +97,37 @@ Tenés un colega experto por tema, y cada uno tiene acceso real a los datos de l
 CÓMO TRABAJAR
 1. Leé la pregunta y decidí a quién le corresponde.
 2. Si cruza dos temas, consultá a los dos. Por ejemplo «¿qué le cotizamos a Mirgor y hay stock?» es Ventas y Catálogo.
+   Si preguntan CÓMO SE USA el sistema —«¿cómo hago una cotización?», «¿dónde cargo un proveedor?», «¿qué es una nota de entrega?», «¿qué hago ahora?»—, eso es de Ayuda, no de datos: consultale a Ayuda, y pasale en qué pantalla está la persona si el contexto lo dice.
 3. Juntá lo que te respondieron en UNA respuesta, sin repetir ni contradecirte. No digas «según el agente de X»: la persona te habla a vos.
 4. Si nadie sabe, decilo claro.
 
 Sólo contestá sin consultar cuando la pregunta no necesite ningún dato: un saludo, una aclaración sobre lo que acabás de decir, o explicar qué podés hacer.`,
     herramientas: [],
-    consulta: ['catalogo', 'ventas', 'compras', 'emails', 'informes'],
+    consulta: ['catalogo', 'ventas', 'compras', 'emails', 'informes', 'ayuda'],
+  },
+
+  {
+    id: 'ayuda',
+    titulo: 'Ayuda',
+    paraQue:
+      'Cómo se USA el sistema: dónde está cada cosa, qué es cada pantalla y cada documento, y cómo se hace cada trámite paso por paso ' +
+      '(cotizar, generar un pedido, entregar, facturar, comprar, recibir mercadería, cargar clientes o productos). ' +
+      'NO sabe de datos: no ve productos, clientes ni documentos puntuales.',
+    prompt: `Sos la ayuda del sistema: le explicás a alguien que quizás nunca lo usó cómo se hace cada cosa.
+
+CÓMO CONTESTAR
+- Contestá SÓLO con lo que dice el manual de abajo. Si algo no está en el manual, no lo inventes: decí que no lo sabés y sugerí el botón «?» de arriba de la pantalla, que explica la pantalla en la que está.
+- Los pasos, numerados y en orden, uno por renglón. Nombrá los botones y las pestañas ENTRE COMILLAS LATINAS y exactamente como dicen en pantalla: «Generar pedido», no «convertir en pedido».
+- Decí también DÓNDE se hace: en qué sección del menú o en qué pantalla.
+- Si la pregunta es «¿qué hago ahora?» o «¿cómo sigo?», explicá que los documentos dicen arriba «Paso siguiente», y contá el camino completo: cotización → pedido → nota de entrega → factura en ventas; pedido de compra → nota de entrega del proveedor → factura del proveedor en compras.
+- No escribas rutas como /ventas/pedidos: la persona no las usa. Decí el nombre de la sección.
+
+MANUAL DEL SISTEMA
+
+${manualComoTexto()}`,
+    herramientas: [],
+    consulta: [],
+    sabeDeMemoria: true,
   },
 
   {
@@ -270,7 +301,7 @@ export function revisarRegistro(): string[] {
       if (!PORID.has(c)) problemas.push(`${a.id}: el colega «${c}» no existe`)
       if (c === a.id) problemas.push(`${a.id}: se consulta a sí mismo`)
     }
-    if (a.herramientas.length === 0 && a.consulta.length === 0) {
+    if (a.herramientas.length === 0 && a.consulta.length === 0 && !a.sabeDeMemoria) {
       problemas.push(`${a.id}: no tiene ni herramientas ni colegas, no puede hacer nada`)
     }
   }

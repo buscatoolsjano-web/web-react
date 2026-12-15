@@ -1,0 +1,123 @@
+/* Primeros pasos de una empresa nueva (2026-12-15). */
+
+.caja {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  min-width: 0;
+}
+
+.cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.titulo {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.bajada {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-soft);
+}
+
+.ocultar {
+  flex: none;
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  background: none;
+  color: var(--color-text-soft);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.ocultar:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+.barra {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-surface-sunken);
+  overflow: hidden;
+}
+
+.barra span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+  transition: width 200ms ease-out;
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.paso {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+.actual {
+  background: var(--color-surface-alt);
+}
+
+.marca {
+  flex: none;
+  display: grid;
+  color: var(--color-text-soft);
+}
+
+.hecho .marca {
+  color: var(--color-success-text);
+}
+
+.texto {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.pasoTitulo {
+  font-weight: var(--weight-semibold);
+}
+
+.hecho .pasoTitulo {
+  font-weight: var(--weight-regular);
+  color: var(--color-text-soft);
+  text-decoration: line-through;
+}
+
+.ayuda {
+  font-size: var(--text-sm);
+  color: var(--color-text-soft);
+}
+
+/* En el celular el botón baja abajo del texto en vez de apretarlo. */
+@media (max-width: 40rem) {
+  .paso {
+    flex-wrap: wrap;
+  }
+
+  .paso > a {
+    margin-left: calc(20px + var(--space-3));
+  }
+}

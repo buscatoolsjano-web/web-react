@@ -19,6 +19,7 @@ export const TRAZOS = {
   'alert-triangle': 'M12 4L2.5 20h19zM12 10v4.5M12 17.5v.01',
   'alert-circle': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5v5.5M12 16.5v.01',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5.5M12 7.5v.01',
+  'help-circle': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.4M12 16.8v.01',
   'check-circle': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l3 3 5-6',
   circle: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
   'more-horizontal': 'M5 12h.01M12 12h.01M19 12h.01',

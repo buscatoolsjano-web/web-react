@@ -74,6 +74,7 @@ const EJEMPLOS: { icono: IconName; texto: string }[] = [
   { icono: 'bar-chart', texto: '¿Cuál fue el mejor cliente del mes pasado?' },
   { icono: 'cart', texto: '¿A qué precio le cotizamos a Mirgor la última vez?' },
   { icono: 'mail', texto: '¿Qué correos quedaron sin responder?' },
+  { icono: 'help-circle', texto: '¿Cómo hago una cotización y la paso a pedido?' },
 ]
 
 export function ChatAsistente() {

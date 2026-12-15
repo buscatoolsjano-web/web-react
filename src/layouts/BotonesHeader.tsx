@@ -41,6 +41,9 @@ const PanelAsistente = lazy(() =>
  * `lazy` como los otros dos, y acá importa más: trae el reconocedor de voz y
  * el sintetizador, que no los usa nadie que no llame.
  */
+const PanelAyuda = lazy(() =>
+  import('@/features/ayuda/PanelAyuda').then((m) => ({ default: m.PanelAyuda })),
+)
 const PanelCata = lazy(() =>
   import('@/modules/cata/components/PanelCata').then((m) => ({ default: m.PanelCata })),
 )
@@ -91,7 +94,7 @@ export function BotonesHeader() {
   const companyId = activa?.companyId ?? null
   const rol = activa?.rol ?? ''
   const userId = useAuth().user?.id ?? null
-  const [abierto, setAbierto] = useState<'nada' | 'notificaciones' | 'asistente' | 'cata'>('nada')
+  const [abierto, setAbierto] = useState<'nada' | 'notificaciones' | 'asistente' | 'cata' | 'ayuda'>('nada')
   /*
    * `visto` se LEE en cada render, con la empresa y el usuario REALES (Fase 161).
    *
@@ -151,6 +154,19 @@ export function BotonesHeader() {
 
   return (
     <>
+      {/* La ayuda de la pantalla en la que estás: para qué sirve y cómo se
+          usa. Está siempre, en todas las pantallas y en el celular. */}
+      <button
+        type="button"
+        className={styles.boton}
+        aria-label="Ayuda de esta pantalla"
+        title="Ayuda de esta pantalla"
+        aria-haspopup="dialog"
+        onClick={() => setAbierto('ayuda')}
+      >
+        <Icon name="help-circle" size={20} />
+      </button>
+
       <button
         type="button"
         className={styles.boton}
@@ -210,6 +226,12 @@ export function BotonesHeader() {
           <PanelNotificaciones onCerrar={() => setAbierto('nada')} />
         ) : null}
         {abierto === 'asistente' ? <PanelAsistente onCerrar={() => setAbierto('nada')} /> : null}
+        {abierto === 'ayuda' ? (
+          <PanelAyuda
+            onCerrar={() => setAbierto('nada')}
+            onPreguntar={conAsistente ? () => setAbierto('asistente') : undefined}
+          />
+        ) : null}
         {abierto === 'cata' ? <PanelCata onCerrar={() => setAbierto('nada')} /> : null}
       </Suspense>
     </>

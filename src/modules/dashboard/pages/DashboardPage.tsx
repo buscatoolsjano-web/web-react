@@ -9,6 +9,7 @@ import { etiquetaRol } from '@/modules/configuracion/lib/usuarios'
 import { AvisoPreventivos } from '@/modules/mantenimiento/components/AvisoPreventivos'
 import { AvisoPedidosDistribuidores } from '@/modules/ventas/components/AvisoPedidosDistribuidores'
 import { AccesosRapidos } from '../components/AccesosRapidos'
+import { PrimerosPasos } from '../components/PrimerosPasos'
 import { VistaOperativa } from '../components/VistaOperativa'
 import { VistaVentas } from '../components/VistaVentas'
 import { useInicio } from '../hooks/useInicio'
@@ -100,6 +101,9 @@ export function DashboardPage() {
           <p>{inicio.error}</p>
         </Alert>
       ) : null}
+
+      {/* Una empresa nueva: por dónde empezar. Con todo cargado no aparece. */}
+      <PrimerosPasos />
 
       {/* Los preventivos vencidos o por vencer (2026-11). Si no hay, no ocupa nada. */}
       <AvisoPedidosDistribuidores />

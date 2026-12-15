@@ -14,6 +14,7 @@ import { type Mensaje, type Resultado, responder } from './bucle.ts'
 import { type Bandeja, crearEjecutor } from './ejecutor.ts'
 import { FalloProveedor, MAX_BYTES_AUDIO, proveedorConfigurado, transcribir } from './proveedor.ts'
 import { AGENTE_RAIZ, agente, todosLosAgentes } from './agentes.ts'
+import { manualDe } from '../_shared/manual.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -178,7 +179,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
   }
 
-  let cuerpo: { companyId?: unknown; mensajes?: unknown; agente?: unknown }
+  let cuerpo: { companyId?: unknown; mensajes?: unknown; agente?: unknown; pantalla?: unknown }
   try {
     cuerpo = (await req.json()) as typeof cuerpo
   } catch {
@@ -254,7 +255,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
     (typeof meta.nombre === 'string' && meta.nombre) ||
     usuario.user.email ||
     'alguien de la empresa'
-  const contexto = `CONTEXTO DE ESTA CONSULTA\nHoy es ${ahora}. Cuando digan un mes sin año, es el más reciente que ya pasó.\nQuien pregunta es ${quien}.`
+  /*
+   * En qué pantalla está (2026-12-15): «¿cómo hago esto?» se refiere a lo que
+   * tiene adelante. Viene de la app como una ruta; acá se traduce al nombre
+   * de la pantalla con el mismo manual que usa el «?», y una ruta que no está
+   * en el manual no se menciona —no se le pasa al modelo texto suelto del
+   * cliente—.
+   */
+  const ruta = typeof cuerpo.pantalla === 'string' && cuerpo.pantalla.startsWith('/') ? cuerpo.pantalla.slice(0, 200) : ''
+  const pantalla = ruta ? manualDe(ruta) : null
+  const contexto =
+    `CONTEXTO DE ESTA CONSULTA\nHoy es ${ahora}. Cuando digan un mes sin año, es el más reciente que ya pasó.\nQuien pregunta es ${quien}.` +
+    (pantalla ? `\nEstá mirando la pantalla «${pantalla.titulo}».` : '')
 
   // Lo que las herramientas dejan para la pantalla: el borrador de cotización
   // y los productos y correos que se nombraron. Va aparte del texto a
