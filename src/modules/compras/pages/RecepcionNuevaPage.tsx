@@ -177,7 +177,7 @@ export function RecepcionNuevaPage() {
 
       <Alert tone="info">
         <p>
-          La recepción se guarda en <strong>borrador</strong> y no mueve stock. El stock entra
+          La nota de entrega se guarda en <strong>borrador</strong> y no mueve stock. El stock entra
           cuando la confirmes, desde su ficha.
         </p>
       </Alert>
