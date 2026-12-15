@@ -130,11 +130,11 @@ export function agregarLineaRemito(
 /** Lo que falta para poder guardar. Vacío: se puede. */
 export function faltaParaGuardarRemito(b: BorradorRemito): string[] {
   const falta: string[] = []
-  if (b.lineas.length === 0) falta.push('Un remito sin líneas no es un remito.')
+  if (b.lineas.length === 0) falta.push('Una nota de entrega sin líneas no es una nota de entrega.')
   if (b.lineas.some((l) => !(Number(l.cantidad.replace(',', '.')) > 0))) {
     falta.push('Todas las cantidades tienen que ser mayores que cero.')
   }
-  if (b.cabecera.fecha === '') falta.push('Falta la fecha del remito.')
+  if (b.cabecera.fecha === '') falta.push('Falta la fecha de la nota de entrega.')
   return falta
 }
 

@@ -8,7 +8,7 @@ import styles from './Informes.module.css'
 const METRICAS: { tipo: TipoActividad; titulo: string; nota: string }[] = [
   { tipo: 'cotizaciones', titulo: 'Cotizado', nota: 'emitidas, sin borradores' },
   { tipo: 'pedidos', titulo: 'Pedidos', nota: 'confirmados' },
-  { tipo: 'entregas', titulo: 'Entregado', nota: 'remitos despachados' },
+  { tipo: 'entregas', titulo: 'Entregado', nota: 'notas de entrega despachadas' },
 ]
 
 export interface ResumenComercialProps {

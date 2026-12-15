@@ -647,11 +647,11 @@ function Detalle() {
               setGenerando(true)
             },
             ...(!escribe
-              ? { motivo: 'Tu rol no genera remitos' }
+              ? { motivo: 'Tu rol no genera notas de entrega' }
               : doc.estado !== 'confirmed'
                 ? { motivo: 'El pedido tiene que estar confirmado' }
                 : stelEntrega
-                  ? { motivo: 'La numeración de remitos la lleva el sistema anterior' }
+                  ? { motivo: 'La numeración de notas de entrega la lleva el sistema anterior' }
                   : {}),
           },
           /* La factura nace del pedido (Fase 29 · E7). Sale en `draft` y con

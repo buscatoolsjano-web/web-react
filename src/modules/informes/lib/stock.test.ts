@@ -103,7 +103,7 @@ describe('movimientos: tipos, origen y enlaces', () => {
   it('«Sin documento origen» explícito', () => {
     expect(textoOrigen('migration', null, null)).toBe('Migración del legacy · sin documento origen')
     expect(textoOrigen(null, null, null)).toBe('Sin documento origen')
-    expect(textoOrigen('delivery', 'd-1', 'RT0001')).toBe('Remito RT0001')
+    expect(textoOrigen('delivery', 'd-1', 'RT0001')).toBe('Nota de entrega RT0001')
   })
 })
 

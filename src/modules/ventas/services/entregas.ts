@@ -119,7 +119,7 @@ export async function lineasParaEntregar(
 /** Los motivos de la base, en castellano y sin jerga. */
 export const MOTIVOS_REMITO: Record<string, string> = {
   CONFLICTO_DE_EDICION:
-    'Alguien más guardó este remito mientras lo editabas. Recargá para ver los cambios; lo tuyo no se perdió.',
+    'Alguien más guardó esta nota de entrega mientras la editabas. Recargá para ver los cambios; lo tuyo no se perdió.',
   PEDIDO_TOTALMENTE_ENTREGADO: 'Este pedido ya está entregado por completo: no queda nada pendiente.',
   PEDIDO_NO_CONFIRMADO: 'El pedido todavía no está confirmado: primero confirmalo.',
   PEDIDO_CANCELADO: 'El pedido está cancelado.',
@@ -127,22 +127,22 @@ export const MOTIVOS_REMITO: Record<string, string> = {
   SOBREENTREGA: 'Se quiso entregar más de lo que queda pendiente.',
   CANTIDAD_INVALIDA: 'Las cantidades tienen que ser mayores que cero.',
   LINEA_DE_OTRO_PEDIDO: 'Una línea no pertenece a este pedido.',
-  LINEA_DE_OTRO_REMITO: 'Una línea no pertenece a este remito.',
+  LINEA_DE_OTRO_REMITO: 'Una línea no pertenece a esta nota de entrega.',
   LINEA_SIN_PEDIDO: 'Una línea no dice de qué línea del pedido sale.',
   LINEA_CON_SERIES: 'Esa línea tiene números de serie cargados: primero hay que quitarlos.',
   LINEA_FACTURADA: 'Esa línea ya está facturada y no se modifica.',
-  SIN_LINEAS: 'Un remito sin líneas no es un remito.',
+  SIN_LINEAS: 'Una nota de entrega sin líneas no es una nota de entrega.',
   SIN_DEPOSITO: 'La empresa no tiene ningún depósito configurado.',
-  SIN_SERIE: 'La empresa no tiene una serie de numeración para remitos.',
-  REMITO_DESPACHADO: 'El remito ya fue despachado: movió stock y no se modifica.',
-  REMITO_CANCELADO: 'El remito está cancelado.',
-  REMITO_HISTORICO: 'Es un remito migrado del sistema anterior: no se edita.',
-  REMITO_INEXISTENTE: 'No encontramos el remito.',
+  SIN_SERIE: 'La empresa no tiene una serie de numeración para notas de entrega.',
+  REMITO_DESPACHADO: 'La nota de entrega ya fue despachada: movió stock y no se modifica.',
+  REMITO_CANCELADO: 'La nota de entrega está cancelada.',
+  REMITO_HISTORICO: 'Es una nota de entrega migrada del sistema anterior: no se edita.',
+  REMITO_INEXISTENTE: 'No encontramos la nota de entrega.',
   CAMPO_NO_EDITABLE: 'Se intentó cambiar un campo que no se edita.',
   CONTACTO_DE_OTRO_CLIENTE: 'Ese contacto es de otro cliente.',
-  SIN_PERMISO_EMPRESA: 'Tu rol no emite ni edita remitos.',
+  SIN_PERMISO_EMPRESA: 'Tu rol no emite ni edita notas de entrega.',
   external_numbering_authority:
-    'La numeración de remitos todavía la administra STEL: no se puede emitir desde el ERP.',
+    'La numeración de notas de entrega todavía la administra STEL: no se puede emitir desde el ERP.',
 }
 
 function falloDeRemito(mensaje: string, porDefecto: string): FalloDeGuardado {
@@ -191,7 +191,7 @@ export async function crearEntregaDesdePedido(
     // por defecto, exactamente como antes.
     ...(serie !== null && serie !== '' && { p_serie: serie }),
   })
-  if (error) throw falloDeRemito(error.message, 'No se pudo generar el remito.')
+  if (error) throw falloDeRemito(error.message, 'No se pudo generar la nota de entrega.')
 
   const r = data as unknown as { id: string; number: string; lineas: number }
   return { id: r.id, numero: r.number, lineas: r.lineas }
@@ -229,7 +229,7 @@ export async function guardarRemito(
     p_cabecera: cabecera,
     p_lineas: lineas as unknown as Json,
   })
-  if (error) throw falloDeRemito(error.message, 'No se pudo guardar el remito.')
+  if (error) throw falloDeRemito(error.message, 'No se pudo guardar la nota de entrega.')
 
   const r = data as unknown as {
     actualizado_en: string
@@ -334,24 +334,24 @@ export function editabilidadEntrega(
     return {
       confirmable: false,
       editable: false,
-      motivo: 'Tu rol no despacha remitos: es de administradores y empleados.',
+      motivo: 'Tu rol no despacha notas de entrega: es de administradores y empleados.',
     }
   }
   if (estado === 'cancelled') {
-    return { confirmable: false, editable: false, motivo: 'El remito está cancelado.' }
+    return { confirmable: false, editable: false, motivo: 'La nota de entrega está cancelada.' }
   }
   if (estado !== 'draft') {
     return {
       confirmable: false,
       editable: false,
-      motivo: 'El remito ya fue despachado: movió stock y no se modifica.',
+      motivo: 'La nota de entrega ya fue despachada: movió stock y no se modifica.',
     }
   }
   if (esHistorico) {
     return {
       confirmable: true,
       editable: false,
-      motivo: 'Es un remito migrado del sistema anterior: se consulta, no se edita.',
+      motivo: 'Es una nota de entrega migrada del sistema anterior: se consulta, no se edita.',
     }
   }
   return { confirmable: true, editable: true, motivo: null }

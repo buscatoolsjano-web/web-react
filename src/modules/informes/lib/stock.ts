@@ -15,7 +15,7 @@ import type {
 /** Los valores del CHECK de `stock_movements.movement_type`, en castellano. */
 export const ETIQUETA_TIPO_MOVIMIENTO: Record<string, string> = {
   opening_balance: 'Saldo inicial',
-  purchase_receipt: 'Recepción de compra',
+  purchase_receipt: 'Nota de entrega de proveedor',
   sale_delivery: 'Entrega de venta',
   adjustment: 'Ajuste',
   transfer_in: 'Transferencia entrante',
@@ -27,8 +27,8 @@ export const ETIQUETA_TIPO_MOVIMIENTO: Record<string, string> = {
 
 /** Los `source_type` que escriben las funciones de Ventas, Compras y Mantenimiento, más los del histórico. */
 export const ETIQUETA_ORIGEN: Record<string, string> = {
-  delivery: 'Remito',
-  goods_receipt: 'Recepción de compra',
+  delivery: 'Nota de entrega',
+  goods_receipt: 'Nota de entrega de proveedor',
   maintenance_order: 'Orden de servicio',
   migration: 'Migración del legacy',
   test: 'Prueba',

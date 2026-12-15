@@ -10,9 +10,9 @@
 export const ENTIDADES_BORRABLES: { valor: string; etiqueta: string }[] = [
   { valor: 'sales_quote', etiqueta: 'Cotización' },
   { valor: 'sales_order', etiqueta: 'Pedido' },
-  { valor: 'delivery', etiqueta: 'Remito' },
+  { valor: 'delivery', etiqueta: 'Nota de entrega' },
   { valor: 'purchase_order', etiqueta: 'Orden de compra' },
-  { valor: 'goods_receipt', etiqueta: 'Recepción' },
+  { valor: 'goods_receipt', etiqueta: 'Nota de entrega de proveedor' },
   { valor: 'supplier_invoice', etiqueta: 'Factura de compra' },
   { valor: 'maintenance_order', etiqueta: 'Orden de trabajo' },
   { valor: 'maintenance_asset', etiqueta: 'Equipo' },

@@ -149,7 +149,7 @@ describe('columnasDe', () => {
 describe('imprimiblePedido', () => {
   it('sale con los totales del servidor, sin recalcular nada', () => {
     const d = imprimiblePedido(pedido(), [lineaPedido()], etiqueta)
-    expect(d.titulo).toBe('PEDIDO A PROVEEDOR')
+    expect(d.titulo).toBe('PEDIDO DE COMPRA')
     expect(d.numero).toBe('PC00007')
     expect(d.totales).toEqual({ subtotal: 1000, impuesto: 210, total: 1210 })
   })
@@ -210,7 +210,7 @@ describe('imprimibleRecepcion', () => {
     const etiquetas = d.datos.map((x) => x.etiqueta)
     expect(etiquetas).toContain('Depósito')
     expect(etiquetas).toContain('Pedido de compra')
-    expect(etiquetas).toContain('Remito del proveedor')
+    expect(etiquetas).toContain('Nota de entrega del proveedor')
   })
 
   it('una recepción sin pedido no inventa la fila del pedido', () => {

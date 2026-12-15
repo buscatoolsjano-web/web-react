@@ -190,7 +190,7 @@ export function RecepcionesPage() {
       ) : null}
 
       <Alert tone="info">
-        <p>Una recepción se crea desde un pedido de compra confirmado, con el botón «Recibir mercadería».</p>
+        <p>Una nota de entrega de proveedor se crea desde un pedido de compra confirmado, con el botón «Recibir mercadería».</p>
       </Alert>
 
       {exportar.error ? (

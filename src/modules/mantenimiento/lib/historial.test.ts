@@ -114,7 +114,7 @@ describe('Los textos', () => {
   it('los documentos se nombran como en el taller', () => {
     expect(etiquetaDeDocumento('estimate')).toBe('Presupuesto')
     expect(etiquetaDeDocumento('work_order')).toBe('Orden de trabajo')
-    expect(etiquetaDeDocumento('delivery_note')).toBe('Remito de trabajo')
+    expect(etiquetaDeDocumento('delivery_note')).toBe('Nota de entrega de trabajo')
     expect(etiquetaDeDocumento('otra_cosa')).toBe('otra_cosa')
   })
 })

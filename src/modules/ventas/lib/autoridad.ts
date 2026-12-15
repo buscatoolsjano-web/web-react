@@ -123,11 +123,11 @@ export const MENSAJES_WORKFLOW: Record<string, string> = {
    * entonces el remito se puede borrar.
    */
   DELIVERY_ALREADY_DISPATCHED:
-    'El remito ya descontó stock: para dejarlo sin efecto usá «Anular el remito», que devuelve las unidades.',
-  DELIVERY_CANCELLED: 'El remito está cancelado.',
-  DELIVERY_IMPORTED: 'El remito vino de STEL: se anula en STEL, no acá.',
-  DELIVERY_NOT_DISPATCHED: 'El remito está en borrador: no movió stock, así que no hay nada que anular.',
-  DELIVERY_STATUS_REQUIRES_DISPATCH: 'El remito sólo avanza con «Confirmar y despachar», que descuenta el stock.',
+    'La nota de entrega ya descontó stock: para dejarla sin efecto usá «Anular la nota de entrega», que devuelve las unidades.',
+  DELIVERY_CANCELLED: 'La nota de entrega está cancelada.',
+  DELIVERY_IMPORTED: 'La nota de entrega vino de STEL: se anula en STEL, no acá.',
+  DELIVERY_NOT_DISPATCHED: 'La nota de entrega está en borrador: no movió stock, así que no hay nada que anular.',
+  DELIVERY_STATUS_REQUIRES_DISPATCH: 'La nota de entrega sólo avanza con «Confirmar y despachar», que descuenta el stock.',
   DOCUMENT_CURRENCY_REQUIRED: 'Elegí la moneda del documento: no hay moneda por defecto.',
   DOCUMENT_CURRENCY_MISMATCH: 'El documento tiene que conservar la moneda de su documento de origen.',
 }

@@ -13,7 +13,7 @@ const POR_PAGINA = 50
 const ETIQUETA_TIPO: Record<TipoActividad, string> = {
   cotizaciones: 'Cotizaciones',
   pedidos: 'Pedidos confirmados',
-  entregas: 'Remitos despachados',
+  entregas: 'Notas de entrega despachadas',
 }
 
 export interface SeccionDocumentosProps {

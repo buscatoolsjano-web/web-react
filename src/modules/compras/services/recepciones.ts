@@ -194,7 +194,7 @@ export async function listarRecepciones(
   q = q.range(desde, desde + filtros.porPagina - 1)
 
   const { data, error, count } = await q
-  if (error) throw new Error(`No se pudo leer el listado de recepciones: ${error.message}`)
+  if (error) throw new Error(`No se pudo leer el listado de notas de entrega: ${error.message}`)
 
   return {
     filas: ((data ?? []) as unknown as FilaListado[]).map((f) => ({
@@ -238,7 +238,7 @@ export async function obtenerRecepcion(
     .eq('company_id', companyId)
     .eq('id', id)
     .maybeSingle()
-  if (error) throw new Error(`No se pudo leer la recepción: ${error.message}`)
+  if (error) throw new Error(`No se pudo leer la nota de entrega: ${error.message}`)
   if (!data) return null
 
   const f = data as unknown as {
@@ -357,7 +357,7 @@ export async function crearRecepcion(
 ): Promise<{ id: string; numero: string }> {
   const conCantidad = lineas.filter((l) => l.cantidad > 0)
   if (conCantidad.length === 0) {
-    throw new Error('No hay ninguna cantidad cargada: una recepción vacía no es una recepción.')
+    throw new Error('No hay ninguna cantidad cargada: una nota de entrega vacía no es una nota de entrega.')
   }
 
   const numero = await proximoNumero(companyId)
@@ -434,7 +434,7 @@ export async function guardarLineasRecepcion(
 ): Promise<void> {
   const conCantidad = lineas.filter((l) => l.cantidad > 0)
   if (conCantidad.length === 0) {
-    throw new Error('No hay ninguna cantidad cargada: una recepción vacía no es una recepción.')
+    throw new Error('No hay ninguna cantidad cargada: una nota de entrega vacía no es una nota de entrega.')
   }
 
   const { error: eDel } = await supabase
@@ -510,10 +510,10 @@ export async function confirmarRecepcion(id: string): Promise<ResultadoConfirmac
 function traducir(mensaje: string, codigo?: string): string {
   if (codigo === '23001' || codigo === '23514') return mensaje
   if (codigo === '23505' && mensaje.includes('goods_receipt_id')) {
-    return 'Esa línea del pedido ya está cargada una vez en esta recepción.'
+    return 'Esa línea del pedido ya está cargada una vez en esta nota de entrega.'
   }
   if (codigo === '23505' && mensaje.includes('number')) {
-    return 'Ese número de recepción ya existe.'
+    return 'Ese número de nota de entrega ya existe.'
   }
   if (codigo === '23502' && mensaje.includes('warehouse_id')) {
     return 'El depósito es obligatorio.'

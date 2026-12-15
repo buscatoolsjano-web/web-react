@@ -20,7 +20,7 @@ export const etiquetaDeEstadoHistorico = (v: string): string =>
 const DOCUMENTOS: Record<DocumentoFuente['tipo'], string> = {
   estimate: 'Presupuesto',
   work_order: 'Orden de trabajo',
-  delivery_note: 'Remito de trabajo',
+  delivery_note: 'Nota de entrega de trabajo',
 }
 
 export const etiquetaDeDocumento = (v: string): string => DOCUMENTOS[v as DocumentoFuente['tipo']] ?? v

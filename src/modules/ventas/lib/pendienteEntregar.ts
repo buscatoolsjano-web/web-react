@@ -55,7 +55,7 @@ export function clientesDe(p: Pick<ProductoPendienteEntrega, 'documentos'>, maxi
 export const SECCIONES_ENTREGA = [
   { filtro: 'falta', tono: 'tFalta', titulo: 'Pedir al proveedor', ayuda: 'Se vendió y no hay stock ni compra que lo cubra.' },
   { filtro: 'camino', tono: 'tCamino', titulo: 'Esperando al proveedor', ayuda: 'Ya está comprado; se entrega cuando llegue.' },
-  { filtro: 'stock', tono: 'tStock', titulo: 'Listo para entregar', ayuda: 'Hay stock: se puede armar el remito.' },
+  { filtro: 'stock', tono: 'tStock', titulo: 'Listo para entregar', ayuda: 'Hay stock: se puede armar la nota de entrega.' },
 ] as const satisfies readonly { filtro: Exclude<FiltroEntrega, 'todos'>; tono: Tono; titulo: string; ayuda: string }[]
 
 /** El estado que manda: lo más urgente primero. */

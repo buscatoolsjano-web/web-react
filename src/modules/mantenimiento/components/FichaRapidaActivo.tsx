@@ -101,7 +101,7 @@ export function FichaRapidaActivo({ activoId, tituloId }: FichaRapidaActivoProps
           </dd>
         </div>
         <div>
-          <dt>Historial STEL</dt>
+          <dt>Historial anterior (STEL)</dt>
           <dd>
             {data.historial === 0 ? (
               <span className={styles.vacio}>Sin historial importado</span>

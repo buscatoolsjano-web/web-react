@@ -29,7 +29,7 @@ export const FUENTE_A_TIPO: Record<FuenteRanking, TipoActividad> = {
 }
 
 export const ETIQUETA_FUENTE: Record<FuenteRanking, { titulo: string; documentos: string }> = {
-  entregado: { titulo: 'Entregado', documentos: 'Remitos' },
+  entregado: { titulo: 'Entregado', documentos: 'Notas de entrega' },
   pedido: { titulo: 'Pedido confirmado', documentos: 'Pedidos' },
   cotizado: { titulo: 'Cotizado', documentos: 'Cotizaciones' },
 }

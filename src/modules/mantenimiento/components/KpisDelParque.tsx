@@ -43,7 +43,7 @@ export function KpisDelParque({ resumen, cargando }: KpisDelParqueProps) {
     {
       clave: 'historial',
       valor: resumen?.historial,
-      etiqueta: 'Historial STEL',
+      etiqueta: 'Historial anterior (STEL)',
       nota: 'Servicios importados de STEL. Es historia cerrada, de sólo lectura.',
       detalle: resumen
         ? `sobre ${resumen.conHistorial} equipos · ${resumen.historialCerrado} entregados · ${resumen.historialPresupuesto} quedaron con presupuesto pendiente en STEL`

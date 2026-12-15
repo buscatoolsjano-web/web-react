@@ -74,7 +74,7 @@ const QUE_ES: Record<TipoDocumento, { texto: string; irA?: { ruta: string; rotul
   },
   entrega: {
     texto:
-      'La nota de entrega (remito) dice qué mercadería se lleva el cliente y descuenta el stock. No se crea acá: se genera desde un pedido confirmado, con «Generar nota de entrega».',
+      'La nota de entrega dice qué mercadería se lleva el cliente y descuenta el stock. No se crea acá: se genera desde un pedido confirmado, con «Generar nota de entrega».',
     irA: { ruta: '/ventas/pedidos', rotulo: 'Ir a los pedidos' },
   },
 }
@@ -202,7 +202,7 @@ export function ListadoPage({ tipo, titulo, etiquetaOrigen, rutaNuevo, etiquetaN
           elegidos={borrables}
           noSePueden={marcados.length - borrables.length}
           plural={etiquetas.plural}
-          motivoNoSePueden="los históricos (de STEL) y los remitos ya despachados no se borran."
+          motivoNoSePueden="los históricos (de STEL) y las notas de entrega ya despachadas no se borran."
           borrar={(id, motivo) => borrarDocumento(tipo, id, motivo)}
           onListo={(r) => {
             setSeleccionados(new Set())

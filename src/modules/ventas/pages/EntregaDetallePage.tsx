@@ -344,7 +344,7 @@ function Detalle() {
       setUltimoError(null)
       setResultado(
         r.yaConfirmada
-          ? 'El remito ya estaba despachado: no se repitió ningún movimiento de stock.'
+          ? 'La nota de entrega ya estaba despachada: no se repitió ningún movimiento de stock.'
           : `Despachado. ${r.movimientos} movimiento(s) de stock` +
               (r.reservasLiberadas > 0 ? `, ${r.reservasLiberadas} reserva(s) liberada(s)` : '') +
               '.',
@@ -586,7 +586,7 @@ function Detalle() {
         <Alert
           tone="warning"
           role="alert"
-          title="Este remito cambió mientras lo estabas editando"
+          title="Esta nota de entrega cambió mientras la estabas editando"
           action={
             <Button variant="secondary" size="sm" onClick={() => window.location.reload()}>
               Recargar
@@ -657,7 +657,7 @@ function Detalle() {
               <p>
                 {sucio
                   ? 'Hay cambios sin guardar. No se escribe nada hasta que aprietes «Guardar cambios».'
-                  : 'Sin cambios todavía. Editar un remito en borrador no mueve stock.'}
+                  : 'Sin cambios todavía. Editar una nota de entrega en borrador no mueve stock.'}
               </p>
             </>
           }
@@ -680,7 +680,7 @@ function Detalle() {
                   setMarcandoEntregado(true)
                 }}
               >
-                Marcar entregado
+                Marcar entregada
               </Button>
             ) : // Entregado: lo que sigue es facturar el pedido, desde acá mismo.
             !permiso.confirmable && escribe && doc.estado === 'delivered' && doc.origen?.tipo === 'pedido' && !cadena.data?.factura ? (
@@ -782,7 +782,7 @@ function Detalle() {
            de existir, la marcada tiene que ser la que se está mostrando. */
         value={pestanaVisible}
         onChange={setPestana}
-        label="Secciones del remito"
+        label="Secciones de la nota de entrega"
       >
         {pestanaVisible === 'lineas' ? (
           /* Fase 26 · E2: el editor a la izquierda y la HOJA a la derecha,
@@ -813,7 +813,7 @@ function Detalle() {
                     <fieldset className={cabecera.grupo}>
                       <legend className="sr-only">Datos de la entrega</legend>
                       <div className={cabecera.grilla}>
-                        <Field label="Fecha del remito">
+                        <Field label="Fecha de la nota de entrega">
                           <Input
                             type="date"
                             value={borrador.cabecera.fecha}
@@ -887,7 +887,7 @@ function Detalle() {
                 {editando ? (
                   <div className={`${lineasUi.scroll} ${lineasUi.remScroll}`}>
                     <table className={`${lineasUi.tabla} ${lineasUi.remito}`}>
-                      <caption className="sr-only">Líneas del remito, en edición</caption>
+                      <caption className="sr-only">Líneas de la nota de entrega, en edición</caption>
                       <thead>
                         <tr>
                           <th scope="col" className={lineasUi.num}>
@@ -921,7 +921,7 @@ function Detalle() {
                                   className={lineasUi.texto}
                                   value={l.descripcion}
                                   aria-label={`Descripción de ${l.sku ?? 'la línea'}`}
-                                  placeholder="Texto del remito"
+                                  placeholder="Texto de la nota de entrega"
                                   onChange={(e) =>
                                     setBorrador((b) =>
                                       b
@@ -983,8 +983,8 @@ function Detalle() {
 
                 {editando ? (
                   <p className={editor.nota}>
-                    El precio, el descuento y el impuesto vienen del pedido y no se editan acá: un
-                    remito dice qué se entrega, no a qué precio se vendió.
+                    El precio, el descuento y el impuesto vienen del pedido y no se editan acá: una
+                    nota de entrega dice qué se entrega, no a qué precio se vendió.
                   </p>
                 ) : (
                   <Totals
@@ -1082,7 +1082,7 @@ function Detalle() {
         open={confirmarSalida}
         tone="danger"
         title="Hay cambios sin guardar"
-        description="Si descartás, se pierde lo que editaste y el remito vuelve a como estaba."
+        description="Si descartás, se pierde lo que editaste y la nota de entrega vuelve a como estaba."
         confirmLabel="Descartar cambios"
         cancelLabel="Seguir editando"
         onCancel={() => setConfirmarSalida(false)}
@@ -1093,9 +1093,9 @@ function Detalle() {
 
       <ConfirmDialog
         open={marcandoEntregado}
-        title={`¿Marcar entregado el remito ${doc.numero}?`}
-        description="El cliente recibió la mercadería (remito firmado). No mueve stock: ya salió al despachar."
-        confirmLabel="Marcar entregado"
+        title={`¿Marcar entregada la nota de entrega ${doc.numero}?`}
+        description="El cliente recibió la mercadería (nota de entrega firmada). No mueve stock: ya salió al despachar."
+        confirmLabel="Marcar entregada"
         busy={entregado.isPending}
         onCancel={() => setMarcandoEntregado(false)}
         onConfirm={() => entregado.mutate()}

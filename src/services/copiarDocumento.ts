@@ -30,7 +30,7 @@ export type TipoCopiable = 'cotizacion' | 'pedido' | 'pedido_compra'
 export const DESTINOS: readonly { tipo: TipoCopiable; nombre: string; lado: 'venta' | 'compra' }[] = [
   { tipo: 'cotizacion', nombre: 'Cotización de venta', lado: 'venta' },
   { tipo: 'pedido', nombre: 'Pedido de venta', lado: 'venta' },
-  { tipo: 'pedido_compra', nombre: 'Pedido a proveedor', lado: 'compra' },
+  { tipo: 'pedido_compra', nombre: 'Pedido de compra', lado: 'compra' },
 ]
 
 const RUTA_NUEVO: Record<TipoCopiable, string> = {

@@ -61,7 +61,7 @@ describe('actor y entidad', () => {
   it('entidad con nombre actual o snapshot, y aviso si ya no existe', () => {
     expect(etiquetaEntidad(ev({}))).toBe('Usuario: Norberto')
     expect(etiquetaEntidad(ev({ entidadTipo: 'marca', entidadNombre: 'ZZ Libre', entidadExiste: false }))).toBe('Marca: ZZ Libre (ya no existe)')
-    expect(etiquetaEntidad(ev({ entidadTipo: 'tipo_documento', entidadNombre: 'delivery' }))).toBe('Tipo de documento: Notas de entrega (remitos)')
+    expect(etiquetaEntidad(ev({ entidadTipo: 'tipo_documento', entidadNombre: 'delivery' }))).toBe('Tipo de documento: Notas de entrega')
     expect(etiquetaEntidad(ev({ entidadNombre: null, entidadId: '12345678-aaaa' }))).toBe('Usuario: id 12345678')
   })
 })

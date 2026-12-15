@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { CajonDerecho } from '@/components/modals/CajonDerecho'
-import { manualDe } from '../../../supabase/functions/_shared/manual'
+import { manualDe, terminosEn } from '../../../supabase/functions/_shared/manual'
 import styles from './PanelAyuda.module.css'
 
 /**
@@ -25,6 +26,12 @@ export function PanelAyuda({
 }) {
   const { pathname } = useLocation()
   const pagina = manualDe(pathname)
+  /*
+   * Las palabras raras que hay en la pantalla de atrás. Se leen UNA vez, al
+   * abrir: el panel se monta al abrirse, y lo de atrás no cambia mientras se
+   * lo lee.
+   */
+  const [terminos] = useState(() => terminosEn(document.querySelector('main')?.innerText ?? ''))
 
   return (
     <CajonDerecho
@@ -69,6 +76,20 @@ export function PanelAyuda({
             </p>
           </>
         )}
+
+        {terminos.length > 0 ? (
+          <>
+            <h3 className={styles.subtitulo}>Palabras de esta pantalla</h3>
+            <dl className={styles.glosario}>
+              {terminos.map((t) => (
+                <div key={t.termino}>
+                  <dt>{t.termino}</dt>
+                  <dd>{t.significa}</dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        ) : null}
 
         <div className={styles.pie}>
           <p className={styles.pieTexto}>

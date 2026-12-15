@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEmpresa } from '@/features/empresa/useEmpresa'
 import { buscarClientes, type ClienteBuscado } from '../services/catalogo'
 import styles from './BuscadorCliente.module.css'
+import forms from '@/components/forms/Forms.module.css'
 
 export interface BuscadorClienteProps {
   /** El cliente ya elegido, para mostrarlo sin volver a buscarlo. */
@@ -52,7 +53,15 @@ export function BuscadorCliente({
     staleTime: 30_000,
   })
 
-  const titulo = obligatorio ? `${etiqueta} *` : etiqueta
+  // Como en todo el ERP: se marca lo opcional, no lo obligatorio.
+  const titulo = obligatorio ? (
+    etiqueta
+  ) : (
+    <>
+      {etiqueta}
+      <span className={forms.opcional}> (opcional)</span>
+    </>
+  )
 
   if (elegido && !abierto) {
     return (

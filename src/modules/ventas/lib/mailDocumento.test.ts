@@ -27,7 +27,7 @@ describe('El asunto', () => {
   it('es el tipo y el número del documento', () => {
     expect(asuntoDeDocumento(datos())).toBe('Cotización COT-BTS00007')
     expect(asuntoDeDocumento(datos({ tipo: 'pedido', numero: 'PDV01330' }))).toBe('Pedido PDV01330')
-    expect(asuntoDeDocumento(datos({ tipo: 'entrega', numero: 'RT0001' }))).toBe('Remito RT0001')
+    expect(asuntoDeDocumento(datos({ tipo: 'entrega', numero: 'RT0001' }))).toBe('Nota de entrega RT0001')
   })
 })
 

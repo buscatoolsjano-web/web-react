@@ -88,7 +88,7 @@ function Evento({ servicio: s }: { servicio: ServicioHistorico }) {
         </div>
         <div>
           <dt>Entregado</dt>
-          <dd>{s.entrega ? formatearFecha(s.entrega) : 'Sin remito registrado'}</dd>
+          <dd>{s.entrega ? formatearFecha(s.entrega) : 'Sin nota de entrega registrada'}</dd>
         </div>
         <div>
           <dt>Técnico</dt>

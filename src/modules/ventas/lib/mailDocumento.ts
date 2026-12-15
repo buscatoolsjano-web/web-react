@@ -31,14 +31,14 @@ export interface DatosMailDocumento {
 const NOMBRE: Record<TipoDocumento, string> = {
   cotizacion: 'cotización',
   pedido: 'pedido',
-  entrega: 'remito',
+  entrega: 'nota de entrega',
 }
 
 /** Con mayúscula, para el asunto. */
 const NOMBRE_TITULO: Record<TipoDocumento, string> = {
   cotizacion: 'Cotización',
   pedido: 'Pedido',
-  entrega: 'Remito',
+  entrega: 'Nota de entrega',
 }
 
 export function asuntoDeDocumento(d: Pick<DatosMailDocumento, 'tipo' | 'numero'>): string {

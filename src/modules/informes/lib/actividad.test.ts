@@ -87,7 +87,7 @@ describe('armarActividad', () => {
     const entregas = a.kpis[0]
     expect(entregas?.enRevisionActual).toBe(19)
     expect(entregas?.sinMonedaEnRevisionActual).toBe(15)
-    expect(entregas && textoRevision(entregas)).toBe('19 remitos en revisión · 15 sin moneda')
+    expect(entregas && textoRevision(entregas)).toBe('19 notas de entrega en revisión · 15 sin moneda')
     const conMoneda = armarActividad([
       rango('rango_actual', '2026-09-01', '2026-09-13'),
       rango('rango_anterior', '2026-08-01', '2026-08-13'),

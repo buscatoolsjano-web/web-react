@@ -40,7 +40,7 @@ export function LineasLibresFactura({
   return (
     <div className={styles.bloque}>
       <header className={styles.encabezado}>
-        <h3 className={styles.titulo}>Conceptos sin recepción</h3>
+        <h3 className={styles.titulo}>Conceptos sin nota de entrega</h3>
         {editable ? (
           <button type="button" className={styles.secundario} onClick={onAgregar}>
             + Flete, seguro, gasto…

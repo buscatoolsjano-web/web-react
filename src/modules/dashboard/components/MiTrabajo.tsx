@@ -80,7 +80,7 @@ export function MiTrabajo({ mio, sinAutor, mes, cargando }: MiTrabajoProps) {
     ? [
         { clave: 'cotizaciones', icono: 'cart', n: mio.hecho.cotizaciones, singular: 'cotización', plural: 'cotizaciones' },
         { clave: 'pedidos', icono: 'truck', n: mio.hecho.pedidos, singular: 'pedido', plural: 'pedidos' },
-        { clave: 'entregas', icono: 'package', n: mio.hecho.entregas, singular: 'remito', plural: 'remitos' },
+        { clave: 'entregas', icono: 'package', n: mio.hecho.entregas, singular: 'nota de entrega', plural: 'notas de entrega' },
         { clave: 'correos', icono: 'mail', n: mio.hecho.correos, singular: 'correo enviado', plural: 'correos enviados' },
       ]
     : []

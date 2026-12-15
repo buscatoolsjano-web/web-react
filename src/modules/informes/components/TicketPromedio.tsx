@@ -11,7 +11,7 @@ interface Props {
 
 const TIPOS = [
   { tipo: 'pedidos', titulo: 'Pedido confirmado', documento: ['pedido', 'pedidos'] },
-  { tipo: 'entregas', titulo: 'Entregado', documento: ['remito', 'remitos'] },
+  { tipo: 'entregas', titulo: 'Entregado', documento: ['nota de entrega', 'notas de entrega'] },
 ] as const
 
 /**

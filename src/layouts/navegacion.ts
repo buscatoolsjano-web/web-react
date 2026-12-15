@@ -136,7 +136,7 @@ export const NAVEGACION: GrupoNav[] = [
           // Los nombres que usa la empresa, con su abreviatura de numeración:
           // PAP para el pedido a proveedor y NTEP para la nota de entrega de
           // proveedor, que es la que ya numera `goods_receipts.series_code`.
-          { to: '/compras/pedidos', label: 'Pedidos a proveedor', roles: ESCRIBEN_COMPRAS },
+          { to: '/compras/pedidos', label: 'Pedidos de compra', roles: ESCRIBEN_COMPRAS },
           { to: '/compras/recepciones', label: 'Notas de entrega de proveedor', roles: ESCRIBEN_COMPRAS },
           // Fase 238: lo pedido a proveedores que falta recibir, por producto.
           { to: '/compras/pendiente-recibir', label: 'Pendiente de recibir', roles: ESCRIBEN_COMPRAS },

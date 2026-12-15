@@ -98,7 +98,7 @@ export function LogoEmpresa({ logoPath, version, puedeEditar, ocupado, onCambio 
 
       <div className={styles.logoAcciones}>
         <p id={idAyuda} className={styles.nota}>
-          PNG, JPEG o WEBP, hasta 2 MB. Se usa en el encabezado y en los documentos de venta (cotizaciones, pedidos y remitos).
+          PNG, JPEG o WEBP, hasta 2 MB. Se usa en el encabezado y en los documentos de venta (cotizaciones, pedidos y notas de entrega).
         </p>
         {puedeEditar && !elegido && (
           <div className={styles.barra}>

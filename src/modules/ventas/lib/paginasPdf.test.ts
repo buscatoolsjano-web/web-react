@@ -87,7 +87,7 @@ describe('El nombre del PDF', () => {
   it('es el tipo y el número', () => {
     expect(nombreDePdf('cotizacion', 'COT-BTS00007')).toBe('Cotizacion-COT-BTS00007.pdf')
     expect(nombreDePdf('pedido', 'PDV01330')).toBe('Pedido-PDV01330.pdf')
-    expect(nombreDePdf('entrega', 'RT0001')).toBe('Remito-RT0001.pdf')
+    expect(nombreDePdf('entrega', 'RT0001')).toBe('Nota-de-entrega-RT0001.pdf')
   })
 
   it('limpia lo que no sobrevive a un adjunto', () => {

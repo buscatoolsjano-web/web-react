@@ -23,6 +23,7 @@ import {
 } from '../lib/empresa'
 import { ErrorEmpresa } from '../services/empresa'
 import styles from '../components/Configuracion.module.css'
+import forms from '@/components/forms/Forms.module.css'
 
 interface Estado {
   fuente: DatosEmpresa
@@ -217,7 +218,8 @@ function Campo({ def, valor, error, onCambio }: { def: DefinicionCampo; valor: s
     <div className={def.multilinea ? `${styles.campo} ${styles.campoAncho}` : styles.campo}>
       <label htmlFor={id} className={styles.etiqueta}>
         {def.etiqueta}
-        {def.requerido && <span aria-hidden="true"> *</span>}
+        {/* Como en todo el ERP: se marca lo opcional, no lo obligatorio. */}
+        {!def.requerido && <span className={forms.opcional}> (opcional)</span>}
       </label>
       {def.multilinea ? (
         <textarea {...comunes} rows={3} className={`${styles.control} ${styles.textarea}`} />

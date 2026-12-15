@@ -17,7 +17,7 @@ const RUTA: Record<FilaDocumentoInforme['tipo'], string> = {
 const ETIQUETA_TIPO: Record<FilaDocumentoInforme['tipo'], string> = {
   cotizaciones: 'Cotización',
   pedidos: 'Pedido',
-  entregas: 'Remito',
+  entregas: 'Nota de entrega',
 }
 
 export interface TablaDocumentosProps {

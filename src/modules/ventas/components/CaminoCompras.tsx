@@ -49,19 +49,19 @@ export function CaminoCompras({
   const primero = r.pedidos[0]
 
   const tituloCompra = hayCompra
-    ? `Pedido a proveedor ${r.pedidos.map((p) => p.numero).join(', ')}${r.pendienteSinCompra > 0 ? ` · faltan ${r.pendienteSinCompra} u. sin comprar` : ''}`
+    ? `Pedido de compra ${r.pedidos.map((p) => p.numero).join(', ')}${r.pendienteSinCompra > 0 ? ` · faltan ${r.pendienteSinCompra} u. sin comprar` : ''}`
     : puedeComprar
-      ? 'Generar pedido a proveedor'
-      : 'Sin pedido a proveedor'
+      ? 'Generar pedido de compra'
+      : 'Sin pedido de compra'
   const rotuloRecepcion = recibidoTodo
     ? 'Recibido'
     : parcial
       ? 'Parcial'
       : hayCompra && r.llegada
         ? `Llega ${fechaCorta(r.llegada).slice(0, 5)}`
-        : 'Recepción'
+        : 'Nota de entrega'
   const tituloRecepcion = !hayCompra
-    ? 'Recepción: todavía no hay compra'
+    ? 'Nota de entrega: todavía no hay compra'
     : recibidoTodo
       ? 'Todo lo comprado para esta venta ya llegó'
       : parcial

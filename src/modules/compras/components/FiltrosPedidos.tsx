@@ -106,7 +106,7 @@ export function FiltrosPedidos({ filtros, hayFiltros, onAplicar, onLimpiar }: Fi
         </Select>
       </Field>
 
-      <Field label="Recepción" hideLabel>
+      <Field label="Cuánto se recibió" hideLabel>
         <Select value={filtros.estadoRecepcion} onChange={(e) => onAplicar({ estadoRecepcion: e.target.value })}>
           <option value="">Recibido o no</option>
           {OPCIONES_RECEPCION.map((o) => (

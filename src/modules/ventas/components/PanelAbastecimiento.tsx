@@ -72,7 +72,7 @@ export function PanelAbastecimiento({
         </p>
         {puedeComprar && lineas.length > 0 ? (
           <Button icon={<Icon name="truck" size={16} />} onClick={() => void navegar(rutaCompraDeVenta(tipo, documentoId, numero))}>
-            Generar pedido a proveedor
+            Generar pedido de compra
           </Button>
         ) : null}
       </div>

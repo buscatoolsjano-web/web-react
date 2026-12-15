@@ -884,7 +884,7 @@ describe('Pedido · generar remito', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Generar nota de entrega' }))
     const dialogo = await screen.findByRole('dialog', { name: 'Generar nota de entrega' })
     fireEvent.change(await within(dialogo).findByLabelText(/Cantidad a entregar de PRO10022/), { target: { value: '2' } })
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Generar remito' }))
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Generar nota de entrega' }))
 
     await waitFor(() => expect(espias.remitar).toHaveBeenCalledTimes(1))
     const [orderId, cantidades] = espias.remitar.mock.calls[0]!
@@ -919,7 +919,7 @@ describe('Pedido · generar remito', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Generar nota de entrega' }))
     const dialogo = await screen.findByRole('dialog', { name: 'Generar nota de entrega' })
     expect(await within(dialogo).findByText(/ya está entregado por completo/)).toBeInTheDocument()
-    expect(within(dialogo).getByRole('button', { name: 'Generar remito' })).toBeDisabled()
+    expect(within(dialogo).getByRole('button', { name: 'Generar nota de entrega' })).toBeDisabled()
   })
 
   it('si el servidor rechaza, se dice en castellano y no se navega', async () => {
@@ -932,7 +932,7 @@ describe('Pedido · generar remito', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Generar nota de entrega' }))
     const dialogo = await screen.findByRole('dialog', { name: 'Generar nota de entrega' })
     await within(dialogo).findByLabelText(/Cantidad a entregar de PRO10022/)
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Generar remito' }))
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Generar nota de entrega' }))
 
     expect(await within(dialogo).findByText('Se quiso entregar más de lo que queda pendiente.')).toBeInTheDocument()
   })
@@ -962,8 +962,8 @@ describe('Pedido · generar remito', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Generar nota de entrega' }))
     const dialogo = await screen.findByRole('dialog', { name: 'Generar nota de entrega' })
-    expect(await within(dialogo).findByLabelText('Serie del remito')).toHaveValue('RT')
-    expect(within(dialogo).getByRole('button', { name: 'Generar remito' })).toBeDisabled()
+    expect(await within(dialogo).findByLabelText('Serie de la nota de entrega')).toHaveValue('RT')
+    expect(within(dialogo).getByRole('button', { name: 'Generar nota de entrega' })).toBeDisabled()
     expect(within(dialogo).getByText(/la serie RT la numera STEL/i)).toBeInTheDocument()
     expect(espias.remitar).not.toHaveBeenCalled()
   })
@@ -979,9 +979,9 @@ describe('Pedido · generar remito', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Generar nota de entrega' }))
     const dialogo = await screen.findByRole('dialog', { name: 'Generar nota de entrega' })
-    fireEvent.change(await within(dialogo).findByLabelText('Serie del remito'), { target: { value: 'RT-ERP' } })
+    fireEvent.change(await within(dialogo).findByLabelText('Serie de la nota de entrega'), { target: { value: 'RT-ERP' } })
 
-    const generar = within(dialogo).getByRole('button', { name: 'Generar remito' })
+    const generar = within(dialogo).getByRole('button', { name: 'Generar nota de entrega' })
     expect(generar).toBeEnabled()
     fireEvent.click(generar)
 

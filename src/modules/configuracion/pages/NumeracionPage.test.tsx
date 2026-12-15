@@ -99,7 +99,7 @@ describe('Numeración: STEL siempre visible al adaptar columnas', () => {
   it('tabla: la columna Autoridad no se oculta y muestra STEL y la emisión bloqueada en cada fila', () => {
     render(<NumeracionPage />)
     const cabeceras = screen.getAllByRole('columnheader')
-    const autoridad = cabeceras.find((c) => c.textContent === 'Autoridad')!
+    const autoridad = cabeceras.find((c) => c.textContent === 'Quién numera')!
     expect(autoridad.className).not.toMatch(/oculta/)
     for (const fila of screen.getAllByRole('row').slice(1)) {
       expect(within(fila).getByText('STEL')).toBeInTheDocument()
@@ -137,8 +137,8 @@ describe('Numeración: más acotada cuando todo lo emite el ERP', () => {
   it('sin nada en STEL no hay columna Autoridad ni bloque de autoridad', () => {
     estado.filas = VENTAS_ERP
     render(<NumeracionPage />)
-    expect(screen.getAllByRole('columnheader').map((c) => c.textContent)).not.toContain('Autoridad')
-    expect(screen.queryByRole('region', { name: 'Autoridad de emisión' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('columnheader').map((c) => c.textContent)).not.toContain('Quién numera')
+    expect(screen.queryByRole('region', { name: 'Quién numera cada documento' })).not.toBeInTheDocument()
   })
 
   /* Y vuelven solos si algo vuelve a STEL: la pantalla no se queda ciega. */
@@ -146,17 +146,17 @@ describe('Numeración: más acotada cuando todo lo emite el ERP', () => {
     estado.filas = VENTAS_ERP
     estado.series = [{ docType: 'delivery', serie: 'RT-ML', autoridad: 'STEL', motivo: 'MercadoLibre sigue en STEL' }]
     render(<NumeracionPage />)
-    const bloque = screen.getByRole('region', { name: 'Autoridad de emisión' })
-    expect(within(bloque).getByText(/Remitos MercadoLibre · RT-ML/)).toBeInTheDocument()
+    const bloque = screen.getByRole('region', { name: 'Quién numera cada documento' })
+    expect(within(bloque).getByText(/Notas de entrega MercadoLibre · RT-ML/)).toBeInTheDocument()
     expect(within(bloque).getByText('STEL · Solo importación')).toBeInTheDocument()
     expect(within(bloque).getByText(/Secuencia del ERP: no aplica/)).toBeInTheDocument()
-    expect(within(bloque).getByText(/Notas de entrega .remitos. · RT$/)).toBeInTheDocument()
+    expect(within(bloque).getByText(/^Notas de entrega · RT$/)).toBeInTheDocument()
   })
 
   it('con un tipo en STEL, el bloque lo refleja', () => {
     estado.filas = [sec({ docType: 'quote', serie: 'COTI', prefijo: 'COTI', proximo: 'COTI02630', autoridad: 'STEL' })]
     render(<NumeracionPage />)
-    const bloque = screen.getByRole('region', { name: 'Autoridad de emisión' })
+    const bloque = screen.getByRole('region', { name: 'Quién numera cada documento' })
     expect(within(bloque).getByText('STEL · Solo importación')).toBeInTheDocument()
     expect(within(bloque).queryByText('ERP')).not.toBeInTheDocument()
   })
@@ -336,7 +336,7 @@ describe('Numeración: autoridad de emisión por serie (Fase 14 E5)', () => {
     estado.filas = VENTAS_ERP
     estado.series = conStel
     render(<NumeracionPage />)
-    const bloque = screen.getByRole('region', { name: 'Autoridad de emisión' })
+    const bloque = screen.getByRole('region', { name: 'Quién numera cada documento' })
     expect(within(bloque).getByText(/Cotizaciones · COTI/)).toBeInTheDocument()
     expect(within(bloque).getByText(/COTI02630/)).toBeInTheDocument()
     expect(within(bloque).getAllByText('ERP').length).toBe(2)
@@ -347,7 +347,7 @@ describe('Numeración: autoridad de emisión por serie (Fase 14 E5)', () => {
     estado.filas = [...VENTAS_ERP, sec({ docType: 'sales_order', serie: 'PDV', prefijo: 'PDV', autoridad: 'STEL', documentos: 0 })]
     estado.seriesError = true
     render(<NumeracionPage />)
-    const bloque = screen.getByRole('region', { name: 'Autoridad de emisión' })
+    const bloque = screen.getByRole('region', { name: 'Quién numera cada documento' })
     expect(within(bloque).getAllByText('ERP').length).toBe(2)
     expect(within(bloque).getByText(/No se pudieron leer las excepciones por serie/)).toBeInTheDocument()
   })
@@ -357,8 +357,8 @@ describe('Numeración: autoridad de emisión por serie (Fase 14 E5)', () => {
     estado.filas = VENTAS_ERP
     estado.series = conStel
     render(<NumeracionPage />)
-    const bloque = screen.getByRole('region', { name: 'Autoridad de emisión' })
-    expect(within(bloque).getByText(/Remitos MercadoLibre · RT-ML/)).toBeInTheDocument()
+    const bloque = screen.getByRole('region', { name: 'Quién numera cada documento' })
+    expect(within(bloque).getByText(/Notas de entrega MercadoLibre · RT-ML/)).toBeInTheDocument()
     // La fila envuelve en vez de ensanchar: el chip baja debajo del texto.
     expect(bloque.querySelector('li')!.className).toMatch(/filaSync/)
   })

@@ -17,7 +17,7 @@ import type { DocumentoImprimible } from './impresion'
  */
 const BLOQUE: Record<DocumentoImprimible['tipo'], string> = {
   pedido: 'Datos del pedido',
-  recepcion: 'Datos de la recepción',
+  recepcion: 'Datos de la nota de entrega',
   factura: 'Datos de la factura',
 }
 
@@ -33,7 +33,7 @@ const BLOQUE: Record<DocumentoImprimible['tipo'], string> = {
 const DEL_PROVEEDOR: Record<string, string> = {
   'Referencia del proveedor': 'Código',
   'Entrega estimada': 'Entrega estimada',
-  'Remito del proveedor': 'Su remito',
+  'Nota de entrega del proveedor': 'Su nota de entrega',
   'Número del proveedor': 'Su factura',
 }
 

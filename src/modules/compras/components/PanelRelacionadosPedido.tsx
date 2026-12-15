@@ -107,7 +107,7 @@ export function PanelRelacionadosPedido({
         </ul>
       ) : (
         <p className={styles.nota}>
-          Este pedido todavía no tiene recepciones.
+          Este pedido todavía no tiene notas de entrega.
           {pedido.estado === 'confirmed'
             ? ' Usá «Recibir mercadería» para registrar la primera.'
             : ' Se recibe contra un pedido confirmado.'}

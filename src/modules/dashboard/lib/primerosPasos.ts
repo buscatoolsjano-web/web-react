@@ -33,7 +33,7 @@ export function primerosPasos(e: EstadoEmpresa, opciones: { conCompras: boolean 
     {
       clave: 'datosCompletos',
       titulo: 'Completá los datos de la empresa',
-      ayuda: 'El CUIT, la dirección y el logo salen en cada cotización y remito que imprimas.',
+      ayuda: 'El CUIT, la dirección y el logo salen en cada cotización y nota de entrega que imprimas.',
       ruta: '/configuracion/empresa',
       boton: 'Ir a los datos',
     },
@@ -54,7 +54,7 @@ export function primerosPasos(e: EstadoEmpresa, opciones: { conCompras: boolean 
     {
       clave: 'hayCotizaciones',
       titulo: 'Hacé tu primera cotización',
-      ayuda: 'Elegís el cliente, sumás productos y la mandás en PDF. De ahí salen el pedido, el remito y la factura.',
+      ayuda: 'Elegís el cliente, sumás productos y la mandás en PDF. De ahí salen el pedido, la nota de entrega y la factura.',
       ruta: '/ventas/cotizaciones/nueva',
       boton: 'Nueva cotización',
     },

@@ -42,7 +42,7 @@ describe('Trabajo actual e historial importado son dos números', () => {
   it('cada uno dice qué cuenta', () => {
     render(<KpisDelParque resumen={resumen()} cargando={false} />)
     expect(screen.getByText('Trabajo actual')).toBeInTheDocument()
-    expect(screen.getByText('Historial STEL')).toBeInTheDocument()
+    expect(screen.getByText('Historial anterior (STEL)')).toBeInTheDocument()
   })
 
   it('el historial aclara que los pendientes quedaron pendientes EN STEL', () => {

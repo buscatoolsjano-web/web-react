@@ -214,7 +214,7 @@ async function tieneRecepcionConfirmada(companyId: string, pedidoId: string): Pr
     .eq('purchase_order_id', pedidoId)
     .eq('status', 'confirmed')
     .limit(1)
-  if (error) throw new Error(`No se pudieron leer las recepciones: ${error.message}`)
+  if (error) throw new Error(`No se pudieron leer las notas de entrega: ${error.message}`)
   return (data ?? []).length > 0
 }
 
@@ -329,7 +329,7 @@ export async function relacionadosDePedido(
     .select('id', { count: 'exact', head: true })
     .eq('company_id', companyId)
     .eq('purchase_order_id', pedidoId)
-  if (eR) throw new Error(`No se pudieron contar las recepciones: ${eR.message}`)
+  if (eR) throw new Error(`No se pudieron contar las notas de entrega: ${eR.message}`)
 
   // Una factura de proveedor no cuelga del pedido por FK en la cabecera —eso
   // se decidió en la entrega 1—: se llega por las líneas.

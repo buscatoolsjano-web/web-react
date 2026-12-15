@@ -219,9 +219,9 @@ export const ETIQUETA_ANTIGUEDAD: Record<Antiguedad, string> = {
 export const ETIQUETA_CATEGORIA: Record<CategoriaCumplimiento, { titulo: string; detalle: string }> = {
   completo: { titulo: 'Completos', detalle: 'cada línea entregada' },
   parcial: { titulo: 'Parciales', detalle: 'alguna línea con pendiente y algo entregado' },
-  sin_entrega: { titulo: 'Sin entrega', detalle: 'sin remitos, y el cliente no tiene remitos sueltos' },
+  sin_entrega: { titulo: 'Sin entrega', detalle: 'sin notas de entrega, y el cliente no tiene notas de entrega sueltas' },
   sobreentregado: { titulo: 'Sobreentregados', detalle: 'nada pendiente y alguna línea con más de lo pedido' },
-  no_consta_entrega: { titulo: 'No consta entrega', detalle: 'sin remitos enlazados, pero el cliente tiene remitos sin pedido' },
-  detalle_no_reconstruido: { titulo: 'Detalle no reconstruido', detalle: 'hay remitos, pero no se sabe a qué líneas corresponden' },
+  no_consta_entrega: { titulo: 'No consta entrega', detalle: 'sin notas de entrega enlazadas, pero el cliente tiene notas de entrega sin pedido' },
+  detalle_no_reconstruido: { titulo: 'Detalle no reconstruido', detalle: 'hay notas de entrega, pero no se sabe a qué líneas corresponden' },
   sin_lineas: { titulo: 'Sin líneas', detalle: 'pedido sin líneas' },
 }

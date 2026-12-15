@@ -168,7 +168,7 @@ export function FacturaNuevaPage() {
   if (moneda === '') problemas.push('La moneda es obligatoria.')
   if (todas.length === 0) problemas.push('No hay ninguna línea cargada.')
   if (libres.some((l) => l.cantidad > 0 && !(l.descripcion ?? '').trim())) {
-    problemas.push('Los conceptos sin recepción necesitan una descripción.')
+    problemas.push('Los conceptos sin nota de entrega necesitan una descripción.')
   }
 
   const guardar = () => {
@@ -197,7 +197,7 @@ export function FacturaNuevaPage() {
       <PageHeader
         back={{ to: '/compras/facturas', label: 'Facturas de proveedor' }}
         title="Nueva factura de proveedor"
-        subtitle="Nace en borrador. Registrarla es otra acción, y no mueve stock: el stock ya entró con la recepción."
+        subtitle="Nace en borrador. Registrarla es otra acción, y no mueve stock: el stock ya entró con la nota de entrega."
       />
 
       <section className={styles.bloque}>
@@ -253,7 +253,7 @@ export function FacturaNuevaPage() {
             </select>
             <span className={monedasPosibles.length > 1 ? cab.error : cab.ayuda}>
               {monedasPosibles.length > 1
-                ? `Este proveedor tiene recepciones en ${monedasPosibles.join(' y ')}. Una factura lleva una sola moneda: elegí cuál.`
+                ? `Este proveedor tiene notas de entrega en ${monedasPosibles.join(' y ')}. Una factura lleva una sola moneda: elegí cuál.`
                 : 'Se hereda del pedido. Una factura tiene una sola moneda.'}
             </span>
           </div>

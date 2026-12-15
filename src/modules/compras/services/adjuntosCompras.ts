@@ -40,7 +40,7 @@ export const CLASES_PEDIDO: readonly Clase[] = [
 
 export const CLASES_FACTURA: readonly Clase[] = [
   { valor: 'invoice', etiqueta: 'Factura del proveedor (PDF / XML)' },
-  { valor: 'remito', etiqueta: 'Remito del proveedor' },
+  { valor: 'remito', etiqueta: 'Nota de entrega del proveedor' },
   { valor: 'receipt', etiqueta: 'Comprobante' },
   { valor: 'photo', etiqueta: 'Foto' },
   { valor: 'other', etiqueta: 'Otro' },

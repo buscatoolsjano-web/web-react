@@ -86,7 +86,7 @@ function referencia(doc: DocumentoDetalle) {
 const ETIQUETA_ORIGEN: Record<string, string> = {
   cotizacion: 'Cotización de origen',
   pedido: 'Pedido de origen',
-  entrega: 'Remito de origen',
+  entrega: 'Nota de entrega de origen',
 }
 
 /**
@@ -281,7 +281,7 @@ export function InformacionDocumento({ doc, onVerCliente, parte = 'principal' }:
       label: 'Entregar en',
       parte: 'mas',
       value: formatearDomicilio(doc.domicilioElegido) ?? (
-        <Missing>Sin elegir: el remito usará el domicilio principal del cliente</Missing>
+        <Missing>Sin elegir: la nota de entrega usará el domicilio principal del cliente</Missing>
       ),
       wide: true,
     },

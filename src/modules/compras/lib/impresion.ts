@@ -45,7 +45,7 @@ import type {
 export type TipoImpresion = 'pedido' | 'recepcion' | 'factura'
 
 export const TITULO_DE: Record<TipoImpresion, string> = {
-  pedido: 'PEDIDO A PROVEEDOR',
+  pedido: 'PEDIDO DE COMPRA',
   recepcion: 'NOTA DE ENTREGA DE PROVEEDOR',
   factura: 'FACTURA DE PROVEEDOR',
 }
@@ -262,7 +262,7 @@ export function imprimibleRecepcion(
       ...dato('Proveedor', doc.proveedor),
       ...dato('Pedido de compra', doc.pedidoNumero),
       ...dato('Depósito', doc.deposito),
-      ...dato('Remito del proveedor', doc.documentoProveedor),
+      ...dato('Nota de entrega del proveedor', doc.documentoProveedor),
     ],
     lineas: lineas.map((l, i) => ({
       id: l.id,

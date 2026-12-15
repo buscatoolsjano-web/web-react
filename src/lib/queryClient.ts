@@ -1,4 +1,5 @@
-import { QueryClient } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
+import { suavizarError } from './errorLlano'
 
 /**
  * Defaults de TanStack Query — ADR-002.
@@ -17,6 +18,13 @@ import { QueryClient } from '@tanstack/react-query'
  */
 export function crearQueryClient(): QueryClient {
   return new QueryClient({
+    /*
+     * Todo error pasa por acá antes de llegar a una pantalla o a un `catch`:
+     * la cola técnica de la base («permission denied…», «JWT expired») se
+     * cambia por qué pasó y qué hacer. Ver lib/errorLlano.ts.
+     */
+    queryCache: new QueryCache({ onError: suavizarError }),
+    mutationCache: new MutationCache({ onError: suavizarError }),
     defaultOptions: {
       queries: {
         staleTime: 30_000,

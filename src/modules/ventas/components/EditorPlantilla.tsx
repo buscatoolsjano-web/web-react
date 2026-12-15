@@ -33,7 +33,7 @@ export function EditorPlantilla({ nombre, config, onNombre, onConfig }: EditorPl
   return (
     <div className={styles.form}>
       <Field label="Nombre de la plantilla" required>
-        <Input value={nombre} onChange={(e) => onNombre(e.target.value)} placeholder="Ej.: Remito sin precios" />
+        <Input value={nombre} onChange={(e) => onNombre(e.target.value)} placeholder="Ej.: Nota de entrega sin precios" />
       </Field>
 
       <fieldset className={styles.grupo}>

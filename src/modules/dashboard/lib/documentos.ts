@@ -48,5 +48,5 @@ export const rutaDelDocumento = (d: Pick<DocumentoListado, 'tipo' | 'id'>): stri
 export const ETIQUETA_DOCUMENTO: Record<TipoDocumento, string> = {
   cotizacion: 'Cotización',
   pedido: 'Pedido',
-  entrega: 'Remito',
+  entrega: 'Nota de entrega',
 }

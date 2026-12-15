@@ -101,7 +101,7 @@ export function CabeceraActivo({ activo }: CabeceraActivoProps) {
           </dd>
         </div>
         <div>
-          <dt>Historial STEL</dt>
+          <dt>Historial anterior (STEL)</dt>
           <dd>
             {activo.historial === 0 ? (
               <span className={styles.vacio}>Sin historial importado</span>

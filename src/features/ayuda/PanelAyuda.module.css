@@ -75,3 +75,20 @@
 .preguntar:hover {
   background: var(--color-surface-alt);
 }
+
+.glosario {
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.glosario dt {
+  font-weight: var(--weight-semibold);
+}
+
+.glosario dd {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-soft);
+  line-height: 1.5;
+}

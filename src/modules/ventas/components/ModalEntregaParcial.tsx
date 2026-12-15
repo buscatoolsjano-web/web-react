@@ -103,7 +103,7 @@ export function ModalEntregaParcial({
             aria-describedby={serieBloquea ? 'motivo-serie-remito' : undefined}
             onClick={() => onConfirmar(cantidades, fecha, serieVisible)}
           >
-            {guardando ? 'Generando…' : 'Generar remito'}
+            {guardando ? 'Generando…' : 'Generar nota de entrega'}
           </Button>
         </>
       }
@@ -121,9 +121,9 @@ export function ModalEntregaParcial({
             <>
               {series.length > 1 ? (
                 <Field
-                  label="Serie del remito"
+                  label="Serie de la nota de entrega"
                   className={styles.fecha}
-                  help="Define qué numeración lleva el remito. Una serie que numera STEL no se puede emitir desde el ERP."
+                  help="Define qué numeración lleva la nota de entrega. Una serie que numera STEL no se puede emitir desde el ERP."
                 >
                   <Select value={serieVisible} onChange={(e) => setSerie(e.target.value)}>
                     {series.map((x) => (
@@ -140,7 +140,7 @@ export function ModalEntregaParcial({
                 </p>
               ) : null}
 
-              <Field label="Fecha del remito" className={styles.fecha}>
+              <Field label="Fecha de la nota de entrega" className={styles.fecha}>
                 <Input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
               </Field>
 
@@ -215,7 +215,7 @@ export function ModalEntregaParcial({
                     {sinStock.length === 1
                       ? 'Una línea supera el stock libre.'
                       : `${sinStock.length} líneas superan el stock libre.`}{' '}
-                    El sistema anterior tampoco lo impedía: el remito se puede emitir igual y el
+                    El sistema anterior tampoco lo impedía: la nota de entrega se puede emitir igual y el
                     saldo queda en negativo.
                   </p>
                 </Alert>

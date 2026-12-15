@@ -23,7 +23,7 @@ export interface SyncStel {
 
 export const ETIQUETA_ENTIDAD: Record<EntidadSync, string> = {
   products: 'Catálogo (productos y precios)',
-  documents: 'Documentos (cotizaciones, pedidos y remitos)',
+  documents: 'Documentos (cotizaciones, pedidos y notas de entrega)',
 }
 
 /** Estado → chip. `running` con candado viejo se ve igual: lo resuelve el TTL del servidor. */

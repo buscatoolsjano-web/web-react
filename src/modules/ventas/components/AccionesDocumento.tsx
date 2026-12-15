@@ -216,7 +216,7 @@ export function useAccionesDocumento(
             reparto entre la venta y stock, y en la trazabilidad. */}
         {sePuedeDuplicar ? (
           <Button variant="secondary" icon={<Icon name="truck" size={16} />} onClick={() => void navegar(rutaCompraDeVenta(doc.tipo, doc.id, doc.numero))}>
-            Generar pedido a proveedor
+            Generar pedido de compra
           </Button>
         ) : null}
         {sePuedeCancelar ? (
@@ -232,7 +232,7 @@ export function useAccionesDocumento(
             disabled={anular.isPending}
             onClick={() => setConfirmar('anular')}
           >
-            Anular el remito
+            Anular la nota de entrega
           </Button>
         ) : null}
         {sePuedeBorrar ? (
@@ -288,8 +288,8 @@ export function useAccionesDocumento(
         <ConfirmDialog
           open={confirmar === 'anular'}
           tone="danger"
-          title={`¿Anular el remito ${doc.numero}?`}
-          description="Las unidades vuelven al stock y el pedido las muestra de nuevo como pendientes de entrega. El remito queda cancelado, con el movimiento de ida y el de vuelta registrados. Después se puede borrar."
+          title={`¿Anular la nota de entrega ${doc.numero}?`}
+          description="Las unidades vuelven al stock y el pedido las muestra de nuevo como pendientes de entrega. La nota de entrega queda cancelada, con el movimiento de ida y el de vuelta registrados. Después se puede borrar."
           confirmLabel="Anular y devolver el stock"
           cancelLabel="Volver"
           busy={anular.isPending}

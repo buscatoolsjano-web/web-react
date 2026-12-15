@@ -32,7 +32,7 @@ export interface ModalEnviarPorMailProps {
 const TITULO: Record<DocumentoDetalle['tipo'], string> = {
   cotizacion: 'Enviar la cotización por mail',
   pedido: 'Enviar el pedido por mail',
-  entrega: 'Enviar el remito por mail',
+  entrega: 'Enviar la nota de entrega por mail',
 }
 
 /**
@@ -145,7 +145,7 @@ export function ModalEnviarPorMail({ doc, lineas, opciones, onCerrar }: ModalEnv
     onCerrar()
   }
 
-  const nombreCorto = doc.tipo === 'cotizacion' ? 'la cotización' : doc.tipo === 'pedido' ? 'el pedido' : 'el remito'
+  const nombreCorto = doc.tipo === 'cotizacion' ? 'la cotización' : doc.tipo === 'pedido' ? 'el pedido' : 'la nota de entrega'
 
   return (
     <Dialog

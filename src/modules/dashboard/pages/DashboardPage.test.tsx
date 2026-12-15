@@ -708,7 +708,7 @@ describe('F · Lo tuyo, antes que lo del resto', () => {
     expect(within(mio).getByRole('heading', { name: /Hiciste en septiembre/ })).toBeInTheDocument()
     expect(mio).toHaveTextContent('3 cotizaciones')
     expect(mio).toHaveTextContent('1 pedido')
-    expect(mio).toHaveTextContent('2 remitos')
+    expect(mio).toHaveTextContent('2 notas de entrega')
     expect(mio).toHaveTextContent('5 correos enviados')
   })
 

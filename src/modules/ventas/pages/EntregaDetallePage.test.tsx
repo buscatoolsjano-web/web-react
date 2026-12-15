@@ -332,21 +332,21 @@ describe('Remito · acciones y estados', () => {
     montar()
     expect(screen.queryByRole('button', { name: 'Confirmar y despachar' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull()
-    expect(screen.getByText('El remito ya fue despachado: movió stock y no se modifica.')).toBeInTheDocument()
+    expect(screen.getByText('La nota de entrega ya fue despachada: movió stock y no se modifica.')).toBeInTheDocument()
   })
 
   it('cancelado tampoco', () => {
     estado.doc = remito({ estado: 'cancelled' })
     montar()
     expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull()
-    expect(screen.getByText('El remito está cancelado.')).toBeInTheDocument()
+    expect(screen.getByText('La nota de entrega está cancelada.')).toBeInTheDocument()
   })
 
   it('un remito migrado se consulta pero no se edita', () => {
     estado.doc = remito({ esHistorico: true })
     montar()
     expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull()
-    expect(screen.getByText(/migrado del sistema anterior: se consulta, no se edita/)).toBeInTheDocument()
+    expect(screen.getByText(/migrada del sistema anterior: se consulta, no se edita/)).toBeInTheDocument()
     // Despachar sigue disponible: es lo que hace el circuito, no la edición.
     expect(screen.getByRole('button', { name: 'Confirmar y despachar' })).toBeEnabled()
   })
@@ -356,7 +356,7 @@ describe('Remito · acciones y estados', () => {
     montar()
     expect(screen.queryByRole('button', { name: 'Confirmar y despachar' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull()
-    expect(screen.getByText(/Tu rol no despacha remitos/)).toBeInTheDocument()
+    expect(screen.getByText(/Tu rol no despacha notas de entrega/)).toBeInTheDocument()
   })
 
   it('con la numeración en STEL, despachar se ve deshabilitado y con el motivo', () => {
@@ -407,7 +407,7 @@ describe('Remito · edición del borrador', () => {
     montar()
     editar()
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled()
-    expect(screen.getByText(/Editar un remito en borrador no mueve stock/)).toBeInTheDocument()
+    expect(screen.getByText(/Editar una nota de entrega en borrador no mueve stock/)).toBeInTheDocument()
   })
 
   it('NO se escribe nada hasta apretar Guardar', () => {
@@ -453,7 +453,7 @@ describe('Remito · edición del borrador', () => {
     editar()
     fireEvent.click(screen.getByRole('button', { name: /Quitar PRO10022/ }))
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled()
-    expect(screen.getByText(/Un remito sin líneas no es un remito/)).toBeInTheDocument()
+    expect(screen.getByText(/Una nota de entrega sin líneas no es una nota de entrega/)).toBeInTheDocument()
   })
 
   it('el tope de cada línea es el pendiente MÁS lo que este remito ya tenía', async () => {
@@ -513,7 +513,7 @@ describe('Remito · edición del borrador', () => {
     fireEvent.change(screen.getByLabelText(/Cantidad de PRO10022/), { target: { value: '7' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
 
-    expect(await screen.findByText('Este remito cambió mientras lo estabas editando')).toBeInTheDocument()
+    expect(await screen.findByText('Esta nota de entrega cambió mientras la estabas editando')).toBeInTheDocument()
     expect(screen.getByLabelText(/Cantidad de PRO10022/)).toHaveValue(7)
   })
 
@@ -538,7 +538,7 @@ describe('Remito · edición del borrador', () => {
     montar()
     editar()
     expect(screen.queryByLabelText(/Precio/)).toBeNull()
-    expect(screen.getByText(/un remito dice qué se entrega, no a qué precio se vendió/)).toBeInTheDocument()
+    expect(screen.getByText(/una nota de entrega dice qué se entrega, no a qué precio se vendió/)).toBeInTheDocument()
   })
 })
 
@@ -672,7 +672,7 @@ describe('El formulario del remito', () => {
     const grupo = screen.getByRole('group', { name: 'Datos de la entrega' })
     expect(grupo).toBeInTheDocument()
     // Y los campos viven adentro, no sueltos en la sección.
-    expect(within(grupo).getByLabelText('Fecha del remito')).toBeInTheDocument()
+    expect(within(grupo).getByLabelText('Fecha de la nota de entrega')).toBeInTheDocument()
     expect(within(grupo).getByLabelText(/Título/)).toBeInTheDocument()
   })
 

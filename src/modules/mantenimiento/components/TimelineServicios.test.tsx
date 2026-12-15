@@ -76,7 +76,7 @@ describe('Un evento por servicio, no uno por documento', () => {
     fireEvent.click(screen.getByRole('button', { name: /3 documentos/ }))
     expect(screen.getByText('Presupuesto')).toBeInTheDocument()
     expect(screen.getByText('Orden de trabajo')).toBeInTheDocument()
-    expect(screen.getByText('Remito de trabajo')).toBeInTheDocument()
+    expect(screen.getByText('Nota de entrega de trabajo')).toBeInTheDocument()
     expect(screen.getAllByText('ORT00012')).toHaveLength(1)
   })
 
@@ -122,7 +122,7 @@ describe('Es historia: se lee y no se toca', () => {
 
   it('un servicio sin remito no inventa una fecha de entrega', () => {
     montar([servicio({ estado: 'open_quote', entrega: null, facturado: false })])
-    expect(screen.getByText('Sin remito registrado')).toBeInTheDocument()
+    expect(screen.getByText('Sin nota de entrega registrada')).toBeInTheDocument()
     expect(screen.getByText('Presupuesto quedó pendiente en STEL')).toBeInTheDocument()
   })
 

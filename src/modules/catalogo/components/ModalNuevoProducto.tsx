@@ -732,7 +732,7 @@ export function ModalNuevoProducto({ onCerrar, onCreado }: ModalNuevoProductoPro
             label="Stock inicial"
             optional
             error={ver('stockInicial')}
-            help="Entra como saldo de apertura en el depósito principal; el saldo lo seguirán moviendo las recepciones y entregas."
+            help="Entra como saldo de apertura en el depósito principal; después lo mueven lo que llega de proveedores y lo que se entrega a clientes."
           >
             <Input value={f.stockInicial} inputMode="decimal" onChange={(e) => cambiar('stockInicial', e.target.value)} />
           </Field>

@@ -363,7 +363,7 @@ export function FacturaDetallePage() {
                   <tr key={l.id}>
                     <td className={listado.numero}>{l.numeroLinea}</td>
                     <td className={listado.numero}>
-                      {l.recepcionNumero ?? <span className={listado.falta}>sin recepción</span>}
+                      {l.recepcionNumero ?? <span className={listado.falta}>sin nota de entrega</span>}
                     </td>
                     <td className={listado.numero}>{l.sku ?? '—'}</td>
                     <td
@@ -399,7 +399,7 @@ export function FacturaDetallePage() {
               {reparto.conRecepcion} {reparto.conRecepcion === 1 ? 'línea sale' : 'líneas salen'} de
               mercadería recibida ({formatearImporte(reparto.netoConRecepcion, factura.moneda)}) y{' '}
               {reparto.sinRecepcion} {reparto.sinRecepcion === 1 ? 'es' : 'son'} conceptos sin
-              recepción ({formatearImporte(reparto.netoSinRecepcion, factura.moneda)}). Ninguna
+              nota de entrega ({formatearImporte(reparto.netoSinRecepcion, factura.moneda)}). Ninguna
               mueve stock.
             </p>
           ) : null}
@@ -430,13 +430,13 @@ export function FacturaDetallePage() {
         ) : (relacionados.data?.recepciones.length ?? 0) === 0 &&
           (relacionados.data?.pedidos.length ?? 0) === 0 ? (
           <p className={styles.nota}>
-            Esta factura no sale de ninguna recepción: son todos conceptos sueltos.
+            Esta factura no sale de ninguna nota de entrega: son todos conceptos sueltos.
           </p>
         ) : (
           <>
             <p className={styles.nota}>
-              Se derivan por las líneas —factura → recepción → pedido—, no por una clave en la
-              cabecera: una factura puede tocar varias recepciones y varios pedidos.
+              Se derivan por las líneas —factura → nota de entrega → pedido—, no por una clave en la
+              cabecera: una factura puede tocar varias notas de entrega y varios pedidos.
             </p>
             <ul className={styles.chipsLista}>
               {(relacionados.data?.recepciones ?? []).map((r) => (
@@ -462,7 +462,7 @@ export function FacturaDetallePage() {
       <section className={styles.bloque}>
         <h2 className={styles.datoEtiqueta}>Adjuntos</h2>
         <p className={styles.nota}>
-          El PDF o el XML de la factura, el remito que vino con la mercadería. Bucket privado y la
+          El PDF o el XML de la factura, la nota de entrega que vino con la mercadería. Bucket privado y la
           misma RLS que el resto de Compras: cada descarga usa un enlace firmado de cinco minutos.
         </p>
         <PanelAdjuntosCompras

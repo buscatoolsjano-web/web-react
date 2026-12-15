@@ -263,9 +263,9 @@ export function GrillaRecepcion({
 
       {lineas.some((l) => l.enBorrador > 0) ? (
         <p className={styles.aviso} role="note">
-          Hay cantidades anotadas en otras recepciones <strong>en borrador</strong>. No están
+          Hay cantidades anotadas en otras notas de entrega <strong>en borrador</strong>. No están
           reservadas: lo pendiente se cuenta sólo con lo ya confirmado. Si las dos se confirman,
-          la segunda va a fallar por sobre-recepción.
+          la segunda va a fallar por recibir más de lo pedido.
         </p>
       ) : null}
     </div>

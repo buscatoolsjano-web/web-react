@@ -269,7 +269,7 @@ export function PanelRepuestos({
 
           <div className={styles.formulario}>
             <div className={`${styles.campo} ${styles.anchoCompleto}`}>
-              <span className={styles.etiqueta}>Repuesto *</span>
+              <span className={styles.etiqueta}>Repuesto</span>
               {producto ? (
                 <span className={styles.tarjetaAcciones}>
                   <strong>{producto.sku}</strong> {producto.nombre}
@@ -289,7 +289,7 @@ export function PanelRepuestos({
 
             <div className={styles.campo}>
               <label className={styles.etiqueta} htmlFor={`${id}-dep`}>
-                Depósito *
+                Depósito
               </label>
               <select
                 id={`${id}-dep`}

@@ -95,7 +95,7 @@ const COLUMNAS_PEDIDOS = [
   'Moneda',
   'Total',
   'Estado',
-  'Recepcion',
+  'Recibido',
   'Lineas',
   'Creado por',
 ] as const
@@ -172,7 +172,7 @@ const COLUMNAS_FACTURAS = [
   'Total',
   'Estado',
   'Lineas',
-  'Recepciones',
+  'Notas de entrega',
   'Creado por',
 ] as const
 

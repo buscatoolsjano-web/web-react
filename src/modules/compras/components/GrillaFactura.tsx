@@ -52,7 +52,7 @@ export function GrillaFactura({
   if (pendientes.length === 0) {
     return (
       <p className={styles.vacio}>
-        No hay recepciones confirmadas de este proveedor con algo por facturar.
+        No hay notas de entrega confirmadas de este proveedor con algo por facturar.
       </p>
     )
   }
@@ -218,7 +218,7 @@ export function GrillaFactura({
           <table className={styles.tabla}>
             <thead>
               <tr>
-                <th scope="col">Recepción</th>
+                <th scope="col">Nota de entrega</th>
                 <th scope="col">Referencia</th>
                 <th scope="col">Descripción</th>
                 <th scope="col" className={styles.derecha}>

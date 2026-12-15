@@ -111,7 +111,7 @@ export function RankingComercial({ actividad, mes, mesEfectivo, etiquetaMes, eti
           <label className={styles.control}>
             <span className={styles.controlEtiqueta}>Documentos</span>
             <select className={styles.select} value={p.fuente} onChange={(e) => cambiar({ fuente: e.target.value as ParametrosRanking['fuente'] })}>
-              <option value="entregado">Entregado (remitos)</option>
+              <option value="entregado">Entregado (notas de entrega)</option>
               <option value="pedido">Pedido confirmado</option>
               <option value="cotizado">Cotizado</option>
             </select>
@@ -151,7 +151,7 @@ export function RankingComercial({ actividad, mes, mesEfectivo, etiquetaMes, eti
         </div>
 
         {esProducto && p.fuente === 'entregado' ? (
-          <p className={styles.nota}>Los remitos no tienen precio: los productos entregados se rankean sólo por cantidad.</p>
+          <p className={styles.nota}>Las notas de entrega no tienen precio: los productos entregados se rankean sólo por cantidad.</p>
         ) : null}
 
         <p className={styles.tarjetaSub}>

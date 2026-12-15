@@ -17,7 +17,7 @@ export const MODULOS = [
   { clave: 'facturacion', etiqueta: 'Facturación', descripcion: 'Facturas de venta.' },
   { clave: 'precios', etiqueta: 'Listas de precios', descripcion: 'Listas de precios propias de la empresa.' },
   { clave: 'informes', etiqueta: 'Informes', descripcion: 'Actividad comercial y pipeline de la propia empresa.' },
-  { clave: 'compras', etiqueta: 'Compras', descripcion: 'Proveedores, pedidos a proveedor, recepciones y facturas de proveedor.' },
+  { clave: 'compras', etiqueta: 'Compras', descripcion: 'Proveedores, pedidos de compra, notas de entrega de proveedor y facturas de proveedor.' },
   { clave: 'mantenimiento', etiqueta: 'Mantenimiento', descripcion: 'Equipos, órdenes de servicio y lotes.' },
   { clave: 'emails', etiqueta: 'Emails', descripcion: 'Casillas de correo conectadas.' },
   { clave: 'whatsapp', etiqueta: 'WhatsApp', descripcion: 'Conversaciones de WhatsApp Business.' },

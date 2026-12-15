@@ -126,7 +126,7 @@ const ACCIONES: Record<string, string> = {
   status_change: 'Cambio de estado',
   confirm: 'Confirmación',
   cancel: 'Cancelación',
-  receive: 'Recepción',
+  receive: 'Mercadería recibida',
   stock_applied: 'Stock aplicado',
   delete: 'Baja',
   emailed: 'Enviado por mail',

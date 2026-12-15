@@ -240,9 +240,9 @@ export function RecepcionDetallePage() {
       {esBorrador ? (
         <Alert tone="warning">
           <p>
-            Esta recepción está en <strong>borrador</strong>: todavía no movió stock. Las
-            cantidades anotadas acá <strong>no están reservadas</strong>; si otra recepción de las
-            mismas líneas se confirma primero, ésta va a fallar por sobre-recepción.
+            Esta nota de entrega está en <strong>borrador</strong>: todavía no movió stock. Las
+            cantidades anotadas acá <strong>no están reservadas</strong>; si otra nota de entrega de las
+            mismas líneas se confirma primero, ésta va a fallar por recibir más de lo pedido.
           </p>
         </Alert>
       ) : recepcion.estado === 'cancelled' ? (
@@ -257,8 +257,8 @@ export function RecepcionDetallePage() {
       ) : (
         <Alert tone="info">
           <p>
-            Esta recepción está <strong>confirmada</strong>: movió stock y quedó congelada. No se
-            edita ni se borra; si se cargó mal, se anula con «Anular recepción», que descuenta lo que
+            Esta nota de entrega está <strong>confirmada</strong>: movió stock y quedó congelada. No se
+            edita ni se borra; si se cargó mal, se anula con «Anular nota de entrega», que descuenta lo que
             sumó.
           </p>
         </Alert>
@@ -267,9 +267,9 @@ export function RecepcionDetallePage() {
       <ConfirmDialog
         open={anulando}
         tone="danger"
-        title={`¿Anular la recepción ${recepcion.numero}?`}
+        title={`¿Anular la nota de entrega ${recepcion.numero}?`}
         description="Se descuenta del stock lo que sumó y queda anulada; el pedido de compra vuelve a quedar pendiente de recibir. No se puede si la mercadería ya salió, ni si está en una factura de proveedor sin anular: primero se anula la factura."
-        confirmLabel="Anular recepción"
+        confirmLabel="Anular nota de entrega"
         busy={anular.isPending}
         confirmDisabled={motivo.trim() === ''}
         onCancel={() => setAnulando(false)}
@@ -327,7 +327,7 @@ export function RecepcionDetallePage() {
           primary={
             escribe && esBorrador ? (
               <Button icon={<Icon name="check" size={16} />} onClick={() => setConfirmando(true)}>
-                Confirmar recepción
+                Confirmar nota de entrega
               </Button>
             ) : escribe && irAlSiguiente ? (
               // El paso siguiente de la compra: facturar lo recibido,
@@ -360,7 +360,7 @@ export function RecepcionDetallePage() {
             ) : escribe && recepcion.estado === 'confirmed' ? (
               // Si se cargó mal: descuenta lo que sumó y queda anulada.
               <Button variant="danger" icon={<Icon name="x" size={16} />} onClick={() => { anular.reset(); setMotivo(''); setAnulando(true) }}>
-                Anular recepción
+                Anular nota de entrega
               </Button>
             ) : escribe && anulada ? (
               // Anulada ya devolvió el stock: se puede sacar de la lista.
@@ -407,30 +407,30 @@ export function RecepcionDetallePage() {
               recepcion.deposito
             )}
           </Dato>
-          <Dato etiqueta="Fecha de recepción">
+          <Dato etiqueta="Fecha en que llegó">
             {editando ? (
               <input
                 type="date"
                 className={styles.selectDato}
                 value={fecha ?? recepcion.fecha}
-                aria-label="Fecha de recepción"
+                aria-label="Fecha en que llegó"
                 onChange={(e) => setFecha(e.target.value)}
               />
             ) : (
               formatearFecha(recepcion.fecha)
             )}
           </Dato>
-          <Dato etiqueta="Remito del proveedor">
+          <Dato etiqueta="Nota de entrega del proveedor">
             {editando ? (
               <input
                 className={styles.selectDato}
                 value={documento ?? ''}
                 placeholder="opcional"
-                aria-label="Remito del proveedor"
+                aria-label="Nota de entrega del proveedor"
                 onChange={(e) => setDocumento(e.target.value)}
               />
             ) : (
-              recepcion.documentoProveedor ?? <Falta>sin remito</Falta>
+              recepcion.documentoProveedor ?? <Falta>sin número</Falta>
             )}
           </Dato>
           <Dato etiqueta="Creada por">{recepcion.autor ?? <Falta>—</Falta>}</Dato>
@@ -548,7 +548,7 @@ export function RecepcionDetallePage() {
                 {guardadas.length === 0 ? (
                   <tr>
                     <td colSpan={3} className={styles.nota}>
-                      Esta recepción no tiene líneas.
+                      Esta nota de entrega no tiene líneas.
                     </td>
                   </tr>
                 ) : null}
@@ -560,8 +560,8 @@ export function RecepcionDetallePage() {
       </ConHojaAlCostado>
       <ConfirmDialog
         open={confirmando}
-        title={`¿Confirmar la recepción ${recepcion.numero}?`}
-        description="Suma el stock de cada línea al depósito y la recepción queda congelada: no vuelve a borrador ni se borra."
+        title={`¿Confirmar la nota de entrega ${recepcion.numero}?`}
+        description="Suma el stock de cada línea al depósito y la nota de entrega queda congelada: no vuelve a borrador ni se borra."
         confirmLabel="Confirmar y sumar stock"
         cancelLabel="Volver"
         busy={acciones.confirmar.isPending}
@@ -572,7 +572,7 @@ export function RecepcionDetallePage() {
               setConfirmando(false)
               setAviso(
                 r.yaEstaba
-                  ? 'Esta recepción ya estaba confirmada: el stock no se sumó dos veces.'
+                  ? 'Esta nota de entrega ya estaba confirmada: el stock no se sumó dos veces.'
                   : `Confirmada. ${r.movimientos} ${r.movimientos === 1 ? 'movimiento' : 'movimientos'} de stock.`,
               )
             },

@@ -7,7 +7,7 @@
  */
 const NOMBRES: Record<string, string> = {
   opening_balance: 'Saldo inicial',
-  purchase_receipt: 'Recepción de compra',
+  purchase_receipt: 'Nota de entrega de proveedor',
   sale_delivery: 'Entrega de venta',
   adjustment: 'Ajuste',
   transfer_in: 'Transferencia entrante',

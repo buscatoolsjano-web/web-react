@@ -53,7 +53,7 @@ const CALIDAD_JPEG = 0.92
 const NOMBRE: Record<TipoDocumento, string> = {
   cotizacion: 'Cotizacion',
   pedido: 'Pedido',
-  entrega: 'Remito',
+  entrega: 'Nota-de-entrega',
 }
 
 /** `Cotizacion-COT-BTS00007.pdf`. Sin acentos ni espacios: viaja por mail. */

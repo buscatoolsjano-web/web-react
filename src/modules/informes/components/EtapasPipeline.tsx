@@ -126,9 +126,9 @@ export function EtapasPipeline({ pipeline, actividad, etiquetaActual }: Props) {
 
         <article className={styles.tarjeta} aria-labelledby={`${idTitulo}-c`}>
           <h3 id={`${idTitulo}-c`} className={styles.tarjetaTitulo}>Entregado · {etiquetaActual}</h3>
-          <p className={styles.tarjetaSub}>Remitos confirmados, con impuestos.</p>
+          <p className={styles.tarjetaSub}>Notas de entrega confirmadas, con impuestos.</p>
           {entregadoActual.length === 0 ? (
-            <p className={styles.vacio}>Sin remitos en {etiquetaActual}.</p>
+            <p className={styles.vacio}>Sin notas de entrega en {etiquetaActual}.</p>
           ) : (
             <div className={styles.tablaScroll}>
               <table className={styles.tablaKpi}>
@@ -145,7 +145,7 @@ export function EtapasPipeline({ pipeline, actividad, etiquetaActual }: Props) {
                       <th scope="row" className={styles.moneda}>{m.moneda}</th>
                       <td className={styles.num} data-etiqueta="Entregado">
                         <span className={styles.importe}>{formatearImporte(m.actual.importe)}</span>
-                        <span className={styles.docs}>{plural(m.actual.documentos, 'remito', 'remitos')}</span>
+                        <span className={styles.docs}>{plural(m.actual.documentos, 'nota de entrega', 'notas de entrega')}</span>
                       </td>
                     </tr>
                   ))}

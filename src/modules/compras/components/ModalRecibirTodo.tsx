@@ -104,7 +104,7 @@ export function ModalRecibirTodo({
           <Field label="Fecha de llegada">
             <Input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
           </Field>
-          <Field label="Remito del proveedor" optional>
+          <Field label="Nota de entrega del proveedor" optional>
             <Input value={documento} onChange={(e) => setDocumento(e.target.value)} />
           </Field>
         </div>

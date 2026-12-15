@@ -138,7 +138,7 @@ export function NumeracionPage() {
       ? [
           {
             key: 'autoridad',
-            header: 'Autoridad',
+            header: 'Quién numera',
             render: (s: SecuenciaDiagnostico) => (
               <span className={cx(styles.chips, styles.chipsApilados)}>
                 <Chip p={presentarAutoridad(s.autoridad)} />
@@ -212,7 +212,7 @@ export function NumeracionPage() {
                       el dato que no se puede perder. */}
                   {s.autoridad === 'STEL' && (
                     <>
-                      <dt>Autoridad</dt>
+                      <dt>Quién numera</dt>
                       <dd>
                         <Chip p={presentarAutoridad(s.autoridad)} />
                       </dd>
@@ -325,7 +325,7 @@ function AutoridadDeEmision() {
   return (
     <section className={styles.bloqueSync} aria-labelledby="autoridad-emision">
       <h2 id="autoridad-emision" className={styles.subtituloSync}>
-        Autoridad de emisión
+        Quién numera cada documento
       </h2>
       <ul className={styles.listaSimple}>
         {filas.map((f) => (

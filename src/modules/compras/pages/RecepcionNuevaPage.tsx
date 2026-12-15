@@ -185,7 +185,7 @@ export function RecepcionNuevaPage() {
       <section className={styles.bloque}>
         <dl className={styles.datos}>
           <div className={styles.dato}>
-            <dt className={styles.datoEtiqueta}>Depósito *</dt>
+            <dt className={styles.datoEtiqueta}>Depósito</dt>
             <dd className={styles.datoValor}>
               {depositos.isPending ? (
                 'Cargando…'
@@ -229,13 +229,13 @@ export function RecepcionNuevaPage() {
           </div>
 
           <div className={styles.dato}>
-            <dt className={styles.datoEtiqueta}>Remito del proveedor</dt>
+            <dt className={styles.datoEtiqueta}>Nota de entrega del proveedor</dt>
             <dd className={styles.datoValor}>
               <input
                 className={styles.selectDato}
                 value={documento}
                 placeholder="opcional"
-                aria-label="Remito del proveedor"
+                aria-label="Nota de entrega del proveedor"
                 onChange={(e) => setDocumento(e.target.value)}
               />
             </dd>

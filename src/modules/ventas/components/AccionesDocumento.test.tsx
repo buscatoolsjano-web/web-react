@@ -141,7 +141,7 @@ describe('Acciones del documento (Fase 13)', () => {
     montar()
     expect(screen.queryByRole('button', { name: /^Cancelar/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Eliminar/ })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Anular el remito' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Anular la nota de entrega' })).toBeEnabled()
     // Y el cartel explica por qué ésa es la salida, no las otras dos.
     expect(screen.getByText(/ya descontó stock/)).toBeInTheDocument()
   })
@@ -153,13 +153,13 @@ describe('Acciones del documento (Fase 13)', () => {
   it('Fase 40: un remito histórico no se anula desde el ERP', () => {
     estado.doc = { id: 'r9', tipo: 'entrega', numero: 'RT0000001433', estado: 'shipped', esHistorico: true }
     montar()
-    expect(screen.queryByRole('button', { name: 'Anular el remito' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Anular la nota de entrega' })).toBeNull()
   })
 
   it('Fase 40: anular pide confirmación y dice que el stock vuelve', async () => {
     estado.doc = { id: 'r1', tipo: 'entrega', numero: 'RT-ERP00002', estado: 'shipped', esHistorico: false }
     montar()
-    fireEvent.click(screen.getByRole('button', { name: 'Anular el remito' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Anular la nota de entrega' }))
 
     // El texto habla de consecuencias —el stock y el pedido—, no de botones.
     expect(screen.getByText(/vuelven al stock/)).toBeInTheDocument()
@@ -174,7 +174,7 @@ describe('Acciones del documento (Fase 13)', () => {
     estado.doc = { id: 'r1', tipo: 'entrega', numero: 'RT-ERP00002', estado: 'cancelled', esHistorico: false }
     montar()
     expect(screen.getByRole('button', { name: /^Eliminar/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Anular el remito' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Anular la nota de entrega' })).toBeNull()
   })
 
   it('Fase 14 E3: remito en borrador sí se puede cancelar', () => {

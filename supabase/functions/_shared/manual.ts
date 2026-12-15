@@ -182,7 +182,7 @@ export const MANUAL: readonly PaginaManual[] = [
     ruta: '/ventas/entregas',
     titulo: 'Notas de entrega',
     queEs:
-      'Los remitos: qué mercadería se lleva el cliente. Al despacharlos se descuenta el stock. No se crean acá: salen de un pedido confirmado.',
+      'Lo que se lleva el cliente: qué mercadería y cuánta. Al despacharlas se descuenta el stock. No se crean acá: salen de un pedido confirmado.',
     pasos: [
       'Para hacer una: abrí el pedido y tocá «Generar nota de entrega».',
       'Filtrá por estado para ver las que faltan despachar o marcar entregadas.',
@@ -192,10 +192,10 @@ export const MANUAL: readonly PaginaManual[] = [
   {
     ruta: '/ventas/entregas/:id',
     titulo: 'Nota de entrega',
-    queEs: 'Un remito: qué se le entrega al cliente.',
+    queEs: 'Lo que se le entrega al cliente en una entrega puntual.',
     pasos: [
       'En borrador se puede editar. «Confirmar y despachar» descuenta el stock; se hace una sola vez.',
-      'Cuando el cliente la recibe: «Marcar entregado», con la fecha y quién recibió.',
+      'Cuando el cliente la recibe: «Marcar entregada», con la fecha y quién recibió.',
       'Después: «Facturar el pedido».',
     ],
   },
@@ -480,7 +480,7 @@ export const MANUAL: readonly PaginaManual[] = [
   {
     ruta: '/configuracion/numeracion',
     titulo: 'Numeración',
-    queEs: 'Con qué número sale cada tipo de documento (cotizaciones, pedidos, remitos…).',
+    queEs: 'Con qué número sale cada tipo de documento (cotizaciones, pedidos, notas de entrega…).',
     pasos: [
       'Muestra el próximo número de cada tipo de documento.',
       'Las series que todavía numera el sistema anterior (STEL) son de sólo lectura: esos documentos se emiten allá y llegan con la sincronización diaria.',
@@ -544,8 +544,121 @@ export function manualDe(ruta: string): PaginaManual | null {
 
 /** El manual entero como texto, para el prompt del Asistente. */
 export function manualComoTexto(): string {
-  return MANUAL.map(
+  const pantallas = MANUAL.map(
     (p) =>
       `## ${p.titulo} (${p.ruta})\n${p.queEs}\n${p.pasos.map((x) => `- ${x}`).join('\n')}`,
   ).join('\n\n')
+  const glosario = GLOSARIO.map((g) => `- ${g.termino}: ${g.significa}`).join('\n')
+  return `${pantallas}\n\n## Palabras del sistema\n${glosario}`
+}
+
+/**
+ * Las palabras del sistema que alguien nuevo no tiene por qué saber.
+ *
+ * El «?» muestra las que aparecen en la pantalla que se está mirando; el
+ * Asistente las tiene todas. `busca` es lo que se busca en el texto de la
+ * pantalla (sin distinguir mayúsculas), por si la palabra aparece en plural o
+ * conjugada.
+ */
+export interface Termino {
+  termino: string
+  significa: string
+  busca: readonly string[]
+}
+
+export const GLOSARIO: readonly Termino[] = [
+  {
+    termino: 'STEL',
+    significa:
+      'STEL Order, el sistema que se usaba antes del ERP. Los documentos «importados de STEL» o «históricos» vienen de ahí: se consultan, pero no se editan acá. Algunas series todavía las numera STEL.',
+    busca: ['STEL'],
+  },
+  {
+    termino: 'Tango',
+    significa: 'El sistema contable que emite la factura fiscal ante AFIP. El ERP arma la factura y Tango le da el número fiscal.',
+    busca: ['Tango'],
+  },
+  {
+    termino: 'Serie',
+    significa:
+      'El prefijo y la numeración de un tipo de documento (por ejemplo «COT» para cotizaciones). Una empresa puede tener varias series para el mismo documento.',
+    busca: ['serie'],
+  },
+  {
+    termino: 'Quién numera',
+    significa:
+      'Qué sistema le pone el número a cada serie: el ERP o STEL. Si la numera STEL, ese documento todavía se emite allá y llega al ERP con la sincronización.',
+    busca: ['Quién numera', 'autoridad'],
+  },
+  {
+    termino: 'Borrador',
+    significa:
+      'Un documento que todavía se puede cambiar y que no tiene efecto: no mueve stock ni cuenta como venta o compra hasta que se confirma.',
+    busca: ['borrador'],
+  },
+  {
+    termino: 'Confirmar y despachar',
+    significa: 'Dar por salida la mercadería de una nota de entrega: recién ahí se descuenta el stock. Se hace una sola vez.',
+    busca: ['despach'],
+  },
+  {
+    termino: 'Stock real y virtual',
+    significa:
+      '«Real» es lo que hay físicamente en el depósito. «Virtual» le resta lo que ya está reservado para pedidos de clientes: es lo que se puede vender.',
+    busca: ['stock virtual', 'stock real', 'disponible'],
+  },
+  {
+    termino: 'Reservado',
+    significa: 'Unidades que están en el depósito pero ya comprometidas en un pedido de cliente confirmado.',
+    busca: ['reservad'],
+  },
+  {
+    termino: 'SKU',
+    significa: 'El código del producto. Es único y es lo que se usa para buscarlo y cotizarlo.',
+    busca: ['SKU'],
+  },
+  {
+    termino: 'Capítulo',
+    significa:
+      'Un título que agrupa las líneas de abajo en una cotización o pedido, por ejemplo «Opción A» o «Repuestos». Sirve para ordenar y para presentar alternativas.',
+    busca: ['capítulo'],
+  },
+  {
+    termino: 'Revisión',
+    significa:
+      'Una versión guardada de una cotización (Rev. A, B…). Se crea con «Nueva revisión» antes de cambiarla, para no perder lo que se le mandó al cliente.',
+    busca: ['revisión', 'Rev. '],
+  },
+  {
+    termino: 'Lista de precios',
+    significa: 'Un juego de precios en una moneda. Cada cliente usa una; la «predeterminada» es la que se usa si no tiene otra.',
+    busca: ['lista de precios', 'listas de precios', 'tarifa'],
+  },
+  {
+    termino: 'Nota de entrega',
+    significa:
+      'El documento que acompaña la mercadería. En ventas, lo que se lleva el cliente (descuenta stock al despacharse). En compras, la «nota de entrega del proveedor»: lo que llegó (suma stock al confirmarse).',
+    busca: ['nota de entrega', 'notas de entrega'],
+  },
+  {
+    termino: 'Pedido de compra',
+    significa: 'Lo que se le pide a un proveedor. Cuando llega la mercadería se registra su nota de entrega, y después su factura.',
+    busca: ['pedido de compra', 'pedidos de compra'],
+  },
+  {
+    termino: 'Depósito',
+    significa: 'El lugar físico donde está el stock. Cada movimiento de mercadería dice de qué depósito sale o a cuál entra.',
+    busca: ['depósito'],
+  },
+  {
+    termino: 'Condición frente al IVA',
+    significa: 'Cómo está inscripto el cliente en AFIP (responsable inscripto, monotributo, exento…). Define qué tipo de factura le corresponde.',
+    busca: ['condición frente al IVA', 'condición IVA', 'condicion-iva'],
+  },
+]
+
+/** Los términos del glosario que aparecen en un texto (el de la pantalla). */
+export function terminosEn(texto: string): Termino[] {
+  const t = texto.toLowerCase()
+  return GLOSARIO.filter((g) => g.busca.some((b) => t.includes(b.toLowerCase())))
 }

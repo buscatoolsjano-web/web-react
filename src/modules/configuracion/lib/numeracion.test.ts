@@ -58,7 +58,7 @@ describe('alertas', () => {
       sec({ docType: 'sales_order', prefijo: 'PDV', padding: 5, autoridad: 'STEL', atipicosPorEncima: 9, maxNumero: 11292 }),
     ])
     expect(a[0]).toMatch(/1 secuencia\(s\) atrasada\(s\).*Clientes/)
-    expect(a[1]).toMatch(/STEL es la autoridad de notas de entrega \(remitos\), pedidos de venta/)
+    expect(a[1]).toMatch(/STEL es la autoridad de notas de entrega, pedidos de venta/)
     expect(a[2]).toMatch(/9 número\(s\) atípico\(s\).*PDV11292/)
   })
   it('lista vacía (0 secuencias)', () => {
@@ -102,7 +102,7 @@ describe('autoridad por serie (Fase 14 E5)', () => {
     const filas = filasAutoridad(ventas, [rtml])
     const ml = filas.find((f) => f.serie === 'RT-ML')!
     expect([ml.autoridad, ml.porSerie, ml.soloImportacion, ml.proximo]).toEqual(['STEL', true, true, null])
-    expect(ml.etiqueta).toBe('Remitos MercadoLibre')
+    expect(ml.etiqueta).toBe('Notas de entrega MercadoLibre')
     // …y la serie normal de remitos no se contagia.
     expect(filas.find((f) => f.serie === 'RT')!.autoridad).toBe('ERP')
   })

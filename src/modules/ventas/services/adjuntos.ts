@@ -22,7 +22,7 @@ const ENTIDAD: Record<TipoDocumento, string> = {
 export const CLASES = [
   { valor: 'customer_po', etiqueta: 'OC del cliente' },
   { valor: 'quote_pdf', etiqueta: 'Cotización' },
-  { valor: 'remito', etiqueta: 'Remito' },
+  { valor: 'remito', etiqueta: 'Nota de entrega' },
   { valor: 'invoice', etiqueta: 'Factura' },
   { valor: 'receipt', etiqueta: 'Comprobante' },
   { valor: 'photo', etiqueta: 'Foto' },

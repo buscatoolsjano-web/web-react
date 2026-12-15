@@ -143,7 +143,7 @@ describe('qué falta para guardar', () => {
   })
 
   it('sin fecha tampoco', () => {
-    expect(faltaParaGuardarRemito(cambiarCampoRemito(base(), 'fecha', ''))).toContain('Falta la fecha del remito.')
+    expect(faltaParaGuardarRemito(cambiarCampoRemito(base(), 'fecha', ''))).toContain('Falta la fecha de la nota de entrega.')
   })
 })
 

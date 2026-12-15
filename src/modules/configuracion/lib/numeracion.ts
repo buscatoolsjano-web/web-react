@@ -31,7 +31,7 @@ export interface SecuenciaDiagnostico {
 const TIPOS: Record<string, string> = {
   quote: 'Cotizaciones',
   sales_order: 'Pedidos de venta',
-  delivery: 'Notas de entrega (remitos)',
+  delivery: 'Notas de entrega',
   customer: 'Clientes',
   supplier: 'Proveedores',
   purchase_order: 'Pedidos de compra',
@@ -147,7 +147,7 @@ export interface FilaAutoridad {
 
 /** Series con nombre propio; el resto se nombra por su tipo. */
 const SERIES: Record<string, string> = {
-  'delivery/RT-ML': 'Remitos MercadoLibre',
+  'delivery/RT-ML': 'Notas de entrega MercadoLibre',
 }
 
 /**

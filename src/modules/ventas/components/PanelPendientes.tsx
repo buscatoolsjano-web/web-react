@@ -29,7 +29,7 @@ export function PanelPendientes({ lineas, resultado, cargando }: PanelPendientes
       <div className={styles.aviso} role="note">
         <p className={styles.avisoTitulo}>No consta entrega</p>
         <p className={styles.avisoTexto}>
-          Este pedido no tiene ninguna entrega asociada, pero el cliente tiene remitos que el
+          Este pedido no tiene ninguna entrega asociada, pero el cliente tiene notas de entrega que el
           sistema anterior nunca enlazó a un pedido. <strong>No es lo mismo que «no entregado»</strong>:
           puede haberse entregado sin que quede registrado el vínculo, así que no se muestra una
           cantidad pendiente.
@@ -87,7 +87,7 @@ export function PanelPendientes({ lineas, resultado, cargando }: PanelPendientes
               </th>
               {hayBorradores ? (
                 <th scope="col" className={styles.derecha}>
-                  En remito sin despachar
+                  En nota de entrega sin despachar
                 </th>
               ) : null}
               <th scope="col" className={styles.derecha}>
@@ -107,7 +107,7 @@ export function PanelPendientes({ lineas, resultado, cargando }: PanelPendientes
                   <td className={styles.derecha} data-etiqueta="Pedido">{formatearCantidad(p?.pedido ?? l.cantidad)}</td>
                   <td className={styles.derecha} data-etiqueta="Entregado">{formatearCantidad(p?.entregado ?? 0)}</td>
                   {hayBorradores ? (
-                    <td className={styles.derecha} data-etiqueta="En remito sin despachar">
+                    <td className={styles.derecha} data-etiqueta="En nota de entrega sin despachar">
                       {formatearCantidad(p?.enBorrador ?? 0)}
                     </td>
                   ) : null}
@@ -128,8 +128,8 @@ export function PanelPendientes({ lineas, resultado, cargando }: PanelPendientes
       </div>
       {hayBorradores ? (
         <p className={styles.nota}>
-          Lo que está en un remito sin despachar <strong>todavía no salió</strong>: no movió stock y
-          sigue contando como pendiente hasta que el remito se confirme.
+          Lo que está en una nota de entrega sin despachar <strong>todavía no salió</strong>: no movió stock y
+          sigue contando como pendiente hasta que la nota de entrega se confirme.
         </p>
       ) : null}
     </>

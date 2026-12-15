@@ -82,7 +82,7 @@ const CLASES_DE_ADJUNTO: Record<string, string> = {
   receipt: 'Comprobante',
   photo: 'Foto',
   quote_pdf: 'Cotización',
-  remito: 'Remito',
+  remito: 'Nota de entrega',
 }
 
 export interface EventoLegible {

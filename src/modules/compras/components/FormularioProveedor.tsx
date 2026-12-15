@@ -8,6 +8,7 @@ import {
   type ErrorDeCampo,
 } from '../lib/validacion'
 import styles from './FormularioProveedor.module.css'
+import forms from '@/components/forms/Forms.module.css'
 
 export interface FormularioProveedorProps {
   valores: DatosProveedor
@@ -84,6 +85,8 @@ export function FormularioProveedor({
       <div className={styles.campo}>
         <label className={styles.etiqueta} htmlFor={`${id}-${campo}`}>
           {etiqueta}
+          {/* Como en todo el ERP: se marca lo opcional, no lo obligatorio. */}
+          {extra.required ? null : <span className={forms.opcional}> (opcional)</span>}
         </label>
         <input
           id={`${id}-${campo}`}
@@ -105,7 +108,7 @@ export function FormularioProveedor({
   return (
     <form className={styles.form} onSubmit={enviar} noValidate>
       <div className={styles.grilla}>
-        {texto('razonSocial', 'Razón social *', { required: true, autoFocus: true })}
+        {texto('razonSocial', 'Razón social', { required: true, autoFocus: true })}
         {texto('nombreComercial', ETIQUETA_NOMBRE_COMERCIAL)}
         {texto('cuit', 'CUIT', { inputMode: 'numeric', placeholder: '30-50328441-0' })}
         {texto('telefono', 'Teléfono')}
@@ -120,6 +123,7 @@ export function FormularioProveedor({
         <div className={styles.campo}>
           <label className={styles.etiqueta} htmlFor={`${id}-formaPago`}>
             Forma de pago
+            <span className={forms.opcional}> (opcional)</span>
           </label>
           {/* Fase 68: era un `input` con `datalist` —sugerencias, pero se
               podía escribir cualquier cosa— y así aparecieron

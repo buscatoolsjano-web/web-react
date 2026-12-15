@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MANUAL, manualComoTexto, manualDe } from './manual'
+import { MANUAL, manualComoTexto, manualDe, terminosEn } from './manual'
 
 describe('manual', () => {
   it('una ruta fija le gana a una con parámetro', () => {
@@ -31,5 +31,18 @@ describe('manual', () => {
   it('el texto para el Asistente trae cada pantalla', () => {
     const t = manualComoTexto()
     for (const p of MANUAL) expect(t).toContain(`## ${p.titulo} (${p.ruta})`)
+  })
+})
+
+describe('glosario', () => {
+  it('encuentra las palabras de la pantalla, sin distinguir mayúsculas', () => {
+    const t = terminosEn('Pedido PDV0001 · Borrador · Stock virtual 12').map((x) => x.termino)
+    expect(t).toContain('Borrador')
+    expect(t).toContain('Stock real y virtual')
+    expect(t).not.toContain('STEL')
+  })
+
+  it('el Asistente también lo tiene', () => {
+    expect(manualComoTexto()).toContain('## Palabras del sistema')
   })
 })

@@ -33,8 +33,8 @@ export function PanelAvanceRemito({ avance, cargando, despachado }: PanelAvanceR
         <p className={styles.avisoTitulo}>Avance no reconstruido</p>
         <p className={styles.avisoTexto}>
           {avance.sinEnlazar > 0
-            ? `${avance.sinEnlazar} ${avance.sinEnlazar === 1 ? 'línea de este remito no está enlazada' : 'líneas de este remito no están enlazadas'} a una línea del pedido: el sistema anterior sólo guardaba la relación a nivel de documento.`
-            : 'Otro remito del mismo pedido tiene líneas que no se pudieron enlazar, así que el reparto por línea deja de ser confiable para todo el pedido.'}{' '}
+            ? `${avance.sinEnlazar} ${avance.sinEnlazar === 1 ? 'línea de esta nota de entrega no está enlazada' : 'líneas de esta nota de entrega no están enlazadas'} a una línea del pedido: el sistema anterior sólo guardaba la relación a nivel de documento.`
+            : 'Otra nota de entrega del mismo pedido tiene líneas que no se pudieron enlazar, así que el reparto por línea deja de ser confiable para todo el pedido.'}{' '}
           <strong>No se calcula el avance por línea.</strong>
         </p>
       </div>
@@ -90,7 +90,7 @@ export function PanelAvanceRemito({ avance, cargando, despachado }: PanelAvanceR
       </div>
       {!despachado ? (
         <p className={styles.nota}>
-          Este remito <strong>todavía no salió</strong>: «esta entrega» no movió stock y el pedido la
+          Esta nota de entrega <strong>todavía no salió</strong>: «esta entrega» no movió stock y el pedido la
           sigue contando como pendiente hasta confirmarlo y despacharlo.
         </p>
       ) : null}

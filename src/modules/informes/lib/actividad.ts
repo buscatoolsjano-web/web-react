@@ -23,7 +23,7 @@ import {
 export const TIPOS: readonly TipoActividad[] = ['entregas', 'pedidos', 'cotizaciones']
 
 export const ETIQUETA_TIPO: Record<TipoActividad, { titulo: string; documento: [string, string] }> = {
-  entregas: { titulo: 'Vendido (entregado)', documento: ['remito', 'remitos'] },
+  entregas: { titulo: 'Vendido (entregado)', documento: ['nota de entrega', 'notas de entrega'] },
   pedidos: { titulo: 'Pedidos confirmados', documento: ['pedido', 'pedidos'] },
   cotizaciones: { titulo: 'Cotizado', documento: ['cotización', 'cotizaciones'] },
 }

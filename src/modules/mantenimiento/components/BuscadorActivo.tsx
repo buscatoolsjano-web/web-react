@@ -49,7 +49,7 @@ export function BuscadorActivo({
   if (elegido && !abierto) {
     return (
       <div className={styles.campo}>
-        <span className={styles.etiqueta}>Equipo *</span>
+        <span className={styles.etiqueta}>Equipo</span>
         <div className={styles.elegido}>
           <span className={styles.nombre}>{elegido.referencia}</span>
           <span className={styles.ref}>{elegido.serie ?? 'sin serie'}</span>
@@ -74,7 +74,7 @@ export function BuscadorActivo({
   return (
     <div className={styles.campo}>
       <label className={styles.etiqueta} htmlFor={id}>
-        Equipo *
+        Equipo
       </label>
       <input
         id={id}

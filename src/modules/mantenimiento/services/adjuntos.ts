@@ -46,7 +46,7 @@ export const CLASES_EQUIPO: readonly ClaseAdjunto[] = [
   { valor: 'photo', etiqueta: 'Foto del equipo, la placa o el serial' },
   { valor: 'other', etiqueta: 'Manual o ficha técnica' },
   { valor: 'invoice', etiqueta: 'Factura de compra del equipo' },
-  { valor: 'remito', etiqueta: 'Remito' },
+  { valor: 'remito', etiqueta: 'Nota de entrega' },
   { valor: 'receipt', etiqueta: 'Comprobante' },
 ]
 
@@ -55,7 +55,7 @@ export const CLASES_ORDEN: readonly ClaseAdjunto[] = [
   { valor: 'other', etiqueta: 'Otro documento' },
   { valor: 'quote_pdf', etiqueta: 'Presupuesto enviado' },
   { valor: 'customer_po', etiqueta: 'Conformidad del cliente' },
-  { valor: 'remito', etiqueta: 'Remito de entrega' },
+  { valor: 'remito', etiqueta: 'Nota de entrega' },
   { valor: 'invoice', etiqueta: 'Factura' },
   { valor: 'receipt', etiqueta: 'Comprobante' },
 ]

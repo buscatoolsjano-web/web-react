@@ -148,7 +148,7 @@ export function PanelAdjuntos({ clienteId, puedeEditar }: PanelAdjuntosProps) {
           title="Sin adjuntos"
           description={
             puedeEditar
-              ? 'Acá van los archivos del cliente: contrato, constancia de inscripción, acuerdo de confidencialidad. Los de una cotización o un remito van en ese documento.'
+              ? 'Acá van los archivos del cliente: contrato, constancia de inscripción, acuerdo de confidencialidad. Los de una cotización o una nota de entrega van en ese documento.'
               : 'Este cliente no tiene archivos adjuntos.'
           }
         />
