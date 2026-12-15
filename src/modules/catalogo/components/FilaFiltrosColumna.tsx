@@ -101,7 +101,7 @@ export function FilaFiltrosColumna({
       </td>
 
       {categoriaFija ? null : (
-        <td className={styles.celda}>
+        <td className={`${styles.celda} ${styles.soloAncho}`}>
           <SelectorFaceta
           className={styles.control}
           conConteo={false}
@@ -124,7 +124,7 @@ export function FilaFiltrosColumna({
       )}
 
       {/* «Serie» se sacó (Fase 141): era redundante con «Tipo». */}
-      <td className={styles.celda}>
+      <td className={`${styles.celda} ${styles.soloAncho}`}>
         <SelectorFaceta
           className={styles.control}
           conConteo={false}
@@ -139,7 +139,7 @@ export function FilaFiltrosColumna({
       {columnasDinamicas.map((c) => {
         const faceta = facetas?.atributos.find((a) => a.key === c.key)
         return (
-          <td key={c.key} className={styles.celda}>
+          <td key={c.key} className={`${styles.celda} ${styles.soloAncho}`}>
             <SelectorFaceta
           className={styles.control}
           conConteo={false}

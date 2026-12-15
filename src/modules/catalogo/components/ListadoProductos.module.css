@@ -588,12 +588,18 @@
     width: 4.75rem;
   }
 
-  .colCarrito {
-    width: 5rem;
-  }
-
   .colReferencia {
     width: 6.75rem;
+  }
+}
+
+/* El carrito, entre 1024 y 1279 px: su control (− cantidad +) mide 117 px y
+   con 5 rem se cortaba el «+». A este ancho hay lugar desde que la fila de
+   filtros dejó de abrir columnas fantasma (2026-12-15). Debajo de 1024 sigue
+   el ajuste de la barra compacta, más arriba. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .colCarrito {
+    width: 7.5rem;
   }
 }
 

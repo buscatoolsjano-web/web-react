@@ -511,10 +511,10 @@ export function ListadoProductos({
                 celda «12 / 10» no se podían ordenar por separado. */}
             {esInterno ? (
               <>
-                <Encabezado campo="stock_real" orden={orden} className={`${tabla.num} ${styles.thNum} ${styles.thStock}`}>
+                <Encabezado campo="stock_real" orden={orden} className={`${tabla.num} ${styles.thStock}`}>
                   Stock real
                 </Encabezado>
-                <Encabezado campo="stock_virtual" orden={orden} className={`${tabla.num} ${styles.thNum} ${styles.thStock}`}>
+                <Encabezado campo="stock_virtual" orden={orden} className={`${tabla.num} ${styles.thStock}`}>
                   Stock virtual
                 </Encabezado>
               </>

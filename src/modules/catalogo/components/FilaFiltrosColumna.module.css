@@ -68,3 +68,15 @@
     display: none;
   }
 }
+
+/* Hasta 1279 px el encabezado esconde Categoría, Tipo y los atributos
+   (`soloAncho` y `colDinamica` de ListadoProductos). Esta fila tiene que
+   esconder los mismos, al mismo ancho: si no, sus celdas sobrantes abrían dos
+   columnas fantasma a la derecha de la tabla y cada filtro quedaba corrido
+   una columna (bajo «Stock real» aparecía el de Categoría). Medido a 1024 px
+   en 2026-12-15. */
+@media (max-width: 1279px) {
+  .soloAncho {
+    display: none;
+  }
+}
