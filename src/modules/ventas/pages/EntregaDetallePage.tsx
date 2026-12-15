@@ -24,6 +24,8 @@ import { useAccionesDocumento } from '../components/AccionesDocumento'
 import { AvisoAutoridadStel } from '../components/AvisoAutoridadStel'
 import { AvisosHistoricos } from '../components/AvisosHistoricos'
 import { CadenaDocumento } from '../components/CadenaDocumento'
+import { NotaPasoSiguienteVenta } from '../components/NotaPasoSiguiente'
+import { pasoSiguienteVenta } from '../lib/pasoSiguiente'
 import { InformacionDocumento } from '../components/InformacionDocumento'
 import { PanelAdjuntos } from '../components/PanelAdjuntos'
 import { PanelLateralCliente } from '@/modules/clientes/components/PanelLateralCliente'
@@ -198,11 +200,17 @@ function Detalle() {
     </Button>
   ) : null
 
+  /* Qué sigue con la venta, dicho en palabras (2026-12-14). */
+  const pasoVenta =
+    cadena.data && doc
+      ? pasoSiguienteVenta('entrega', doc.estado, cadena.data)
+      : null
+
   /**
    * El circuito de la venta, para la barra de acciones (Fase 29 · E16).
    *
-   * Acá sin «Generar»: el paso siguiente es la factura, y todavía no se emite
-   * desde el remito.
+   * Acá sin «Generar» en los circulitos: facturar está en la barra
+   * («Facturar el pedido»), una vez despachado.
    */
   const circuito = cadena.data ? <CadenaDocumento cadena={cadena.data} actual="entrega" /> : null
 
@@ -735,6 +743,7 @@ function Detalle() {
           }
           note={
             <>
+              <NotaPasoSiguienteVenta paso={pasoVenta} />
               {permiso.confirmable ? (
                 stelEntrega ? (
                   // El motivo lo explica el banner de arriba, que ya lleva el

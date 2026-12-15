@@ -2,6 +2,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { useEmpresa } from '@/features/empresa/useEmpresa'
+import { EmptyState } from '@/components/feedback/EmptyState'
+import { Button } from '@/components/ui/Button'
+import { LinkButton } from '@/components/ui/LinkButton'
+import { Icon } from '@/components/icons/Icon'
 import { permisosDe } from '../lib/permisos'
 import { FiltrosProveedores } from '../components/FiltrosProveedores'
 import { ListadoProveedores } from '../components/ListadoProveedores'
@@ -147,6 +151,34 @@ export function ProveedoresPage() {
         <p className={styles.error} role="alert">
           No se pudo leer el listado: {error.message}
         </p>
+      ) : !isPending && total === 0 ? (
+        /* Sin proveedores NO es lo mismo que «nada coincide con los filtros»
+           (2026-12-14): antes decía lo segundo en una empresa recién creada. */
+        hayFiltros ? (
+          <EmptyState
+            icon="search"
+            title="Sin resultados para estos filtros"
+            description="No hay proveedores que coincidan. Probá con otro nombre o estado."
+            action={
+              <Button variant="secondary" onClick={limpiar}>
+                Limpiar filtros
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon="inbox"
+            title="Todavía no hay proveedores"
+            description="Los proveedores son a quienes les comprás. Cargá el primero para poder hacerle un pedido de compra."
+            action={
+              permisos.crearProveedor ? (
+                <LinkButton to="/compras/proveedores/nuevo" variant="primary" icon={<Icon name="plus" size={16} />}>
+                  Nuevo proveedor
+                </LinkButton>
+              ) : undefined
+            }
+          />
+        )
       ) : (
         <>
           <ListadoProveedores

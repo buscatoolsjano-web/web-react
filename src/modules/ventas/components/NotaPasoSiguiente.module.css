@@ -1,0 +1,27 @@
+/* La misma nota que «Paso siguiente» en Compras: una sola forma de decirle a
+   la persona qué sigue, en las dos mitades del sistema. El ícono queda al
+   lado del texto aunque éste ocupe dos renglones. */
+.nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.nota > svg {
+  flex: none;
+  margin-top: 0.15em;
+}
+
+.nota strong {
+  color: var(--text);
+}
+
+.ir {
+  margin-left: 0.4rem;
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary-text);
+  white-space: nowrap;
+}

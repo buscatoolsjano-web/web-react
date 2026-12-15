@@ -30,6 +30,8 @@ import { useAccionesDocumento } from '../components/AccionesDocumento'
 import { AvisoAutoridadStel } from '../components/AvisoAutoridadStel'
 import { AvisosHistoricos } from '../components/AvisosHistoricos'
 import { CadenaDocumento } from '../components/CadenaDocumento'
+import { NotaPasoSiguienteVenta } from '../components/NotaPasoSiguiente'
+import { pasoSiguienteVenta } from '../lib/pasoSiguiente'
 import { CaminoCompras, ConCaminoDeCompras } from '../components/CaminoCompras'
 import { InformacionDocumento } from '../components/InformacionDocumento'
 import { EditorCabecera } from '../components/EditorCabecera'
@@ -617,6 +619,13 @@ function Detalle() {
    * remito nunca se crea a ciegas, hay que decir cuánto se entrega de cada
    * línea.
    */
+  /* Qué sigue con la venta, dicho en palabras (2026-12-14). */
+  const pasoVenta = cadena.data
+    ? pasoSiguienteVenta('pedido', doc.estado, cadena.data, {
+        estadoEntrega: doc.estadoSecundario,
+      })
+    : null
+
   const circuito = cadena.data ? (
     <ConCaminoDeCompras
       camino={
@@ -904,6 +913,7 @@ function Detalle() {
           }
           note={
             <>
+              <NotaPasoSiguienteVenta paso={pasoVenta} />
               {!permiso.editable && permiso.motivo ? (
                 <p className={editor.candado}>
                   <Icon name="alert-circle" size={16} /> {permiso.motivo}

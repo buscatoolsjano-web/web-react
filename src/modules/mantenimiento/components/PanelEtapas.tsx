@@ -8,6 +8,7 @@ import {
   etiquetaDeEtapa,
   etiquetaDeMotivoPausa,
   MOTIVOS_PAUSA,
+  pasoDeEtapa,
   situacionDeEtapa,
 } from '../lib/estados'
 import type { CambioEspera } from '../services/ordenes'
@@ -81,16 +82,8 @@ export function PanelEtapas({
   const HOY = new Date().toISOString().slice(0, 10)
 
   const secuencia = etapasRequeridas(orden.requiereReparacion, orden.requiereTorque)
-  const siguiente = etapaSiguiente(
-    orden.etapa,
-    orden.requiereReparacion,
-    orden.requiereTorque,
-  )
-  const anteriores = etapasAnteriores(
-    orden.etapa,
-    orden.requiereReparacion,
-    orden.requiereTorque,
-  )
+  const siguiente = etapaSiguiente(orden.etapa, orden.requiereReparacion, orden.requiereTorque)
+  const anteriores = etapasAnteriores(orden.etapa, orden.requiereReparacion, orden.requiereTorque)
   const indiceActual = secuencia.indexOf(orden.etapa)
 
   const situacionReparacion = situacionDeEtapa(orden.requiereReparacion, orden.reparadaEn)
@@ -115,7 +108,15 @@ export function PanelEtapas({
                   solo: cada uno lleva su palabra al lado, porque un tilde y un
                   guion son indistinguibles para quien no conoce la convención. */}
               <Icon
-                name={!requerida ? 'minus' : posicion < indiceActual ? 'check-circle' : e.valor === orden.etapa ? 'arrow-right' : 'circle'}
+                name={
+                  !requerida
+                    ? 'minus'
+                    : posicion < indiceActual
+                      ? 'check-circle'
+                      : e.valor === orden.etapa
+                        ? 'arrow-right'
+                        : 'circle'
+                }
                 size={16}
                 className={styles.icono}
                 aria-hidden="true"
@@ -171,74 +172,84 @@ export function PanelEtapas({
           Tu rol no puede mover esta orden. Mantenimiento es de administradores y empleados.
         </p>
       ) : (
-        <div className={styles.acciones}>
-          <Button
-            disabled={siguiente === null || moviendo}
-            onClick={() => siguiente && onMover(siguiente)}
-          >
-            {siguiente === null
-              ? 'Última etapa'
-              : `Avanzar a ${etiquetaDeEtapa(siguiente)}`}
-          </Button>
+        <>
+          {orden.enEspera ? null : (
+            <p className={styles.nota}>
+              <strong>Paso siguiente: </strong>
+              {pasoDeEtapa(orden.etapa, siguiente)}
+            </p>
+          )}
+          <div className={styles.acciones}>
+            <Button
+              disabled={siguiente === null || moviendo}
+              onClick={() => siguiente && onMover(siguiente)}
+            >
+              {siguiente === null ? 'Última etapa' : `Avanzar a ${etiquetaDeEtapa(siguiente)}`}
+            </Button>
 
-          {anteriores.length > 0 ? (
-            <>
-              <select
-                className={styles.select}
-                value={volverA}
-                onChange={(ev) => setVolverA(ev.target.value)}
-                aria-label="Volver a una etapa anterior"
-              >
-                <option value="">Volver a…</option>
-                {anteriores.map((e) => (
-                  <option key={e} value={e}>
-                    {etiquetaDeEtapa(e)}
-                  </option>
-                ))}
-              </select>
-              {confirmandoVuelta ? (
-                <>
-                  <Button
-                    variant="secondary"
-                    disabled={moviendo}
-                    onClick={() => {
-                      if (volverA !== '') onMover(volverA as EtapaOrden)
-                      setVolverA('')
-                      setConfirmandoVuelta(false)
-                    }}
-                  >
-                    Sí, volver a {volverA === '' ? '' : etiquetaDeEtapa(volverA)}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    disabled={moviendo}
-                    onClick={() => setConfirmandoVuelta(false)}
-                  >
-                    Cancelar
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  variant="secondary"
-                  disabled={volverA === '' || moviendo}
-                  onClick={() => setConfirmandoVuelta(true)}
+            {anteriores.length > 0 ? (
+              <>
+                <select
+                  className={styles.select}
+                  value={volverA}
+                  onChange={(ev) => setVolverA(ev.target.value)}
+                  aria-label="Volver a una etapa anterior"
                 >
-                  Volver atrás
-                </Button>
-              )}
-            </>
-          ) : null}
+                  <option value="">Volver a…</option>
+                  {anteriores.map((e) => (
+                    <option key={e} value={e}>
+                      {etiquetaDeEtapa(e)}
+                    </option>
+                  ))}
+                </select>
+                {confirmandoVuelta ? (
+                  <>
+                    <Button
+                      variant="secondary"
+                      disabled={moviendo}
+                      onClick={() => {
+                        if (volverA !== '') onMover(volverA as EtapaOrden)
+                        setVolverA('')
+                        setConfirmandoVuelta(false)
+                      }}
+                    >
+                      Sí, volver a {volverA === '' ? '' : etiquetaDeEtapa(volverA)}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      disabled={moviendo}
+                      onClick={() => setConfirmandoVuelta(false)}
+                    >
+                      Cancelar
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    disabled={volverA === '' || moviendo}
+                    onClick={() => setConfirmandoVuelta(true)}
+                  >
+                    Volver atrás
+                  </Button>
+                )}
+              </>
+            ) : null}
 
-          {orden.enEspera ? (
-            <Button variant="secondary" disabled={guardando} onClick={() => onEspera({ enEspera: false })}>
-              Reanudar
-            </Button>
-          ) : !pausando ? (
-            <Button variant="secondary" disabled={guardando} onClick={() => setPausando(true)}>
-              Poner en espera
-            </Button>
-          ) : null}
-        </div>
+            {orden.enEspera ? (
+              <Button
+                variant="secondary"
+                disabled={guardando}
+                onClick={() => onEspera({ enEspera: false })}
+              >
+                Reanudar
+              </Button>
+            ) : !pausando ? (
+              <Button variant="secondary" disabled={guardando} onClick={() => setPausando(true)}>
+                Poner en espera
+              </Button>
+            ) : null}
+          </div>
+        </>
       )}
 
       {pausando && !orden.enEspera && abierta && puedeEditar ? (
@@ -361,8 +372,8 @@ export function PanelEtapas({
           </div>
           <p className={styles.nota}>
             Dar la reparación por completada <strong>no consume ningún repuesto</strong>: lo que se
-            usó y lo que se descuenta del depósito son dos cosas distintas, y el consumo se
-            confirma en su propia pestaña.
+            usó y lo que se descuenta del depósito son dos cosas distintas, y el consumo se confirma
+            en su propia pestaña.
           </p>
         </div>
       ) : null}
@@ -370,16 +381,21 @@ export function PanelEtapas({
       {orden.enEspera ? (
         <p className={styles.nota}>
           En espera desde {orden.enEsperaDesde?.slice(0, 10) ?? '—'}
-          {orden.motivoPausa ? <> · <strong>{etiquetaDeMotivoPausa(orden.motivoPausa)}</strong></> : null}
-          {orden.notaPausa ? <> · {orden.notaPausa}</> : null}. La etapa no cambió: la espera es
-          un estado aparte.
+          {orden.motivoPausa ? (
+            <>
+              {' '}
+              · <strong>{etiquetaDeMotivoPausa(orden.motivoPausa)}</strong>
+            </>
+          ) : null}
+          {orden.notaPausa ? <> · {orden.notaPausa}</> : null}. La etapa no cambió: la espera es un
+          estado aparte.
         </p>
       ) : null}
 
       {siguiente === null && abierta ? (
         <p className={styles.nota}>
-          Está en la última etapa. La orden se cierra desde la pestaña «Cierre», que dice
-          qué falta antes de dejar cerrarla.
+          Está en la última etapa. La orden se cierra desde la pestaña «Cierre», que dice qué falta
+          antes de dejar cerrarla.
         </p>
       ) : null}
     </div>

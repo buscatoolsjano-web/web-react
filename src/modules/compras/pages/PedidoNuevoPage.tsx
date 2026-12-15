@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { cruzaDeLado, leerParaCopiar, leerParametroCopia } from '@/services/copiarDocumento'
 import { useEmpresa } from '@/features/empresa/useEmpresa'
@@ -24,7 +24,12 @@ import {
   type ErrorDePedido,
 } from '../lib/validacion'
 import { useCrearPedido } from '../hooks/usePedidos'
-import { costosDeProductos, ultimosPreciosDeCompra, type ProveedorBuscado } from '../services/catalogo'
+import {
+  costosDeProductos,
+  obtenerProveedorBreve,
+  ultimosPreciosDeCompra,
+  type ProveedorBuscado,
+} from '../services/catalogo'
 import type { LineaPedidoCompra } from '../types'
 import styles from './ProveedorDetallePage.module.css'
 
@@ -231,6 +236,26 @@ export function PedidoNuevoPage() {
           : datos.fechaEstimada,
     })
   }
+
+  /**
+   * `?proveedor=<id>` (2026-12-14): «Nuevo pedido a este proveedor» desde su
+   * ficha abre esta pantalla con el proveedor ya elegido —y su moneda, forma
+   * de pago y llegada estimada—, igual que «Nueva cotización» desde un cliente.
+   */
+  const proveedorPedido = parametros.get('proveedor')
+  const proveedorCargado = useRef(false)
+  const alLlegarProveedor = useEffectEvent((p: ProveedorBuscado) => elegirProveedor(p))
+  useEffect(() => {
+    if (!proveedorPedido || !companyId || proveedorCargado.current) return
+    proveedorCargado.current = true
+    void obtenerProveedorBreve(companyId, proveedorPedido)
+      .then((p) => {
+        if (p) alLlegarProveedor(p)
+      })
+      .catch(() => {
+        // Sin proveedor precargado se elige a mano, como siempre.
+      })
+  }, [proveedorPedido, companyId])
 
   const problemasDeLineas = lineas.flatMap((l) => problemasDeLinea(l))
 

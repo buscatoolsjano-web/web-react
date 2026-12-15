@@ -27,13 +27,15 @@ const EMOJI: Record<PasoCadena, string> = {
 }
 
 /**
- * Factura todavía no tiene pantalla propia, así que tampoco tiene ruta.
+ * La ruta de cada paso. La factura tiene pantalla propia desde Fase 29
+ * (`/ventas/facturas/:id`): antes su circulito no llevaba a ningún lado.
  *
  * Es una función y no una constante a propósito (2026-12-01): `RUTA_DE` viene
  * de otro bloque del build, y con un ciclo entre bloques puede no estar listo
  * cuando este módulo se evalúa. Leído al dibujar, ya está.
  */
-const rutaDe = (paso: PasoCadena): string | null => (paso === 'factura' ? null : RUTA_DE[paso])
+const rutaDe = (paso: PasoCadena): string | null =>
+  paso === 'factura' ? '/ventas/facturas' : RUTA_DE[paso]
 
 export interface CadenaDocumentoProps {
   cadena: Cadena

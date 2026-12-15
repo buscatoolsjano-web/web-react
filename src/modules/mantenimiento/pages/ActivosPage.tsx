@@ -159,7 +159,12 @@ export function ActivosPage() {
             }
           />
         ) : (
-          <EmptyState icon="inbox" title="Todavía no hay equipos cargados" action={nuevo} />
+          <EmptyState
+            icon="inbox"
+            title="Todavía no hay equipos cargados"
+            description="Un equipo es cada máquina de un cliente que entra a mantenimiento (por ejemplo, un atornillador con su número de serie). Cargalo una vez y después cada orden de servicio se hace sobre él."
+            action={nuevo}
+          />
         )
       ) : (
         <>

@@ -55,6 +55,30 @@ export interface ListadoPageProps {
  * Todo pasa por el servidor: filtros, orden, página y el total exacto. Con
  * 636 documentos el legacy los traía todos para mostrar diez.
  */
+/**
+ * Qué es cada documento y de dónde sale, para la lista vacía (2026-12-14).
+ *
+ * Una persona que entra por primera vez ve «Todavía no hay notas de entrega»
+ * y no tiene cómo saber que no se crean acá sino desde el pedido. Cuando el
+ * documento nace en otro lado, `irA` lleva ahí.
+ */
+const QUE_ES: Record<TipoDocumento, { texto: string; irA?: { ruta: string; rotulo: string } }> = {
+  cotizacion: {
+    texto:
+      'Una cotización es el presupuesto que le mandás al cliente: productos, cantidades y precios. Cuando la acepta, se convierte en pedido con un botón.',
+  },
+  pedido: {
+    texto:
+      'Un pedido es lo que el cliente ya te compró. Nace de una cotización aceptada («Generar pedido») o se carga directo acá. Desde el pedido salen la nota de entrega y la factura.',
+    irA: { ruta: '/ventas/cotizaciones', rotulo: 'Ver las cotizaciones' },
+  },
+  entrega: {
+    texto:
+      'La nota de entrega (remito) dice qué mercadería se lleva el cliente y descuenta el stock. No se crea acá: se genera desde un pedido confirmado, con «Generar nota de entrega».',
+    irA: { ruta: '/ventas/pedidos', rotulo: 'Ir a los pedidos' },
+  },
+}
+
 export function ListadoPage({ tipo, titulo, etiquetaOrigen, rutaNuevo, etiquetaNuevo = 'Nuevo' }: ListadoPageProps) {
   const { filtros, aplicar, limpiar, hayFiltros } = useFiltrosVentas()
   const { data, isPending, isFetching, error, refetch } = useDocumentos(tipo, filtros)
@@ -282,10 +306,15 @@ export function ListadoPage({ tipo, titulo, etiquetaOrigen, rutaNuevo, etiquetaN
           <EmptyState
             icon="inbox"
             title={`Todavía no hay ${etiquetas.plural}`}
+            description={QUE_ES[tipo].texto}
             action={
               puedeCrear && abreElAlta ? (
                 <LinkButton to={rutaNuevo} variant="primary" icon={<Icon name="plus" size={16} />}>
                   {etiquetaNuevo}
+                </LinkButton>
+              ) : QUE_ES[tipo].irA ? (
+                <LinkButton to={QUE_ES[tipo].irA.ruta} variant="secondary" icon={<Icon name="arrow-right" size={16} />}>
+                  {QUE_ES[tipo].irA.rotulo}
                 </LinkButton>
               ) : undefined
             }

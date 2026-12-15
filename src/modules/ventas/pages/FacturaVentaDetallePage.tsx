@@ -22,6 +22,8 @@ import { useAccionesFactura, useFacturaVenta } from '../hooks/useFacturasVenta'
 import { useCadenaDocumento } from '../hooks/useDocumentos'
 import { cadenaVacia } from '../lib/cadena'
 import { CadenaDocumento } from '../components/CadenaDocumento'
+import { NotaPasoSiguienteVenta } from '../components/NotaPasoSiguiente'
+import { pasoSiguienteVenta } from '../lib/pasoSiguiente'
 import { formatearCantidad, formatearFecha, formatearImporte } from '../lib/formato'
 import type { LineaFactura } from '../services/facturas'
 
@@ -137,6 +139,8 @@ export function FacturaVentaDetallePage() {
   }
 
   const estado = ESTADO[f.estado] ?? { texto: f.estado, tono: 'neutral' as const }
+  /* Qué sigue con la venta, dicho en palabras (2026-12-14). */
+  const pasoVenta = cadena.data ? pasoSiguienteVenta('factura', f.estado, cadena.data) : null
 
   return (
     <div className={doc.listado}>
@@ -187,6 +191,7 @@ export function FacturaVentaDetallePage() {
             actual="factura"
           />
         }
+        note={<NotaPasoSiguienteVenta paso={pasoVenta} />}
       />
 
       {/* Mientras no esté la API, toda factura vive sólo en el ERP. Decirlo

@@ -198,6 +198,24 @@ export function etapasRequeridas(
   return todas.filter((e): e is EtapaOrden => e !== null)
 }
 
+/**
+ * Qué se hace en cada etapa (2026-12-14): la frase de «Paso siguiente» de la
+ * orden, igual que en Ventas y Compras. Dice qué hacer y en qué pestaña, para
+ * que alguien que nunca usó Mantenimiento sepa cómo seguir.
+ */
+const QUE_HACER: Record<EtapaOrden, string> = {
+  diagnosis: 'Revisá el equipo y anotá el diagnóstico acá abajo.',
+  quotation: 'Cargá en la pestaña «Cotización» lo que hay que cobrar y mandásela al cliente. Cuando la apruebe, seguí.',
+  repair: 'Hacé la reparación, cargá en «Repuestos» lo que usaste y anotá qué se hizo.',
+  torque: 'Medí el torque del equipo y cargá las mediciones en la pestaña «Torque».',
+  closing: 'Mirá la pestaña «Cierre»: dice qué falta para cerrar la orden y entregar el equipo.',
+}
+
+export function pasoDeEtapa(actual: EtapaOrden, siguiente: EtapaOrden | null): string {
+  const que = QUE_HACER[actual]
+  return siguiente ? `${que} Después, «Avanzar a ${etiquetaDeEtapa(siguiente)}».` : que
+}
+
 /** La etapa siguiente, o `null` si ya está en la última. */
 export function etapaSiguiente(
   actual: EtapaOrden,

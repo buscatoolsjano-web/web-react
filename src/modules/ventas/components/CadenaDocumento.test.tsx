@@ -163,12 +163,11 @@ describe('La cadena del documento', () => {
     expect(within(circuito()).getByText('Pedido PDV-ERP00007 y 2 más')).toBeInTheDocument()
   })
 
-  it('la factura no enlaza a ningún lado mientras no tenga pantalla', () => {
+  it('la factura enlaza a su pantalla', () => {
     montar(
       <CadenaDocumento cadena={cadena({ factura: eslabon('FAC-0001') })} actual="cotizacion" />,
     )
-    const n = circuito()
-    expect(within(n).getByText(/FAC-0001/)).toBeInTheDocument()
-    expect(within(n).queryByRole('link', { name: /FAC-0001/ })).toBeNull()
+    const enlace = within(circuito()).getByRole('link', { name: /FAC-0001/ })
+    expect(enlace.getAttribute('href')).toMatch(/^\/ventas\/facturas\//)
   })
 })

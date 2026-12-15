@@ -187,7 +187,12 @@ export function PedidosPage() {
             }
           />
         ) : (
-          <EmptyState icon="inbox" title="Todavía no hay pedidos de compra" action={nuevo} />
+          <EmptyState
+            icon="inbox"
+            title="Todavía no hay pedidos de compra"
+            description="Un pedido de compra es lo que le pedís a un proveedor. Cuando llega la mercadería se registra la nota de entrega (entra el stock) y después la factura."
+            action={nuevo}
+          />
         )
       ) : (
         <>

@@ -165,7 +165,19 @@ export function OrdenesPage() {
             }
           />
         ) : (
-          <EmptyState icon="inbox" title="Todavía no hay órdenes de servicio" action={nueva} />
+          <EmptyState
+            icon="inbox"
+            title="Todavía no hay órdenes de servicio"
+            description="Una orden de servicio sigue un equipo que entra a revisión o reparación, etapa por etapa: diagnóstico, cotización, reparación, torque y cierre. El equipo tiene que estar cargado antes."
+            action={
+              <>
+                {nueva}
+                <LinkButton to="/mantenimiento/activos" variant="secondary">
+                  Ver los equipos
+                </LinkButton>
+              </>
+            }
+          />
         )
       ) : (
         <>

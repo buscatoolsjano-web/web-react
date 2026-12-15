@@ -159,6 +159,19 @@ export function ProveedorDetallePage() {
       {!editando && (permisos.editarProveedor || permisos.darDeBaja) ? (
         <ActionBar
           label="Acciones del proveedor"
+          primary={
+            /* Lo que sigue con un proveedor es pedirle algo (2026-12-14); la
+               ficha del cliente ya tenía «Nueva cotización». */
+            permisos.editarProveedor && !proveedor.dadoDeBaja ? (
+              <LinkButton
+                to={`/compras/pedidos/nuevo?proveedor=${proveedor.id}`}
+                variant="primary"
+                icon={<Icon name="plus" size={16} />}
+              >
+                Nuevo pedido a este proveedor
+              </LinkButton>
+            ) : undefined
+          }
           secondary={
             <>
               {permisos.editarProveedor && !proveedor.dadoDeBaja ? (

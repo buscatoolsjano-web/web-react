@@ -4,6 +4,7 @@ import { useEmpresa } from '@/features/empresa/useEmpresa'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/icons/Icon'
+import { LinkButton } from '@/components/ui/LinkButton'
 import { Alert } from '@/components/feedback/Alert'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
@@ -266,7 +267,12 @@ export function RecepcionesPage() {
           <EmptyState
             icon="package"
             title="Todavía no hay notas de entrega de proveedor"
-            description="Se generan desde un pedido de compra confirmado, al recibir la mercadería."
+            description="Registran la mercadería que te llega de un proveedor y suman el stock. Se generan desde un pedido de compra confirmado, con «Recibir mercadería»."
+            action={
+              <LinkButton to="/compras/pedidos" variant="secondary" icon={<Icon name="arrow-right" size={16} />}>
+                Ir a los pedidos de compra
+              </LinkButton>
+            }
           />
         )
       ) : (

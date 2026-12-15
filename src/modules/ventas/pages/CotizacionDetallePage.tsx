@@ -39,6 +39,8 @@ import { numeroConRevision } from '../lib/revisiones'
 import { AvisoAutoridadStel } from '../components/AvisoAutoridadStel'
 import { AvisosHistoricos } from '../components/AvisosHistoricos'
 import { CadenaDocumento } from '../components/CadenaDocumento'
+import { NotaPasoSiguienteVenta } from '../components/NotaPasoSiguiente'
+import { pasoSiguienteVenta } from '../lib/pasoSiguiente'
 import { CaminoCompras, ConCaminoDeCompras } from '../components/CaminoCompras'
 import { EditorCabecera } from '../components/EditorCabecera'
 import { EditorMasInformacion } from '../components/EditorMasInformacion'
@@ -669,6 +671,11 @@ function Detalle() {
    * motivo de bloqueo: dos botones para lo mismo que se comportan distinto
    * sería peor que uno solo.
    */
+  /* Qué sigue con la venta, dicho en palabras (2026-12-14). */
+  const pasoVenta = cadena.data
+    ? pasoSiguienteVenta('cotizacion', doc.estado, cadena.data)
+    : null
+
   const circuito = cadena.data ? (
     <ConCaminoDeCompras
       camino={
@@ -960,6 +967,7 @@ function Detalle() {
           }
           note={
             <>
+              <NotaPasoSiguienteVenta paso={pasoVenta} />
               {!permiso.editable && permiso.motivo ? (
                 <p className={editor.candado}>
                   <Icon name="alert-circle" size={16} /> {permiso.motivo}

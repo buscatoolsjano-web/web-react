@@ -4,6 +4,7 @@ import { useEmpresa } from '@/features/empresa/useEmpresa'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/icons/Icon'
+import { LinkButton } from '@/components/ui/LinkButton'
 import { Spinner } from '@/components/ui/Spinner'
 import { Alert } from '@/components/feedback/Alert'
 import docUi from '@/components/document/Document.module.css'
@@ -77,9 +78,14 @@ export function RecepcionNuevaPage() {
       <div className={docUi.pagina}>
         <PageHeader back={{ to: '/compras/pedidos', label: 'Pedidos de compra' }} title="Recibir mercadería" />
         <Alert tone="neutral">
-          <p>Una recepción se crea desde un pedido de compra confirmado. Abrí el pedido y usá
-          «Recibir mercadería».</p>
+          <p>Una nota de entrega de proveedor se crea desde un pedido de compra confirmado. Abrí el
+          pedido y usá «Recibir mercadería».</p>
         </Alert>
+        <div>
+          <LinkButton to="/compras/pedidos" variant="primary" icon={<Icon name="arrow-right" size={16} />}>
+            Elegir el pedido
+          </LinkButton>
+        </div>
       </div>
     )
   }

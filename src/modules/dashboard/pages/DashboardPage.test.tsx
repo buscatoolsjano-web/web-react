@@ -276,7 +276,7 @@ beforeEach(() => {
 describe('A · El período se dice donde se usa', () => {
   it('el encabezado ya no se lleva un renglón para el mes', () => {
     montar()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dashboard')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Inicio')
     expect(screen.queryByText('Septiembre 2026')).toBeNull()
     expect(screen.queryByText(/· Datos al 22 de septiembre/)).toBeNull()
   })
