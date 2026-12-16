@@ -620,7 +620,21 @@ export const MANUAL: readonly PaginaManual[] = [
       '«Ver lo que decía» muestra la copia de cómo estaba antes de borrarse.',
       'No hay botón para recuperar: si se borró por error, usá esa copia para cargarlo de nuevo a mano. El registro no se puede editar ni borrar.',
     ],
+  },  {
+    ruta: '/configuracion/agentes',
+    titulo: 'Agentes',
+    queEs:
+      'Lo que los agentes de cada persona (ChatGPT, Grok, Muse o el Asistente) pidieron e hicieron en la empresa. Cuando el agente de alguien que no es administrador quiere mandar un documento o un WhatsApp, cambiar un estado, un precio o el stock, o facturar, no lo hace solo: queda acá esperando el OK. Está en Configuración → Agentes y la ven sólo los administradores.',
+    pasos: [
+      'En «Por aprobar» está cada pedido con su número, qué quiere hacer, quién lo pidió y desde dónde. «Ver los datos completos» muestra exactamente lo que se va a ejecutar.',
+      '«Aprobar» lo hace en el acto, con tu usuario, y te dice si salió bien o falló. «Rechazar…» pide un motivo (opcional) y lo descarta: no se hace nada.',
+      'Si otro administrador ya lo decidió, la pantalla avisa y se actualiza.',
+      '«Ya decididas» muestra lo aprobado, lo rechazado y lo que falló, con quién lo decidió y cuándo.',
+      '«Registro» lista cada cosa que hizo un agente: cuándo, quién, desde dónde, qué y cómo salió. Es de sólo lectura: nadie lo puede editar ni borrar.',
+      'La persona que pidió algo no necesita entrar acá: le pregunta a su agente cómo quedaron sus aprobaciones.',
+    ],
   },
+
   {
     ruta: '/configuracion/modulos',
     titulo: 'Módulos',

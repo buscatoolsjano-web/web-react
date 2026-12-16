@@ -100,7 +100,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
    */
   const { empresa: _, ...argumentos } = cuerpo
 
-  const ejecutar = crearEjecutor({ token, companyId: elegida.empresa.companyId, userId })
+  const ejecutar = crearEjecutor({
+    token,
+    companyId: elegida.empresa.companyId,
+    userId,
+    origen: 'api',
+    rol: elegida.empresa.rol,
+  })
 
   const empezo = Date.now()
   const texto = await ejecutar(ruta.id, argumentos)

@@ -50,6 +50,8 @@ export const SECCIONES_CONFIGURACION = [
   // URL de memoria no existe el día que hace falta, y a ésta se la busca con
   // apuro. Ver el encabezado.
   { to: '/configuracion/borrados', label: 'Borrados', roles: ['admin', 'employee'] },
+  // 2026-12-16: los agentes de cada persona — qué pidieron (para aprobar) y qué hicieron.
+  { to: '/configuracion/agentes', label: 'Agentes', roles: ['admin'] },
 ] as const
 
 export function puedeVerConfiguracion(rol: string | null | undefined): boolean {

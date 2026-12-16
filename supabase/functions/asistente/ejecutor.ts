@@ -14,12 +14,29 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.58.0'
 import { clasificarFallo, instruccionParaElModelo } from './errores.ts'
 import { herramienta } from './herramientas.ts'
+import {
+  errorDelResultado,
+  necesitaAprobacion,
+  type Origen,
+  respuestaPendiente,
+  resumenDelPedido,
+} from './aprobaciones.ts'
 
 export interface Contexto {
   /** El token del usuario, tal como llegó en la cabecera. */
   token: string
   companyId: string
   userId: string
+  /**
+   * Por qué puerta llegó el pedido (2026-12-16). Decide si una herramienta
+   * sensible frena para aprobación, y queda en el registro. Sin decir, es el
+   * Asistente de adentro del ERP.
+   */
+  origen?: Origen
+  /** El rol de la persona en esta empresa: un administrador no frena. */
+  rol?: string | null
+  /** Si viene de una aprobación, cuál: queda atada en el registro. */
+  aprobacionId?: number
 }
 
 /**
@@ -373,7 +390,86 @@ export function crearEjecutor(ctx: Contexto, bandeja?: Bandeja) {
     },
   )
 
+  const origen: Origen = ctx.origen ?? 'asistente'
+
+  /**
+   * Anota la llamada en `agente_registro` (2026-12-16).
+   *
+   * Sin demorar la respuesta: en una Edge Function una promesa suelta muere
+   * cuando sale la respuesta, así que va por `EdgeRuntime.waitUntil`; fuera
+   * de ahí (tests) se espera. Si falla, se loguea y la respuesta sigue igual.
+   */
+  function registrar(fila: {
+    herramienta: string
+    argumentos: Record<string, unknown>
+    ok: boolean
+    error: string | null
+    ms: number
+    aprobacion?: number | null
+  }): Promise<void> {
+    const trabajo = (async () => {
+      const { error } = await supabase.rpc('agente_registrar', {
+        p_company: ctx.companyId,
+        p_origen: origen,
+        p_herramienta: fila.herramienta,
+        p_argumentos: fila.argumentos,
+        p_ok: fila.ok,
+        p_error: fila.error,
+        p_ms: fila.ms,
+        p_aprobacion: fila.aprobacion ?? ctx.aprobacionId ?? null,
+      })
+      if (error) console.error(`registro de agentes: no se pudo anotar ${fila.herramienta}: ${error.message}`)
+    })()
+    const er = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime
+    if (er) {
+      er.waitUntil(trabajo)
+      return Promise.resolve()
+    }
+    return trabajo
+  }
+
   return async function ejecutar(
+    nombre: string,
+    argumentos: Record<string, unknown>,
+  ): Promise<string> {
+    const h = herramienta(nombre)
+    if (!h) return ejecutarSinRegistro(nombre, argumentos)
+
+    // Sólo los parámetros declarados: es lo que se guarda y lo que se vuelve
+    // a ejecutar al aprobar. Lo que el modelo inventó no llega a ningún lado.
+    const declarados: Record<string, unknown> = {}
+    for (const clave of Object.keys(h.parametros)) {
+      const v = argumentos[clave]
+      if (v !== undefined && v !== null && v !== '') declarados[clave] = v
+    }
+    const completo = h.obligatorios.every((o) => declarados[o] !== undefined)
+
+    // Una sensible pedida por un agente externo de alguien que no es admin:
+    // no se ejecuta, queda en la cola. Ver `aprobaciones.ts`.
+    if (completo && necesitaAprobacion({ herramienta: nombre, origen, rol: ctx.rol })) {
+      const { data, error } = await supabase.rpc('agente_pedir_aprobacion', {
+        p_company: ctx.companyId,
+        p_origen: origen,
+        p_herramienta: nombre,
+        p_argumentos: declarados,
+        p_resumen: resumenDelPedido(nombre, declarados),
+      })
+      if (error || typeof data !== 'number') {
+        console.error(`aprobaciones: no se pudo pedir ${nombre}: ${error?.message ?? 'sin número'}`)
+        return problema('No pude dejar el pedido de aprobación. No se hizo nada; probá de nuevo más tarde.')
+      }
+      await registrar({ herramienta: nombre, argumentos: declarados, ok: true, error: null, ms: 0, aprobacion: data })
+      return respuestaPendiente(data)
+    }
+
+    const empezo = Date.now()
+    const texto = await ejecutarSinRegistro(nombre, argumentos)
+    const fallo = errorDelResultado(texto)
+    await registrar({ herramienta: nombre, argumentos: declarados, ok: fallo === null, error: fallo, ms: Date.now() - empezo })
+    return texto
+  }
+
+  async function ejecutarSinRegistro(
     nombre: string,
     argumentos: Record<string, unknown>,
   ): Promise<string> {

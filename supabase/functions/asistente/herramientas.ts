@@ -840,6 +840,20 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
     maxFilas: 5,
   },
 
+  // ── aprobaciones (2026-12-16) ─────────────────────────────────────────────
+  {
+    id: 'mis_aprobaciones',
+    descripcion:
+      'Cómo quedaron los pedidos que necesitaban el OK de un administrador (enviar un documento, ' +
+      'un WhatsApp, cambiar un precio o el stock…): pendiente, hecha, fallida o rechazada, con el ' +
+      'motivo. Usala cuando la persona pregunte si ya se mandó o se aprobó algo.',
+    parametros: {},
+    obligatorios: [],
+    rpc: 'asistente_mis_aprobaciones',
+    fijos: ['company', 'usuario'],
+    maxFilas: 20,
+  },
+
   // ── emails ────────────────────────────────────────────────────────────────
   {
     id: 'buscar_emails',

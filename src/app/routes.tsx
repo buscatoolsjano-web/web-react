@@ -331,6 +331,9 @@ const ConfigIAWhatsappPage = lazyConRecarga(() =>
 const AuditoriaPage = lazyConRecarga(() =>
   import('@/modules/configuracion/pages/AuditoriaPage').then((m) => ({ default: m.AuditoriaPage })),
 )
+const AgentesPage = lazyConRecarga(() =>
+  import('@/modules/configuracion/pages/AgentesPage').then((m) => ({ default: m.AgentesPage })),
+)
 const BorradosPage = lazyConRecarga(() =>
   import('@/modules/configuracion/pages/BorradosPage').then((m) => ({ default: m.BorradosPage })),
 )
@@ -636,6 +639,8 @@ export const routes: RouteObject[] = [
           { path: 'auditoria', element: conSuspense(<AuditoriaPage />) },
           // Fase 40: qué se borró, quién y por qué. Admin y employee, sólo lectura.
           { path: 'borrados', element: conSuspense(<BorradosPage />) },
+          // 2026-12-16: lo que pidieron e hicieron los agentes. Sólo admin.
+          { path: 'agentes', element: conSuspense(<AgentesPage />) },
           // Módulos por empresa (2026-11-27): sólo administradores generales.
           { path: 'modulos', element: conSuspense(<ModulosPage />) },
           // Catálogo compartido con distribuidores (2026-11-27): sólo administradores generales.

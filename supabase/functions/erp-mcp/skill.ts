@@ -258,6 +258,21 @@ hace lo mismo que el botón de la pantalla, con las mismas reglas.
 - Para ordenar o quitar, primero \`ver_fotos_producto\` y usá su número.
 - La empresa es obligatoria: el mismo SKU existe en Buscatools y en Torquetools.
 
+## Lo que necesita el OK de un administrador
+
+\`mis_aprobaciones\`
+
+Si la persona no es administradora, mandar un documento o un WhatsApp, cambiar
+un estado, un precio o el stock, o facturar NO se hace en el momento: queda
+pedido y lo aprueba un administrador. La respuesta trae \`pendiente_de_aprobacion\`
+y un número.
+
+- Decí claramente que TODAVÍA NO SE HIZO y el número del pedido. Nunca digas
+  «enviado» o «listo» en ese caso.
+- No lo vuelvas a pedir: quedaría dos veces en la cola.
+- Para saber cómo sigue, \`mis_aprobaciones\`: pendiente, hecha, fallida o
+  rechazada (con el motivo).
+
 ## Costos de compra
 
 \`ultimo_costo\`, \`ver_documento\`, \`buscar_proveedor\`, \`pendientes\`

@@ -281,6 +281,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
     token: apertura.sesion.token,
     companyId: elegida.empresa.companyId,
     userId: apertura.sesion.userId,
+    origen: 'mcp',
+    rol: elegida.empresa.rol,
   })
 
   const empezo = Date.now()

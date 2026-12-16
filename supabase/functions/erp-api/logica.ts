@@ -77,6 +77,8 @@ export const EXPUESTAS: readonly string[] = [
   'ranking_comercial',
   // correo
   'buscar_emails',
+  // aprobaciones de lo que pidió el agente (2026-12-16)
+  'mis_aprobaciones',
 ]
 
 /**
@@ -141,7 +143,8 @@ export const NO_IDEMPOTENTES: ReadonlySet<string> = new Set<string>([
  * ver las fotos numeradas para después elegir la principal o quitar una. Los
  * GPT de la Fase 67 no escriben, así que no las llevan.
  */
-export const SOLO_MCP: ReadonlySet<string> = new Set<string>(['ver_fotos_producto'])
+// `mis_aprobaciones` (2026-12-16) acompaña a las escrituras que frenan para aprobación.
+export const SOLO_MCP: ReadonlySet<string> = new Set<string>(['ver_fotos_producto', 'mis_aprobaciones'])
 
 /**
  * Las que exigen decir la empresa, aunque la persona tenga una sola (Fase 243).

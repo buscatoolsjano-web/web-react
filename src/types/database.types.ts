@@ -60,6 +60,140 @@ export type Database = {
   }
   public: {
     Tables: {
+      agente_aprobaciones: {
+        Row: {
+          argumentos: Json
+          company_id: string
+          created_at: string
+          decidido_at: string | null
+          decidido_por: string | null
+          estado: string
+          herramienta: string
+          id: number
+          motivo: string | null
+          origen: string
+          pedido_por: string
+          resultado: Json | null
+          resumen: string
+        }
+        Insert: {
+          argumentos?: Json
+          company_id: string
+          created_at?: string
+          decidido_at?: string | null
+          decidido_por?: string | null
+          estado?: string
+          herramienta: string
+          id?: never
+          motivo?: string | null
+          origen: string
+          pedido_por: string
+          resultado?: Json | null
+          resumen: string
+        }
+        Update: {
+          argumentos?: Json
+          company_id?: string
+          created_at?: string
+          decidido_at?: string | null
+          decidido_por?: string | null
+          estado?: string
+          herramienta?: string
+          id?: never
+          motivo?: string | null
+          origen?: string
+          pedido_por?: string
+          resultado?: Json | null
+          resumen?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agente_aprobaciones_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agente_aprobaciones_decidido_por_fkey"
+            columns: ["decidido_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agente_aprobaciones_pedido_por_fkey"
+            columns: ["pedido_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agente_registro: {
+        Row: {
+          aprobacion_id: number | null
+          argumentos: Json
+          company_id: string
+          created_at: string
+          error: string | null
+          herramienta: string
+          id: number
+          ms: number | null
+          ok: boolean
+          origen: string
+          user_id: string
+        }
+        Insert: {
+          aprobacion_id?: number | null
+          argumentos?: Json
+          company_id: string
+          created_at?: string
+          error?: string | null
+          herramienta: string
+          id?: never
+          ms?: number | null
+          ok: boolean
+          origen: string
+          user_id: string
+        }
+        Update: {
+          aprobacion_id?: number | null
+          argumentos?: Json
+          company_id?: string
+          created_at?: string
+          error?: string | null
+          herramienta?: string
+          id?: never
+          ms?: number | null
+          ok?: boolean
+          origen?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agente_registro_aprobacion_fkey"
+            columns: ["aprobacion_id"]
+            isOneToOne: false
+            referencedRelation: "agente_aprobaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agente_registro_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agente_registro_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attachments: {
         Row: {
           bytes: number | null
@@ -8783,6 +8917,10 @@ export type Database = {
       }
     }
     Functions: {
+      agente_aprobacion_rechazar: {
+        Args: { p_id: number; p_motivo?: string }
+        Returns: undefined
+      }
       mant_lote_agregar: {
         Args: { p_batch: string; p_orders: string[] }
         Returns: undefined

@@ -58,7 +58,7 @@ describe('permisos de Configuración', () => {
     expect(['admin', 'employee', 'salesperson'].map(puedeAdministrarUsuarios)).toEqual([true, false, false])
     // Fase 167: WhatsApp · IA, Plantillas de correo y Reglas de correo salieron
     // del menú (las dos de correo viven ahora en Emails).
-    expect(seccionesVisibles('admin').map((s) => s.label)).toEqual(['Empresa', 'Numeración', 'Usuarios', 'Listas de precios', 'Formas de pago', 'Plantillas de impresión', 'Borrados'])
+    expect(seccionesVisibles('admin').map((s) => s.label)).toEqual(['Empresa', 'Numeración', 'Usuarios', 'Listas de precios', 'Formas de pago', 'Plantillas de impresión', 'Borrados', 'Agentes'])
     expect(seccionesVisibles('employee').map((s) => s.label)).toEqual(['Empresa', 'Numeración', 'Listas de precios', 'Formas de pago', 'Plantillas de impresión', 'Borrados'])
     expect(seccionesVisibles('salesperson')).toEqual([])
     expect(seccionesVisibles('technician')).toEqual([])

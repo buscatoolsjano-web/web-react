@@ -106,6 +106,7 @@ const TITULOS: Readonly<Record<string, string>> = {
   pendientes: 'Pendiente de entregar o de recibir',
   ranking_comercial: 'Ranking comercial',
   buscar_emails: 'Buscar correos',
+  mis_aprobaciones: 'Ver mis pedidos de aprobación',
 }
 
 /**
