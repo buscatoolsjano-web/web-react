@@ -718,6 +718,7 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
       asunto: texto('El asunto.'),
       texto: texto('El cuerpo del correo, con el saludo de cierre y sin nombre.'),
       cc: texto('Opcional. Con copia, separados por coma.'),
+      desde: texto('Opcional. Desde qué casilla mandarlo, por su dirección. Si no se pide, sale de la casilla propia de quien lo pide y, si no tiene, de la de la empresa.'),
     },
     obligatorios: ['para', 'asunto', 'texto'],
     rpc: 'asistente_preparar_email',

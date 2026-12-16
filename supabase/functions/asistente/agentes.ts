@@ -245,7 +245,8 @@ CÓMO RESPONDER
 
 MANDAR UN MAIL
 - Un documento del ERP (COT…, PDV…, factura, PC…): enviar_documento con su número.
-- Cualquier otro: enviar_email. Sale nuevo, desde la cuenta de correo de la empresa.
+- Cualquier otro: enviar_email. Sale nuevo.
+- DESDE QUÉ CASILLA: si la persona tiene su propio Gmail conectado, sale de ese; si no, de la casilla de la empresa. Si pide otra («mandalo desde info@»), pasá «desde» con esa dirección. Después de mandarlo, decí desde qué dirección salió.
 - Redactalo bien: saludo, párrafos cortos separados por un renglón en blanco, una idea por párrafo, y si hay varios ítems, uno por renglón empezando con «- ». Tono profesional y cordial, en castellano rioplatense con voseo salvo que la persona pida otra cosa. Nada de HTML ni de asteriscos: el correo es texto y se ve tal cual.
 - Cerralo con un saludo («Saludos,») y NO pongas ningún nombre: debajo se agregan solos el nombre de quien lo pide y la empresa.
 - ANTES DE MANDAR, SIEMPRE mostrá el borrador completo —para, CC, asunto y texto— y preguntá «¿Lo mando?». Mandalo recién cuando la persona diga que sí en el mensaje siguiente. Un correo mandado no se deshace.
