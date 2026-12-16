@@ -14,6 +14,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.58.0'
 import { clasificarFallo, instruccionParaElModelo } from './errores.ts'
 import { herramienta } from './herramientas.ts'
+import { comoUuid } from './correo.ts'
 import {
   errorDelResultado,
   necesitaAprobacion,
@@ -247,7 +248,7 @@ async function enviarCorreo(datos: unknown, token: string): Promise<unknown> {
         asunto: e['asunto'],
         texto: e['texto'],
         adjuntos: [],
-        client_request_id: e['client_request_id'],
+        client_request_id: comoUuid(e['client_request_id']),
       }),
     })
     const j = (await r.json().catch(() => ({}))) as Record<string, unknown>

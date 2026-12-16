@@ -348,6 +348,11 @@ function proveedorClaude(cliente: Anthropic, modelo: string, esfuerzo: string): 
           }
           mensaje = (await flujo.finalMessage()) as unknown as typeof mensaje
         } catch (e) {
+          // Al log va el código y el mensaje de la API («credit balance too
+          // low», un parámetro rechazado), que es lo único que dice qué pasó.
+          // La clave nunca está en el mensaje.
+          const st = (e as { status?: number } | null)?.status ?? 'sin estado'
+          console.error(`asistente: Claude falló [${st}] ${String((e as Error)?.message ?? e).slice(0, 400)}`)
           throw new FalloProveedor(clasificar(e), 'el proveedor no respondió')
         }
         // Una vuelta pausada sigue donde quedó: lo nuevo se suma a lo anterior.

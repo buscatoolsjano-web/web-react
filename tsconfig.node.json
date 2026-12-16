@@ -37,6 +37,8 @@
     "supabase/functions/asistente/bucle.test.ts",
     "supabase/functions/asistente/claude.ts",
     "supabase/functions/asistente/claude.test.ts",
+    "supabase/functions/asistente/correo.ts",
+    "supabase/functions/asistente/correo.test.ts",
     // La API del ERP para ChatGPT (Fase 67 · E1). Igual que arriba: `index.ts`
     // usa `Deno` y `npm:` y queda afuera; lo puro entra. El script que escribe
     // los documentos OpenAPI entra también porque si no, ESLint no tiene con
