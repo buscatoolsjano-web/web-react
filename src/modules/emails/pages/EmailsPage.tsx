@@ -229,6 +229,20 @@ function Bandeja() {
                 Cerrar sesión
               </Button>
             ) : null}
+            {/* Una casilla más (2026-12-16): antes el botón de conectar sólo
+                salía con la empresa sin casillas, así que no había forma de
+                sumar el Gmail propio al lado de info@. Si la casilla ya estaba
+                creada a nombre de alguien, al conectarla sigue siendo suya. */}
+            {esAdmin && cuentas.data && cuentas.data.length > 0 ? (
+              <Button
+                variant="ghost"
+                icon={<Icon name="mail" size={16} />}
+                onClick={conectar}
+                loading={conectando}
+              >
+                {conectando ? 'Abriendo Google…' : 'Conectar otro Gmail'}
+              </Button>
+            ) : null}
             <LinkButton
               to="/emails/redactar"
               variant="primary"
@@ -326,6 +340,12 @@ function Bandeja() {
       {desconectar.error ? (
         <Alert tone="danger" role="alert" title="No se pudo cerrar la sesión">
           <p>{desconectar.error.message}</p>
+        </Alert>
+      ) : null}
+      {/* El error de «Conectar otro Gmail»; el de la bandeja vacía va abajo. */}
+      {errorConectar && cuentas.data && cuentas.data.length > 0 ? (
+        <Alert tone="danger" role="alert" title="No se pudo iniciar la conexión">
+          <p>{errorConectar}</p>
         </Alert>
       ) : null}
 
