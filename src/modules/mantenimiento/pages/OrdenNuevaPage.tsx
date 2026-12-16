@@ -27,7 +27,9 @@ const hoy = () => new Date().toISOString().slice(0, 10)
 export function OrdenNuevaPage() {
   const navegar = useNavigate()
   const [params] = useSearchParams()
-  const equipoPrevio = params.get('eq')
+  // La ficha completa manda `?eq=`; el listado y la ficha rápida, `?activo=`. Antes
+  // sólo se leía `eq` y desde el listado la orden abría con el equipo vacío.
+  const equipoPrevio = params.get('eq') ?? params.get('activo')
   const { activa } = useEmpresa()
   const companyId = activa?.companyId ?? null
   const permisos = permisosDe(activa)

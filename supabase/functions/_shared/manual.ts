@@ -160,10 +160,15 @@ export const MANUAL: readonly PaginaManual[] = [
   {
     ruta: '/ventas/pedidos/nuevo',
     titulo: 'Nuevo pedido',
-    queEs: 'Cargar un pedido de venta directo, sin cotización previa.',
+    queEs:
+      'Cargar un pedido de venta directo, sin cotización previa. Se llega desde Ventas → Pedidos con «Nuevo pedido», o desde la ficha de un cliente. Sólo los administradores y los empleados pueden crear pedidos. La mayoría de los pedidos nacen de una cotización aceptada.',
     pasos: [
-      'Elegí el cliente, la moneda (en «Más información») y agregá los productos.',
-      '«Crear pedido». Nace en borrador: confirmalo cuando esté listo.',
+      'En «Datos del documento», elegí el cliente: se completan solos el vendedor, la tarifa, la forma de pago, la moneda, el contacto y la dirección que tenga cargados. Escribí el «Título», que es obligatorio.',
+      'La moneda se elige en la pestaña «Más información». Si falta, la pestaña dice «Más información · falta la moneda» y en las líneas aparece el botón «Elegir moneda».',
+      'Para agregar líneas: «Añadir producto» (buscador del catálogo), «Nueva línea» (una línea escrita a mano) o «Nuevo capítulo» (un título que agrupa las líneas de abajo).',
+      'Cuando no falta nada, tocá «Crear pedido». Mientras tanto, abajo dice qué falta: el cliente, la moneda o el título. El pedido se crea en borrador; después, en el pedido, «Confirmar pedido».',
+      'Si aparece el aviso de que la numeración la lleva el sistema anterior (STEL), no se puede crear con esa serie. Si hay más de una serie, elegí una que se emita desde el ERP.',
+      '«Cancelar» vuelve a Pedidos sin crear nada. Si cargaste algo, primero te pregunta.',
     ],
   },
   {
@@ -202,8 +207,15 @@ export const MANUAL: readonly PaginaManual[] = [
   {
     ruta: '/ventas/pendiente-entregar',
     titulo: 'Pendiente de entregar',
-    queEs: 'Lo vendido que todavía no se entregó, ordenado por lo que hay que hacer primero.',
-    pasos: ['Abrí el pedido de cada renglón para generar su nota de entrega.'],
+    queEs:
+      'Lo vendido que todavía no se entregó, producto por producto y ordenado por lo que hay que hacer. Está en Ventas → Pendiente de entregar. Es para consultar: las notas de entrega se hacen desde cada pedido.',
+    pasos: [
+      'Arriba hay tres tarjetas: «Pedir al proveedor» (se vendió y no hay stock ni compra que lo cubra), «Esperando al proveedor» (ya está comprado) y «Listo para entregar» (hay stock). Tocá una para ver sólo esos productos, y tocala de nuevo para volver a ver todo.',
+      'Cada renglón dice qué hacer: «Pedí N», «Llegan N» o «Entregá N ya». También dice para qué cliente es y hace cuánto espera. Lo que espera hace 30 días o más se marca en rojo, y lo que más espera sale primero.',
+      'Tocá un producto para ver los pedidos de donde sale: cuánto se vendió, cuánto se entregó, cuánto falta y el «Stock disponible hoy».',
+      'Para entregar, tocá el número del pedido. En el pedido, «Generar nota de entrega».',
+      'Con «Pedidos desde» elegís cuánto tiempo atrás mirar («3 meses», «6 meses», «1 año» o «Todo»). El buscador encuentra por producto, cliente o número de pedido.',
+    ],
   },
   {
     ruta: '/ventas/facturas',
@@ -218,11 +230,13 @@ export const MANUAL: readonly PaginaManual[] = [
   {
     ruta: '/ventas/facturas/:id',
     titulo: 'Factura',
-    queEs: 'Una factura de venta.',
+    queEs:
+      'Una factura de venta. Se genera desde el pedido y acá no se editan sus líneas. El comprobante fiscal lo emite AFIP a través de Tango: mientras no tenga ese número, la factura existe sólo en el ERP y su número es interno. Puede estar en Borrador, Emitida, Cobrada o Anulada.',
     pasos: [
-      'En borrador: cuando Tango emita el comprobante, «Cargar número fiscal».',
-      'Cuando el cliente paga: «Marcar cobrada».',
-      'Si se hizo por error y sigue en borrador: «Anular borrador».',
+      'En borrador: emití la factura en Tango y después tocá «Cargar número fiscal». Escribí el «Número fiscal» tal como figura en el comprobante (por ejemplo A-0001-00001234), revisá la «Fecha de emisión» y tocá «Marcar emitida». Deja de ser un borrador.',
+      'Cuando el cliente paga: «Marcar cobrada». El pedido queda como pagado.',
+      'Si el borrador se hizo por error: «Anular borrador». Se borra y el pedido vuelve a quedar para facturar. Una factura ya emitida no se anula acá: lleva nota de crédito.',
+      '«Ver / Imprimir» muestra la factura para imprimir. En «Datos de la factura», «Pedido de origen» lleva al pedido del que salió.',
     ],
   },
   {
@@ -239,10 +253,14 @@ export const MANUAL: readonly PaginaManual[] = [
   {
     ruta: '/compras/proveedores',
     titulo: 'Proveedores',
-    queEs: 'A quiénes les comprás.',
+    queEs:
+      'La lista de los proveedores, es decir, a quiénes les comprás. Está en Compras → Proveedores. La ven sólo los administradores y los empleados.',
     pasos: [
-      'Para cargar uno: «Nuevo proveedor».',
-      'Desde su ficha, «Nuevo pedido a este proveedor» arma un pedido de compra para él.',
+      'Para buscar uno, escribí en el buscador la razón social, el nombre comercial, la referencia o el email. Al lado podés elegir «Activos» o «Inactivos».',
+      'Los proveedores dados de baja no aparecen en la lista. Para verlos, marcá «Incluir dados de baja». «Sólo los marcados para revisión» deja solamente los que tienen alguna observación.',
+      'Para cargar uno nuevo, tocá «+ Nuevo proveedor».',
+      'Tocá un proveedor para abrir su ficha. Desde ahí, «Nuevo pedido a este proveedor» arma un pedido de compra para él.',
+      '«Exportar a CSV» baja lo que muestran los filtros. Si marcaste algunos proveedores, el botón pasa a decir «Exportar N a CSV» y baja sólo esos.',
     ],
   },
   {
@@ -299,8 +317,14 @@ export const MANUAL: readonly PaginaManual[] = [
     ruta: '/compras/recepciones',
     titulo: 'Notas de entrega de proveedor',
     queEs:
-      'La mercadería que te llega de un proveedor. Al confirmarlas entra el stock. Salen de un pedido de compra confirmado.',
-    pasos: ['Para hacer una: abrí el pedido de compra y tocá «Recibir mercadería».'],
+      'La mercadería que te llegó de los proveedores. El stock entra cuando se confirma la nota. Estas notas no se crean acá: salen de un pedido de compra confirmado. Está en Compras → Notas de entrega de proveedor, sólo para administradores y empleados.',
+    pasos: [
+      'Para hacer una: abrí el pedido de compra confirmado y tocá «Recibir todo» si llegó todo, o «Recibir una parte» para cargar las cantidades.',
+      'Para encontrar una: buscá por número (NTEP…) o filtrá por proveedor, por estado («Borradores» o «Confirmadas») y por fecha («Desde» y «Hasta»). Si la empresa tiene más de un depósito, también podés filtrar por depósito.',
+      'Una nota en borrador todavía no movió stock. Una confirmada ya sumó el stock.',
+      'Para borrar: marcá las notas y tocá «Eliminar N». Sólo se borran las que están en borrador, porque una confirmada ya movió stock.',
+      '«Exportar a CSV» baja la lista sin importes, porque estas notas no tienen precios.',
+    ],
     ver: [{ ruta: '/compras/pedidos', rotulo: 'Pedidos de compra' }],
   },
   {
@@ -315,18 +339,29 @@ export const MANUAL: readonly PaginaManual[] = [
   {
     ruta: '/compras/recepciones/:id',
     titulo: 'Nota de entrega de proveedor',
-    queEs: 'Lo que llegó de un proveedor.',
+    queEs:
+      'Lo que llegó de un proveedor en una entrega. Mientras está en borrador se puede corregir y todavía no movió stock. Una vez confirmada, suma el stock y ya no se puede editar ni borrar.',
     pasos: [
-      'En borrador: revisá las cantidades y confirmala. Recién ahí entra el stock.',
-      'Si se cargó mal: «Anular recepción» descuenta lo que sumó.',
-      'Después: «Facturar lo recibido».',
+      'En borrador: «Editar» deja cambiar el depósito, la «Fecha en que llegó», el número de la «Nota de entrega del proveedor» (el papel que trajo, es opcional), las notas y las cantidades. «Recibir todo lo pendiente» completa todas las líneas con lo que falta. Después, «Guardar cambios». No se puede anotar más de lo que falta recibir del pedido.',
+      'Las cantidades de un borrador no quedan reservadas: si antes se confirma otra nota de las mismas líneas, ésta va a fallar por recibir más de lo pedido.',
+      'Para que entre el stock: «Confirmar nota de entrega» y después «Confirmar y sumar stock». Desde ese momento queda congelada: no vuelve a borrador ni se borra.',
+      'Si llegó algo comprado para una venta, aparece el aviso «Ya se puede entregar» con los pedidos de los clientes. Abrí cada pedido y hacé su nota de entrega.',
+      'Para seguir con la compra, usá el botón del paso siguiente, por ejemplo «Facturar lo recibido». «Imprimir» sale sin importes.',
+      'Si se cargó mal: en borrador, «Borrar borrador». Si ya está confirmada, «Anular nota de entrega», con un motivo: descuenta del stock lo que sumó. No se puede anular si la mercadería ya salió, ni si está en una factura de proveedor sin anular (primero hay que anular esa factura). Una vez anulada, «Eliminar» la saca de la lista.',
     ],
   },
   {
     ruta: '/compras/pendiente-recibir',
     titulo: 'Pendiente de recibir',
-    queEs: 'Lo pedido a proveedores que todavía no llegó, por producto, y cuándo llega.',
-    pasos: ['Abrí el pedido de cada renglón para registrar lo que va llegando.'],
+    queEs:
+      'Lo que les pediste a los proveedores y todavía no llegó, producto por producto: cuánto es para ventas (ya hay un cliente esperando), cuánto es para stock y cuándo llega. Está en Compras → Pendiente de recibir, sólo para administradores y empleados. Es para consultar: acá no se registra nada ni se mueve stock.',
+    pasos: [
+      'Arriba elegí desde cuándo mirar los pedidos en «Pedidos desde»: «3 meses», «6 meses», «1 año» o «Todo». Para encontrar un producto, buscalo por referencia o nombre.',
+      'Las tarjetas de arriba sirven de filtro: «productos atrasados», «u. esperadas por clientes» y «productos sin fecha de llegada». Tocá una para filtrar y tocala de nuevo para sacar el filtro.',
+      'Los colores de la barra de cada producto: «Recibido», «Por recibir · para ventas», «Por recibir · para stock» y, en rojo, «Atrasado» (la fecha de llegada estimada ya pasó).',
+      'Tocá un producto para ver de qué pedidos de compra viene, con el proveedor, la fecha de llegada y cuánto falta.',
+      'Para registrar lo que llegó, tocá el número del pedido. Se abre el pedido de compra y ahí usás «Recibir todo» o «Recibir una parte».',
+    ],
   },
   {
     ruta: '/compras/facturas',
@@ -362,17 +397,28 @@ export const MANUAL: readonly PaginaManual[] = [
     ruta: '/mantenimiento/activos',
     titulo: 'Equipos',
     queEs:
-      'Las máquinas de los clientes que entran a mantenimiento, cada una con su número de serie y su historia.',
+      'Las máquinas de los clientes que entran a mantenimiento, cada una con su referencia, su número de serie y su historia. Está en Mantenimiento → Equipos, y la ven los administradores y los empleados.',
     pasos: [
-      'Para cargar uno: «Nuevo equipo».',
-      'Desde la ficha del equipo se abre una orden de servicio.',
+      'Para encontrar un equipo: escribí en el buscador la serie, la referencia, la etiqueta, la marca o el modelo, o filtrá con los desplegables («Todos los clientes», marcas, modelos, tipos y «Estado del equipo»). También podés buscar dentro de una columna con la cajita «Buscar» que tiene debajo.',
+      'Los atajos de arriba de la tabla («Todos», «Con serie», «Sin serie», «Sin cliente») y los del estado de servicio («En espera», «Cotiz. pendiente», «En servicio», «OK») filtran de un toque. Si tocás otra vez un atajo de estado que ya está prendido, se apaga.',
+      'Tocá una fila para ver la «Ficha rápida» al costado. Desde ahí, «Abrir ficha» lleva a la ficha completa y «Ver historial» al historial anterior (STEL) del equipo, cuando lo tiene.',
+      'Para cargar uno: «Nuevo equipo». Para abrirle un trabajo: «Servicio» en su fila, «Nuevo servicio» en la ficha rápida o «Nueva orden» en su ficha completa; el equipo ya viene elegido.',
+      '«Exportar a CSV» y «Etiquetas QR» toman los equipos que muestran los filtros, no sólo la página que se ve. En las etiquetas elegís las «Copias por equipo» (1, 2, 3, 4 o 6). Escaneada con el celular, cada etiqueta abre la ficha del equipo, y para eso hay que tener la sesión iniciada en el sistema.',
     ],
   },
   {
     ruta: '/mantenimiento/activos/nuevo',
     titulo: 'Nuevo equipo',
-    queEs: 'El alta de una máquina de un cliente para seguir sus servicios.',
-    pasos: ['Elegí el cliente, el modelo y cargá el número de serie. Guardá.'],
+    queEs:
+      'El alta de una máquina de un cliente para seguir sus servicios. Se entra con «Nuevo equipo» desde Mantenimiento → Equipos, y sólo pueden cargarlos los administradores y los empleados.',
+    pasos: [
+      'La «Referencia» (EQ00001, EQ00002…) la pone el sistema al guardar: no se escribe.',
+      'Completá lo que tengas: «Número de serie», «Etiqueta interna», «Marca», «Modelo» y «Tipo de equipo». Ninguno es obligatorio. Si el número de serie ya existe en otro equipo, aparece un aviso con esos equipos, pero se puede guardar igual.',
+      'Si la herramienta está en el catálogo, tocá «Elegir del catálogo» y buscala por SKU, nombre o marca. Es opcional, y marca, modelo y tipo no se completan solos: se escriben como dice la chapa del equipo.',
+      'En «Dueño actual (opcional)» buscá el cliente. Puede quedar vacío y cambiarse después; cambiarlo no modifica las órdenes ya creadas.',
+      'Si corresponde, cargá «Garantía desde», «Garantía hasta» (no puede ser anterior al comienzo), marcá «Bajo contrato de mantenimiento» y agregá «Notas».',
+      'Tocá «Crear equipo». Te lleva a la ficha del equipo nuevo.',
+    ],
   },
   {
     ruta: '/mantenimiento/ordenes',
@@ -388,10 +434,15 @@ export const MANUAL: readonly PaginaManual[] = [
   {
     ruta: '/mantenimiento/ordenes/nueva',
     titulo: 'Nueva orden de servicio',
-    queEs: 'Abrir el trabajo sobre un equipo que entró al taller.',
+    queEs:
+      'Abrir el trabajo sobre un equipo que entró al taller, con todo lo del diagnóstico de ingreso. Se entra con «Nueva orden» desde Mantenimiento → Órdenes de servicio o desde un equipo, y sólo pueden crearlas los administradores y los empleados.',
     pasos: [
-      'Elegí el equipo (si no existe, cargalo antes en «Equipos»).',
-      'Contá cómo llegó y agregá fotos. Guardá: la orden arranca en diagnóstico.',
+      'En «Equipo» buscá por referencia (EQ000…), número de serie o etiqueta. Si no existe, cargalo antes en «Equipos». Si venís desde un equipo, ya viene elegido.',
+      '«Cliente de la orden» es obligatorio y se completa con el dueño actual del equipo. Revisalo bien: después de crear la orden no se puede cambiar. Si el equipo no tiene dueño, elegilo a mano.',
+      'En «Datos de ingreso» son obligatorios «Fecha de ingreso» (viene con la fecha de hoy) y «Tipo de servicio» (Correctivo, Preventivo, Revisión general, Calibración o Garantía). «Técnico / responsable», «Aprietes al ingresar», «Condición visual» y «Motivo de ingreso» se pueden dejar vacíos.',
+      'En «Fotos del ingreso» usá «Sacar foto», «Grabar video» (hasta 2 minutos) o «Adjuntar imagen o video»: imágenes de hasta 20 MB y videos de hasta 1 GB. Si YouTube no está conectado, sólo se guardan las fotos.',
+      'En «Diagnóstico de partes — estado al ingreso» marcá cada parte con OK, NOK o N/A según cómo llegó. Es opcional y se puede completar después desde la orden. Si tocás de nuevo la opción elegida, se desmarca. Abajo van las «Observaciones de diagnóstico».',
+      'Tocá «Crear orden». La orden nace abierta y en diagnóstico, y te lleva a ella.',
     ],
   },
   {
@@ -409,14 +460,27 @@ export const MANUAL: readonly PaginaManual[] = [
     ruta: '/mantenimiento/lotes',
     titulo: 'Lotes de cotización',
     queEs:
-      'Juntan las órdenes de un mismo cliente en un solo presupuesto: se aprueba de una vez y genera un solo pedido.',
-    pasos: ['«Nuevo lote», elegí el cliente y las órdenes que entran.'],
+      'Juntan las órdenes de un mismo cliente en un solo presupuesto: se manda en un PDF, se aprueba o se rechaza de una vez y genera un solo pedido de venta, con un capítulo por equipo. Está en Mantenimiento → Lotes de cotización, y la ven los administradores y los empleados.',
+    pasos: [
+      'Tocá «Nuevo lote» y buscá el cliente en «Cliente».',
+      'Aparecen las órdenes de ese cliente que están abiertas, con la cotización pendiente y fuera de otro lote, cada una con su total o «sin cotizar». Marcá las que entran.',
+      'Tocá «Crear el lote con …» (hace falta al menos una orden). Te lleva al lote.',
+      'Dentro del lote podés sumar más con «Agregar órdenes», mandarlo con «Enviar por mail», y después «Aprobar el lote» o «Rechazar el lote». Una vez aprobado, «Generar pedido de venta» arma un solo pedido en borrador.',
+      'La tabla muestra cada lote con su cliente, cantidad de equipos, total, estado y fecha. Tocá el número para abrirlo.',
+    ],
   },
   {
     ruta: '/mantenimiento/historico',
     titulo: 'Histórico',
-    queEs: 'Todos los servicios hechos, para consultar qué se le hizo a cada equipo.',
-    pasos: ['Cada renglón es un servicio terminado: equipo, técnico, fecha y mediciones.'],
+    queEs:
+      'Todas las órdenes de servicio en una tabla, para consultar qué se le hizo a cada equipo. Está en Mantenimiento → Histórico, y la ven los administradores y los empleados.',
+    pasos: [
+      'Cada renglón es una orden: número, equipo, fecha, tipo de servicio, técnico, el estado de carcasa, tornillos, embrague y firmware al diagnóstico (OK, NOK o N/A), aprietes, Cp y Cpk del torque, horas de trabajo y estado.',
+      'Por defecto aparecen todas, también las abiertas. Para ver sólo los servicios terminados, marcá «Sólo cerradas».',
+      'Tocá el número para abrir la orden, o la referencia del equipo para ir a su ficha.',
+      '«Exportar a CSV» baja lo que se está viendo, con el número de serie y el cliente agregados.',
+      'Cp y Cpk dicen «N/D» cuando la orden no tiene mediciones de torque.',
+    ],
   },
 
   // ── Comunicación ────────────────────────────────────────────────────────
@@ -434,42 +498,83 @@ export const MANUAL: readonly PaginaManual[] = [
   {
     ruta: '/whatsapp',
     titulo: 'WhatsApp',
-    queEs: 'Las conversaciones del número de WhatsApp de la empresa.',
-    pasos: ['Elegí una conversación de la izquierda para leerla y contestar.'],
+    queEs:
+      'Las conversaciones del número de WhatsApp de la empresa, con los datos del cliente al lado. Está en Comunicación → WhatsApp y la ven el Administrador, el Empleado y el Vendedor; el vendedor ve sólo las conversaciones que tiene asignadas.',
+    pasos: [
+      'Elegí una conversación de la izquierda para leerla. Arriba filtrás: «Todos», «No leídos», «Sin asignar» o «Míos».',
+      'Para contestar, escribí abajo y tocá «Enviar» (Enter también manda; Shift+Enter hace otro renglón). WhatsApp deja escribir libremente sólo durante 24 horas desde el último mensaje del cliente: si dice «Ventana cerrada», no se puede escribir en esa conversación.',
+      'A la derecha, la pestaña «Contacto» muestra el cliente vinculado, con «Abrir cliente», «Ver cotizaciones» y «Ver pedidos». Si dice «Sin vincular», el número no coincide con un solo cliente y no se vincula solo.',
+      'Para hacerte cargo: «Asignarme»; para soltarla: «Quitar asignación». Asignar lo pueden hacer el Administrador y el Empleado.',
+      'La pestaña «IA» arma un resumen con «Generar resumen» (o «Actualizar resumen») y lista los pendientes que encontró; cada uno se cierra con «Resolver» o «Descartar».',
+      'El botón «Informes» de arriba lleva a los informes de las conversaciones.',
+    ],
   },
   {
     ruta: '/chat',
     titulo: 'Chat',
-    queEs: 'Mensajes entre la gente del equipo.',
-    pasos: ['Elegí a una persona para escribirle.'],
+    queEs:
+      'Mensajes entre la gente de la empresa; no sale hacia clientes. Está en Comunicación → Chat y lo usan el Administrador, el Empleado, el Vendedor y el Técnico.',
+    pasos: [
+      'A la izquierda están todas las personas del equipo, hayas hablado con ellas o no. Tocá una para abrir la conversación.',
+      'Escribí en «Escribí un mensaje…» y tocá «Enviar». Enter manda; Shift+Enter hace otro renglón.',
+      'El número al lado de un nombre son los mensajes sin leer. Debajo del nombre de la persona abierta se ve cuándo se conectó por última vez.',
+      'Los mensajes no se pueden editar ni borrar.',
+      'Si aparece «La actualización en vivo se desconectó», tocá «Reconectar»: hasta entonces los mensajes nuevos no aparecen solos.',
+    ],
   },
 
   // ── Análisis y web ──────────────────────────────────────────────────────
   {
     ruta: '/informes',
     titulo: 'Informes',
-    queEs: 'Cómo viene la actividad comercial y el stock: rankings, evolución y alertas.',
-    pasos: ['Arriba elegís qué mirar y en qué moneda.'],
+    queEs:
+      'Cómo viene la actividad comercial y el stock: lo cotizado, lo pedido y lo entregado de cada mes, comparado con el mes anterior, rankings y movimientos de stock. Está en Análisis → Informes y la ven el Administrador y el Empleado.',
+    pasos: [
+      'Arriba elegís la pestaña: «Comercial», «Clientes» o «Stock».',
+      'En «Comercial» elegí el «Mes» («Mes en curso» vuelve al actual) y la moneda. Cada moneda se muestra por separado: nunca se suman ni se convierten.',
+      'Los cuadros «Cotizado», «Pedidos» y «Entregado» muestran el total y la diferencia con el mes anterior; «Ver los … documentos» abre exactamente los documentos que forman ese número.',
+      'En «Rankings» elegís «Clientes» o «Productos», qué «Documentos» contar y el período.',
+      'Para llevarlo a Excel: elegí qué bajar en «Exportar» y tocá «CSV». El ranking se baja con «Exportar ranking completo (CSV)».',
+      '«Actualizar» vuelve a leer todo. Informes sólo muestra: no corrige nada.',
+    ],
   },
   {
     ruta: '/web',
     titulo: 'Web',
-    queEs: 'Lo que pasa en el sitio público: visitas, consultas y qué se muestra.',
-    pasos: ['«Visibilidad» decide qué productos ven los clientes en el sitio.'],
+    queEs:
+      'Las métricas del sitio público: visitas, visitantes, consultas recibidas y pendientes. Es «Métricas», en el grupo Web del menú, junto a «Consultas del sitio» y «Visibilidad». La ven el Administrador y el Empleado, y sólo aparece en las empresas que tienen sitio público.',
+    pasos: [
+      'Elegí el período arriba: «7 días», «30 días» o «90 días».',
+      'Los cuadros muestran «Visitas», «Visitantes únicos», «Consultas recibidas» y «Consultas pendientes».',
+      'Abajo: «Visitas y consultas por día», «Páginas más vistas» y «Productos más pedidos» (los que más se pidieron para cotizar en el sitio).',
+      'Para contestar las consultas, andá a «Consultas del sitio»; para elegir qué productos se muestran, a «Visibilidad».',
+    ],
   },
   {
     ruta: '/web/visibilidad',
     titulo: 'Visibilidad',
-    queEs: 'Qué productos ven los clientes en el sitio público. Ocultar no borra: sigue en el catálogo del ERP.',
-    pasos: ['Buscá un producto o andá «Por categoría», y elegí si se muestra o no en el sitio.'],
+    queEs:
+      'Qué productos ven los clientes en el sitio público y qué foto de portada tiene cada categoría. Está en Web → Visibilidad y la ven el Administrador y el Empleado. Ocultar no borra: el producto sigue en el catálogo del ERP.',
+    pasos: [
+      'Para un producto puntual: en «Buscar un producto» escribí al menos dos letras de la referencia o el nombre, y tildá o destildá la casilla. Al lado dice «En la web» u «Oculto».',
+      'Para una categoría entera: en «Por categoría», «Mostrar todo» u «Ocultar todo». La columna «En la web» dice cuántos se ven sobre el total.',
+      'Para cambiar la foto de portada de una categoría: «Modificar foto» y elegí un producto de la categoría (su foto pasa a ser la portada), o «Subir una imagen propia». «Quitar la foto» la saca.',
+    ],
   },
 
   // ── Configuración ───────────────────────────────────────────────────────
   {
     ruta: '/configuracion/empresa',
     titulo: 'Datos de la empresa',
-    queEs: 'Los datos que salen en los documentos impresos: nombre, CUIT, dirección, contacto y logo.',
-    pasos: ['Completá los datos y el logo, y guardá. Es lo primero que conviene hacer en una empresa nueva.'],
+    queEs:
+      'Los datos que salen en los documentos impresos: nombre, CUIT, dirección, contacto, color y logo. Está en Configuración → Empresa. La ven el Administrador y el Empleado, pero sólo el administrador puede cambiarla: el empleado la ve como «Sólo lectura».',
+    pasos: [
+      'Es lo primero que conviene completar en una empresa nueva.',
+      'Completá «Nombre comercial» (obligatorio), «Razón social», «CUIT / NIF», «Email», «Teléfono», «Sitio web» y «Dirección completa» (calle, ciudad, código postal, provincia y país en un solo campo). Después tocá «Guardar cambios»; «Deshacer cambios» vuelve atrás lo que no guardaste.',
+      'Logo: «Subir logo» (o «Reemplazar logo») y después «Guardar logo». PNG, JPEG o WEBP, hasta 2 MB. Sale en el encabezado y en cotizaciones, pedidos y notas de entrega. «Quitar logo» lo borra.',
+      'La clave interna, la moneda base y el estado no se cambian desde acá.',
+      'Si otra persona guardó mientras editabas, no se pisa nada: tocá «Descartar mis cambios y recargar» y volvé a cargar lo tuyo.',
+    ],
   },
   {
     ruta: '/configuracion/usuarios',
@@ -478,7 +583,7 @@ export const MANUAL: readonly PaginaManual[] = [
       'Quién entra al sistema y con qué rol. Está en Configuración → Usuarios, y la ve cualquier administrador de la empresa.',
     pasos: [
       'Para sumar a alguien: tocá «Invitar usuario», escribí su email (el nombre es opcional), elegí su «Rol en» la empresa y tocá «Invitar». Le llega un mail para entrar.',
-      'Los roles son: Administrador (todo, incluida la configuración), Empleado, Vendedor y Técnico (mantenimiento).',
+      'Los roles son: Administrador (todo, incluida la configuración), Empleado, Vendedor y Técnico.',
       'Para cambiarle el rol a alguien, elegilo en su fila. Si la invitación no llegó, en su fila está «Reenviar invitación».',
       'Siempre tiene que quedar al menos un administrador activo: al último no se le puede sacar el rol.',
     ],
@@ -495,20 +600,38 @@ export const MANUAL: readonly PaginaManual[] = [
   {
     ruta: '/configuracion/formas-de-pago',
     titulo: 'Formas de pago',
-    queEs: 'Las opciones que aparecen en el desplegable «Forma de pago» de los documentos.',
-    pasos: ['Desde acá se agregan opciones y se desactivan las que ya no se usan.'],
+    queEs:
+      'Las opciones del desplegable de forma de pago. Hay dos listas: «Ventas» (cotizaciones y pedidos de venta) y «Compras» (proveedores y pedidos de compra). Está en Configuración → Formas de pago y la ven el Administrador y el Empleado.',
+    pasos: [
+      'Elegí la lista arriba: «Ventas» o «Compras».',
+      'Para agregar una: «Nueva forma de pago», escribí el nombre (por ejemplo «30 días») y «Crear». Pueden hacerlo el Administrador y el Empleado.',
+      'Renombrar, desactivar y eliminar es sólo del administrador: «Renombrar», «Desactivar» (deja de ofrecerse y se puede «Reactivar» después) o «Eliminar» (desaparece de la lista).',
+      'Los documentos guardan el texto, así que renombrar o eliminar no cambia los documentos ya hechos. La columna «En documentos» dice cuántas veces se usó; si se usó mucho, conviene desactivarla en vez de eliminarla.',
+    ],
   },
   {
     ruta: '/configuracion/borrados',
     titulo: 'Borrados',
-    queEs: 'Todo lo que se borró, con quién, cuándo, el motivo y una copia de lo que decía.',
-    pasos: ['Se consulta; no se edita.'],
+    queEs:
+      'Todo lo que se borró o se dio de baja en la empresa: qué, cuándo, quién, por qué y una copia de lo que decía. Está en Configuración → Borrados y la ven el Administrador y el Empleado. Es de sólo lectura.',
+    pasos: [
+      'Buscá por número, nombre o motivo, o elegí en «Tipo» qué clase de cosa buscás («Todo» muestra todo).',
+      'Cada renglón dice «Cuándo», «Qué», la «Acción» («Borrado» o «Baja»), «Quién» y «Por qué».',
+      '«Ver lo que decía» muestra la copia de cómo estaba antes de borrarse.',
+      'No hay botón para recuperar: si se borró por error, usá esa copia para cargarlo de nuevo a mano. El registro no se puede editar ni borrar.',
+    ],
   },
   {
     ruta: '/configuracion/modulos',
     titulo: 'Módulos',
-    queEs: 'Qué secciones tiene habilitadas la empresa.',
-    pasos: ['Un administrador general prende o apaga cada módulo. Lo apagado desaparece del menú.'],
+    queEs:
+      'Qué secciones tiene la empresa en la que estás (Compras, Mantenimiento, WhatsApp, Informes…). Inicio, catálogo, clientes, cotizaciones y configuración están siempre. Sólo la ve un administrador general, en Configuración → Módulos: ser administrador de una empresa no alcanza.',
+    pasos: [
+      '«Todos los módulos» deja todo prendido, incluidos los módulos que se agreguen más adelante.',
+      'Para elegir uno por uno, destildá «Todos los módulos» y marcá los que van en «Módulos habilitados».',
+      '«Usar los de distribuidor» marca los que trae un distribuidor nuevo: «Pedidos y entregas» y «Emails».',
+      'Tocá «Guardar». Lo que se apaga desaparece del menú y el sistema no deja usarlo.',
+    ],
   },
 ]
 
