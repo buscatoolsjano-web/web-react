@@ -5,9 +5,10 @@
  *
  * ── LA REGLA ────────────────────────────────────────────────────────────────
  *
- * Una herramienta SENSIBLE, pedida desde un agente EXTERNO (Muse, ChatGPT,
- * Grok: `erp-api` y `erp-mcp`) por alguien que NO es administrador de esa
- * empresa, no se ejecuta: queda en la cola y la aprueba un administrador.
+ * Una herramienta SENSIBLE, pedida por alguien que NO es administrador de esa
+ * empresa —desde el Asistente del ERP o desde un agente externo (ChatGPT,
+ * Grok: `erp-api` y `erp-mcp`)—, no se ejecuta: queda en la cola y la
+ * aprueba un administrador.
  *
  * - Sensible = sale hacia afuera (un mail, un WhatsApp), toca plata (precio,
  *   costo, facturas) o toca el stock sin una mercadería de por medio, o cambia
@@ -15,8 +16,9 @@
  * - Los borradores NO frenan: crear o editar una cotización, un pedido de
  *   compra o un cliente se puede corregir antes de que salga. Un descuento
  *   raro en una cotización se ve igual al aprobar el envío.
- * - El Asistente de adentro del ERP no frena: ahí la persona está mirando la
- *   pantalla. Igual queda en el registro.
+ * - El Asistente de adentro del ERP frena igual que los externos (2026-12-16):
+ *   pasó a ser la puerta principal del personal, y que la persona esté mirando
+ *   la pantalla no cambia que un mail a un cliente no se deshace.
  * - El administrador no frena: sería pedirse permiso a sí mismo. Igual queda
  *   en el registro.
  *
@@ -30,6 +32,7 @@ export type Origen = 'asistente' | 'api' | 'mcp' | 'aprobacion'
 /** Las herramientas que frenan, con cómo se las nombra al pedir el OK. */
 export const SENSIBLES: Readonly<Record<string, string>> = {
   enviar_documento: 'Enviar un documento por mail',
+  enviar_email: 'Enviar un mail',
   enviar_whatsapp: 'Enviar un WhatsApp',
   cambiar_estado: 'Cambiar el estado de un documento',
   actualizar_producto: 'Cambiar precio, costo o nombre de un producto',
@@ -39,7 +42,7 @@ export const SENSIBLES: Readonly<Record<string, string>> = {
 }
 
 export function necesitaAprobacion(p: { herramienta: string; origen: Origen; rol: string | null | undefined }): boolean {
-  if (p.origen !== 'api' && p.origen !== 'mcp') return false
+  if (p.origen === 'aprobacion') return false
   if (p.rol === 'admin') return false
   return Object.hasOwn(SENSIBLES, p.herramienta)
 }

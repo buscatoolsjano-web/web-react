@@ -10,7 +10,7 @@ import {
 
 describe('qué frena para aprobación', () => {
   it('una sensible desde un agente externo de alguien que no es admin, frena', () => {
-    for (const origen of ['api', 'mcp'] as const) {
+    for (const origen of ['api', 'mcp', 'asistente'] as const) {
       for (const rol of ['employee', 'seller', 'technician', null]) {
         expect(necesitaAprobacion({ herramienta: 'enviar_documento', origen, rol })).toBe(true)
       }
@@ -21,8 +21,9 @@ describe('qué frena para aprobación', () => {
     expect(necesitaAprobacion({ herramienta: 'enviar_documento', origen: 'mcp', rol: 'admin' })).toBe(false)
   })
 
-  it('el Asistente de adentro del ERP y la ejecución de una aprobación no frenan', () => {
-    expect(necesitaAprobacion({ herramienta: 'enviar_documento', origen: 'asistente', rol: 'seller' })).toBe(false)
+  it('el Asistente de adentro del ERP frena igual; la ejecución de una aprobación no', () => {
+    expect(necesitaAprobacion({ herramienta: 'enviar_email', origen: 'asistente', rol: 'seller' })).toBe(true)
+    expect(necesitaAprobacion({ herramienta: 'enviar_email', origen: 'asistente', rol: 'admin' })).toBe(false)
     expect(necesitaAprobacion({ herramienta: 'enviar_documento', origen: 'aprobacion', rol: 'seller' })).toBe(false)
   })
 

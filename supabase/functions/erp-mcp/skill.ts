@@ -225,13 +225,13 @@ antes de que exista.
 \`editar_cotizacion\`, \`cambiar_estado\`, \`convertir_a_pedido\`, \`crear_entrega\`,
 \`crear_factura\`, \`crear_cliente\`, \`editar_cliente\`, \`crear_pedido_compra\`,
 \`registrar_recepcion\`, \`registrar_factura_proveedor\`, \`actualizar_producto\`,
-\`ajustar_stock\`, \`enviar_documento\`
+\`ajustar_stock\`, \`enviar_documento\`, \`enviar_email\`
 
 Todo se nombra por **número** (COT…, PDV…, PC…), **SKU** o **nombre**. Cada una
 hace lo mismo que el botón de la pantalla, con las mismas reglas.
 
 - **Antes de escribir, decí qué vas a hacer y pedí confirmación.** Más todavía con
-  \`enviar_documento\` (un correo no se deshace), \`ajustar_stock\` y cancelar.
+  \`enviar_documento\` y \`enviar_email\` (un correo no se deshace), \`ajustar_stock\` y cancelar.
 - El circuito de venta: cotización → \`convertir_a_pedido\` (queda confirmado) →
   \`crear_entrega\` (con \`confirmar=true\` descuenta stock) → \`crear_factura\`.
 - El de compra: \`crear_pedido_compra\` (con \`para_venta\` queda vinculado a la
@@ -241,6 +241,9 @@ hace lo mismo que el botón de la pantalla, con las mismas reglas.
 - En Torquetools la numeración de pedidos y remitos la lleva STEL: convertir y
   entregar desde acá no se puede, y la herramienta lo dice.
 - \`enviar_documento\` manda el detalle en el cuerpo del correo (sin PDF adjunto).
+- \`enviar_email\` manda un correo nuevo redactado libre, en texto: párrafos separados por un
+  renglón en blanco, cerrado con un saludo y SIN nombre (la firma se agrega sola). Antes, mostrá
+  el borrador entero —para, CC, asunto y texto— y esperá el OK.
 - \`enviar_whatsapp\` sólo llega a quien escribió en las últimas 24 h (regla de
   WhatsApp). Si la herramienta dice que la ventana está cerrada, decíselo así.
 - La sincronización con STEL corre sola una vez por día; desde acá no se lanza.
@@ -262,7 +265,7 @@ hace lo mismo que el botón de la pantalla, con las mismas reglas.
 
 \`mis_aprobaciones\`
 
-Si la persona no es administradora, mandar un documento o un WhatsApp, cambiar
+Si la persona no es administradora, mandar un correo, un documento o un WhatsApp, cambiar
 un estado, un precio o el stock, o facturar NO se hace en el momento: queda
 pedido y lo aprueba un administrador. La respuesta trae \`pendiente_de_aprobacion\`
 y un número.

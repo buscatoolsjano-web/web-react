@@ -62,6 +62,7 @@ export const EXPUESTAS: readonly string[] = [
   'actualizar_producto',
   'ajustar_stock',
   'enviar_documento',
+  'enviar_email',
   'enviar_whatsapp',
   // fotos de producto (Fase 248)
   'ver_fotos_producto',
@@ -106,6 +107,7 @@ export const ESCRITURAS: ReadonlySet<string> = new Set<string>([
   'actualizar_producto',
   'ajustar_stock',
   'enviar_documento',
+  'enviar_email',
   'enviar_whatsapp',
   'agregar_fotos',
   'foto_principal',
@@ -121,6 +123,7 @@ export const DESTRUCTIVAS: ReadonlySet<string> = new Set<string>([
   'cambiar_estado',
   'ajustar_stock',
   'enviar_documento',
+  'enviar_email',
   'enviar_whatsapp',
   'quitar_foto_producto',
 ])
@@ -330,7 +333,9 @@ export function herramientasDelGpt(agenteId: string): readonly string[] {
   }
 
   // Sin repetir, en el orden del catálogo —estable— y sólo lo que está expuesto.
-  return EXPUESTAS.filter((id) => juntas.includes(id))
+  // Y sin escrituras: los GPT de ChatGPT leen. Desde 2026-12-16 el Asistente de
+  // la web sí manda correos, y eso no tiene que filtrarse a los GPT.
+  return EXPUESTAS.filter((id) => juntas.includes(id) && !ESCRITURAS.has(id))
 }
 
 /**

@@ -31,6 +31,7 @@
  */
 import OpenAI from 'npm:openai@7.17.0'
 import Anthropic from 'npm:@anthropic-ai/sdk@1.21.0'
+import { agente } from './agentes.ts'
 import { herramientaParaClaude, interpretarClaude, mensajesParaClaude, type BloqueClaude } from './claude.ts'
 import type { LlamadaHerramienta, Mensaje, PedidoAlModelo, RespuestaModelo } from './bucle.ts'
 
@@ -270,6 +271,31 @@ const TIMEOUT_CLAUDE_MS = 120_000
 const MAX_TOKENS_CLAUDE = 16_000
 
 /**
+ * Buscar y leer en internet, para los agentes marcados `web` (Internet).
+ *
+ * Las corre Anthropic de su lado: no hay código nuestro que baje páginas, y
+ * el resultado vuelve en la misma respuesta. Los topes son el techo del gasto
+ * por vuelta: cada búsqueda se cobra aparte de los tokens.
+ */
+const HERRAMIENTAS_WEB: Record<string, unknown>[] = [
+  {
+    type: 'web_search_20260318',
+    name: 'web_search',
+    max_uses: 5,
+    user_location: { type: 'approximate', country: 'AR', timezone: 'America/Argentina/Buenos_Aires' },
+  },
+  { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 4, max_content_tokens: 20_000 },
+]
+
+/**
+ * Cuántas veces se retoma una vuelta que la API pausó (`pause_turn`).
+ *
+ * Pasa cuando las búsquedas de su lado llegan a su propio límite de pasos: se
+ * le devuelve lo que lleva y sigue. Con un tope, para no quedar en un bucle.
+ */
+const REANUDACIONES = 2
+
+/**
  * Claude, por la API de mensajes.
  *
  * - El pensamiento va siempre (adaptativo); lo que se regula es el esfuerzo.
@@ -283,12 +309,18 @@ const MAX_TOKENS_CLAUDE = 16_000
 function proveedorClaude(cliente: Anthropic, modelo: string, esfuerzo: string): Proveedor {
   const conReintento = modelo !== 'claude-haiku-5-5'
 
-  const pedir = (pedido: PedidoAlModelo) => ({
+  const pedir = (pedido: PedidoAlModelo, previo: readonly BloqueClaude[]) => ({
     model: modelo,
     max_tokens: MAX_TOKENS_CLAUDE,
     system: pedido.sistema,
-    messages: mensajesParaClaude(pedido.mensajes),
-    tools: pedido.herramientas.map((h) => herramientaParaClaude(h as Record<string, unknown>)),
+    messages: [
+      ...mensajesParaClaude(pedido.mensajes),
+      ...(previo.length > 0 ? [{ role: 'assistant', content: previo }] : []),
+    ],
+    tools: [
+      ...pedido.herramientas.map((h) => herramientaParaClaude(h as Record<string, unknown>)),
+      ...(agente(pedido.agenteId)?.web ? HERRAMIENTAS_WEB : []),
+    ],
     output_config: { effort: DERIVADORES.has(pedido.agenteId) ? 'low' : esfuerzo },
     cache_control: { type: 'ephemeral' },
     ...(conReintento
@@ -300,22 +332,30 @@ function proveedorClaude(cliente: Anthropic, modelo: string, esfuerzo: string): 
     nombre: 'anthropic',
     listo: true,
     async responder(pedido: PedidoAlModelo): Promise<RespuestaModelo> {
-      let mensaje: { content: BloqueClaude[]; stop_reason?: string | null }
-      try {
-        const flujo = cliente.beta.messages.stream(
-          pedir(pedido) as unknown as Parameters<typeof cliente.beta.messages.stream>[0],
-        )
-        if (pedido.onTexto) {
-          const avisar = pedido.onTexto
-          flujo.on('text', (pedazo: string) => {
-            if (pedazo !== '') avisar(pedazo)
-          })
+      let contenido: BloqueClaude[] = []
+      let motivo: string | null | undefined = null
+      for (let vez = 0; vez <= REANUDACIONES; vez++) {
+        let mensaje: { content: BloqueClaude[]; stop_reason?: string | null }
+        try {
+          const flujo = cliente.beta.messages.stream(
+            pedir(pedido, contenido) as unknown as Parameters<typeof cliente.beta.messages.stream>[0],
+          )
+          if (pedido.onTexto) {
+            const avisar = pedido.onTexto
+            flujo.on('text', (pedazo: string) => {
+              if (pedazo !== '') avisar(pedazo)
+            })
+          }
+          mensaje = (await flujo.finalMessage()) as unknown as typeof mensaje
+        } catch (e) {
+          throw new FalloProveedor(clasificar(e), 'el proveedor no respondió')
         }
-        mensaje = (await flujo.finalMessage()) as unknown as typeof mensaje
-      } catch (e) {
-        throw new FalloProveedor(clasificar(e), 'el proveedor no respondió')
+        // Una vuelta pausada sigue donde quedó: lo nuevo se suma a lo anterior.
+        contenido = [...contenido, ...(mensaje.content ?? [])]
+        motivo = mensaje.stop_reason
+        if (motivo !== 'pause_turn') break
       }
-      return interpretarClaude(mensaje.content ?? [], mensaje.stop_reason)
+      return interpretarClaude(contenido, motivo)
     },
   }
 }

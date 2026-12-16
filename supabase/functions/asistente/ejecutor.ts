@@ -242,7 +242,7 @@ async function enviarCorreo(datos: unknown, token: string): Promise<unknown> {
         ref_message_id: null,
         draft_id: null,
         para: e['para'],
-        cc: [],
+        cc: Array.isArray(e['cc']) ? e['cc'] : [],
         cco: [],
         asunto: e['asunto'],
         texto: e['texto'],
@@ -255,7 +255,7 @@ async function enviarCorreo(datos: unknown, token: string): Promise<unknown> {
     if (estado === 'enviado' || estado === 'en_curso') {
       return { enviado: true, estado, repetido: j['repetido'] === true, documento: d.documento, desde: d.desde, para: e['para'], asunto: e['asunto'] }
     }
-    console.error(`asistente: enviar_documento → API de correo ${r.status} ${JSON.stringify(j).slice(0, 200)}`)
+    console.error(`asistente: envío de correo → API de correo ${r.status} ${JSON.stringify(j).slice(0, 200)}`)
     return { error: `No se pudo mandar el correo${estado === 'incierto' ? ': no se sabe si salió, revisá Enviados en Gmail antes de reintentar' : ''}.` }
   } catch {
     return { error: 'No pude hablar con el servicio de correo. Probá de nuevo en un rato.' }
@@ -538,7 +538,7 @@ export function crearEjecutor(ctx: Contexto, bandeja?: Bandeja) {
     // Enviar por correo (Fase 244): la base arma el correo —cuenta, para,
     // asunto, texto— y acá se manda por la API de correo del ERP, con la
     // sesión de quien pregunta. Es la misma puerta que usa la pantalla.
-    if (nombre === 'enviar_documento') datos = await enviarCorreo(datos, ctx.token)
+    if (nombre === 'enviar_documento' || nombre === 'enviar_email') datos = await enviarCorreo(datos, ctx.token)
     // WhatsApp (Fase 245): por `whatsapp-send-message`, la única puerta por la
     // que sale uno, que vuelve a validar rol, cuenta y ventana de 24 h.
     if (nombre === 'enviar_whatsapp') datos = await enviarWhatsapp(datos, ctx.token)

@@ -705,6 +705,25 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
     fijos: ['company'],
     maxFilas: 1,
   },
+  {
+    id: 'enviar_email',
+    descripcion:
+      'MANDA un correo NUEVO redactado libre (no un documento del ERP: para eso, enviar_documento), ' +
+      'desde la cuenta de Gmail de la empresa. El texto va tal cual, en texto: párrafos separados por ' +
+      'un renglón en blanco, ítems con «- ». Cerralo con un saludo y sin nombre: el nombre de quien ' +
+      'lo pide y la empresa se agregan solos. Mostrale a la persona el borrador entero y pedí confirmación antes: un correo ' +
+      'mandado no se puede deshacer.',
+    parametros: {
+      para: texto('Destinatarios separados por coma.'),
+      asunto: texto('El asunto.'),
+      texto: texto('El cuerpo del correo, con el saludo de cierre y sin nombre.'),
+      cc: texto('Opcional. Con copia, separados por coma.'),
+    },
+    obligatorios: ['para', 'asunto', 'texto'],
+    rpc: 'asistente_preparar_email',
+    fijos: ['company'],
+    maxFilas: 1,
+  },
 
   {
     id: 'enviar_whatsapp',

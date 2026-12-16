@@ -221,14 +221,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
    * de cada consulta. Las dos siguen siendo obligatorias y las dos siguen
    * validándose con el token de quien pregunta.
    */
-  const [{ data: usuario }, { data: empresa }] = await Promise.all([
+  // Las membresías de ESA empresa que el token deja ver: la propia siempre, y
+  // las de los demás si es administrador. De ahí sale el rol, que decide si
+  // lo sensible pasa por la cola de aprobación (`aprobaciones.ts`).
+  const [{ data: usuario }, { data: empresa }, { data: membresias }] = await Promise.all([
     comoElUsuario.auth.getUser(),
     comoElUsuario.from('companies').select('id').eq('id', companyId).maybeSingle(),
+    comoElUsuario.from('company_memberships').select('user_id, role').eq('company_id', companyId),
   ])
 
   const userId = usuario?.user?.id ?? ''
   if (userId === '') return falla('sin_sesion', 'La sesión no es válida.', 401)
   if (!empresa) return falla('sin_empresa', 'Esa empresa no es tuya.', 403)
+  const rol = ((membresias ?? []) as { user_id: string; role: string }[]).find((m) => m.user_id === userId)?.role ?? null
 
   const proveedor = proveedorConfigurado()
 
@@ -327,7 +332,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           const r = await responder(
             {
               modelo: (pedido) => proveedor.responder(pedido),
-              ejecutar: crearEjecutor({ token, companyId, userId }, bandeja),
+              ejecutar: crearEjecutor({ token, companyId, userId, origen: 'asistente', rol }, bandeja),
               contexto,
               emitir: (e) => mandar(e.tipo, e),
             },
@@ -370,7 +375,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const r = await responder(
       {
         modelo: (pedido) => proveedor.responder(pedido),
-        ejecutar: crearEjecutor({ token, companyId, userId }, bandeja),
+        ejecutar: crearEjecutor({ token, companyId, userId, origen: 'asistente', rol }, bandeja),
         contexto,
       },
       mensajes,

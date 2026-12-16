@@ -13,6 +13,7 @@ import {
   SOLO_MCP,
 } from './logica'
 import { herramienta } from '../asistente/herramientas'
+import { todosLosAgentes } from '../asistente/agentes'
 
 const doc = documentoOpenAPI('https://ejemplo.supabase.co/functions/v1/erp-api')
 const paths = doc['paths'] as Record<string, Record<string, Record<string, unknown>>>
@@ -161,18 +162,24 @@ describe('el reparto de herramientas por GPT', () => {
   })
 
   /*
-   * ── QUE EL ASISTENTE DE LA WEB NO PUEDA ESCRIBIR ──────────────────────────
+   * ── QUÉ PUEDE ESCRIBIR EL ASISTENTE DE LA WEB ─────────────────────────────
    *
-   * `crear_cotizacion` está en el catálogo y expuesta hacia afuera, pero NO se
-   * le da a ningún agente de `agentes.ts`. No es un olvido: en la web la
-   * persona tiene el botón de la tarjeta, y el día que alguien agregue la
-   * herramienta a la lista de Ventas «para que sea más cómodo», el asistente
-   * de la pantalla pasaría a crear documentos sin que nadie lo decidiera.
+   * Hasta 2026-12-16 no escribía nada. Ahora manda correos (el pedido del
+   * personal es hacer todo desde el chat), con la cola de aprobación como
+   * resguardo para quien no es administrador. Cada escritura que se le da es
+   * una decisión: por eso la lista va explícita, y una que se agregue «para
+   * que sea más cómodo» rompe este test hasta que alguien la decida acá.
    */
-  it('ningún agente de la web tiene una herramienta que escriba', () => {
-    const deLosAgentes = new Set(gptsAArmar().flatMap((g) => g.herramientas))
+  it('el Asistente de la web escribe sólo lo decidido, y los GPT nada', () => {
+    const PERMITIDAS = new Set(['enviar_email', 'enviar_documento'])
+    const deLaWeb = new Set(todosLosAgentes().flatMap((a) => a.herramientas))
     for (const id of ESCRITURAS) {
-      expect(deLosAgentes.has(id), `${id} escribe y se la dieron a un agente de la web`).toBe(false)
+      if (PERMITIDAS.has(id)) continue
+      expect(deLaWeb.has(id), `${id} escribe y se la dieron a un agente de la web`).toBe(false)
+    }
+    const deLosGpt = new Set(gptsAArmar().flatMap((g) => g.herramientas))
+    for (const id of ESCRITURAS) {
+      expect(deLosGpt.has(id), `${id} escribe y se la dieron a un GPT`).toBe(false)
     }
   })
 
