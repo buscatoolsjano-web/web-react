@@ -4,7 +4,18 @@
  * La clave vive en los secrets de la Edge Function y no sale de acá: no se
  * devuelve, no se registra y no aparece en ningún mensaje de error.
  *
+ *   ASISTENTE_IA_PROVIDER = anthropic | openai | falso   (sólo el asistente)
  *   IA_PROVIDER   = openai | falso        (default: falso)
+ *
+ * `ASISTENTE_IA_PROVIDER` existe porque los secrets son de TODO el proyecto:
+ * la lectura de órdenes de compra, la de imágenes de clientes y WhatsApp miran
+ * `IA_PROVIDER` y sólo saben hablar con OpenAI. Cambiar ése para pasar el
+ * asistente a Claude las apagaría a las tres.
+ *
+ * Con Claude:
+ *   ANTHROPIC_API_KEY  = …
+ *   IA_MODELO_CLAUDE   = claude-opus-5-5          (default)
+ *   IA_ESFUERZO_CLAUDE = low | medium | high      (default: medium)
  *   OPENAI_API_KEY = …
  *   IA_MODELO     = gpt-5.6-luna          (default)
  *   IA_ESFUERZO   = none | low | medium   (default: low)
@@ -19,6 +30,8 @@
  * Cualquiera que abriera el código podía gastar la cuenta de OpenAI.
  */
 import OpenAI from 'npm:openai@7.17.0'
+import Anthropic from 'npm:@anthropic-ai/sdk@1.21.0'
+import { herramientaParaClaude, interpretarClaude, mensajesParaClaude, type BloqueClaude } from './claude.ts'
 import type { LlamadaHerramienta, Mensaje, PedidoAlModelo, RespuestaModelo } from './bucle.ts'
 
 const MODELO_POR_DEFECTO = 'gpt-5.6-luna'
@@ -248,6 +261,65 @@ function proveedorOpenAI(cliente: OpenAI, modelo: string, esfuerzo: string): Pro
   }
 }
 
+
+const MODELO_CLAUDE_POR_DEFECTO = 'claude-opus-5-5'
+const MODELOS_CLAUDE = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'] as const
+const ESFUERZOS_CLAUDE = ['low', 'medium', 'high'] as const
+/** Con pensamiento, una vuelta tarda más que con el otro proveedor. */
+const TIMEOUT_CLAUDE_MS = 120_000
+const MAX_TOKENS_CLAUDE = 16_000
+
+/**
+ * Claude, por la API de mensajes.
+ *
+ * - El pensamiento va siempre (adaptativo); lo que se regula es el esfuerzo.
+ *   El agente general sólo deriva, así que va al mínimo.
+ * - Caché de prompt automática: dentro de una consulta el bucle reenvía la
+ *   conversación entera en cada vuelta, y así esa parte se cobra a precio de
+ *   caché en vez de completa.
+ * - Si Claude rechaza un pedido por sus filtros de seguridad, la API lo
+ *   reintenta sola con otro modelo (`fallbacks`). Haiku no lo admite.
+ */
+function proveedorClaude(cliente: Anthropic, modelo: string, esfuerzo: string): Proveedor {
+  const conReintento = modelo !== 'claude-haiku-5-5'
+
+  const pedir = (pedido: PedidoAlModelo) => ({
+    model: modelo,
+    max_tokens: MAX_TOKENS_CLAUDE,
+    system: pedido.sistema,
+    messages: mensajesParaClaude(pedido.mensajes),
+    tools: pedido.herramientas.map((h) => herramientaParaClaude(h as Record<string, unknown>)),
+    output_config: { effort: DERIVADORES.has(pedido.agenteId) ? 'low' : esfuerzo },
+    cache_control: { type: 'ephemeral' },
+    ...(conReintento
+      ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }
+      : {}),
+  })
+
+  return {
+    nombre: 'anthropic',
+    listo: true,
+    async responder(pedido: PedidoAlModelo): Promise<RespuestaModelo> {
+      let mensaje: { content: BloqueClaude[]; stop_reason?: string | null }
+      try {
+        const flujo = cliente.beta.messages.stream(
+          pedir(pedido) as unknown as Parameters<typeof cliente.beta.messages.stream>[0],
+        )
+        if (pedido.onTexto) {
+          const avisar = pedido.onTexto
+          flujo.on('text', (pedazo: string) => {
+            if (pedazo !== '') avisar(pedazo)
+          })
+        }
+        mensaje = (await flujo.finalMessage()) as unknown as typeof mensaje
+      } catch (e) {
+        throw new FalloProveedor(clasificar(e), 'el proveedor no respondió')
+      }
+      return interpretarClaude(mensaje.content ?? [], mensaje.stop_reason)
+    },
+  }
+}
+
 /**
  * El proveedor falso: contesta siempre lo mismo y no llama a nada.
  *
@@ -276,8 +348,9 @@ const sinConfigurar = (nombre: string, detalle: string): Proveedor => ({
 
 /** El proveedor configurado. Sin configuración: el falso, nunca uno real. */
 export function proveedorConfigurado(): Proveedor {
-  const nombre = (Deno.env.get('IA_PROVIDER') ?? 'falso').trim()
+  const nombre = (Deno.env.get('ASISTENTE_IA_PROVIDER') ?? Deno.env.get('IA_PROVIDER') ?? 'falso').trim()
   if (nombre === 'falso') return proveedorFalso
+  if (nombre === 'anthropic') return claudeConfigurado()
   if (nombre !== 'openai') return sinConfigurar(nombre, 'proveedor desconocido')
 
   const clave = Deno.env.get('OPENAI_API_KEY')
@@ -294,6 +367,26 @@ export function proveedorConfigurado(): Proveedor {
 
   return proveedorOpenAI(
     new OpenAI({ apiKey: clave, timeout: TIMEOUT_MS, maxRetries: REINTENTOS }),
+    modelo,
+    esfuerzo,
+  )
+}
+
+function claudeConfigurado(): Proveedor {
+  const clave = Deno.env.get('ANTHROPIC_API_KEY')
+  if (!clave) return sinConfigurar('anthropic', 'falta la clave del proveedor')
+
+  const modelo = (Deno.env.get('IA_MODELO_CLAUDE') ?? MODELO_CLAUDE_POR_DEFECTO).trim()
+  if (!(MODELOS_CLAUDE as readonly string[]).includes(modelo)) {
+    return sinConfigurar('anthropic', 'modelo no habilitado')
+  }
+  const esfuerzo = (Deno.env.get('IA_ESFUERZO_CLAUDE') ?? 'medium').trim()
+  if (!(ESFUERZOS_CLAUDE as readonly string[]).includes(esfuerzo)) {
+    return sinConfigurar('anthropic', 'esfuerzo no habilitado')
+  }
+
+  return proveedorClaude(
+    new Anthropic({ apiKey: clave, timeout: TIMEOUT_CLAUDE_MS, maxRetries: REINTENTOS }),
     modelo,
     esfuerzo,
   )
