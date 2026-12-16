@@ -474,8 +474,14 @@ export const MANUAL: readonly PaginaManual[] = [
   {
     ruta: '/configuracion/usuarios',
     titulo: 'Usuarios',
-    queEs: 'Quién entra al sistema y con qué rol.',
-    pasos: ['Para sumar a alguien: invitalo con su email y elegí su rol.'],
+    queEs:
+      'Quién entra al sistema y con qué rol. Está en Configuración → Usuarios, y la ve cualquier administrador de la empresa.',
+    pasos: [
+      'Para sumar a alguien: tocá «Invitar usuario», escribí su email (el nombre es opcional), elegí su «Rol en» la empresa y tocá «Invitar». Le llega un mail para entrar.',
+      'Los roles son: Administrador (todo, incluida la configuración), Empleado, Vendedor y Técnico (mantenimiento).',
+      'Para cambiarle el rol a alguien, elegilo en su fila. Si la invitación no llegó, en su fila está «Reenviar invitación».',
+      'Siempre tiene que quedar al menos un administrador activo: al último no se le puede sacar el rol.',
+    ],
   },
   {
     ruta: '/configuracion/numeracion',
