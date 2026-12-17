@@ -34,10 +34,12 @@ import styles from './Shell.module.css'
 const TABLET = '(min-width: 768px) and (max-width: 1023px)'
 
 /* El Asistente al costado: perezoso, trae el chat entero y sólo lo usa quien
-   lo abre. Ver `asistenteLateral.ts`. */
-const PanelAsistente = lazy(() =>
-  import('@/features/notificaciones/PanelAsistente').then((m) => ({ default: m.PanelAsistente })),
-)
+   lo abre. Ver `asistenteLateral.ts`. Se precarga en segundo plano después
+   de que la pantalla pidió lo suyo: bajarlo recién al tocar el botón tardaba
+   2,5–5 s la primera vez (2026-12-17). */
+const importarPanelAsistente = () =>
+  import('@/features/notificaciones/PanelAsistente').then((m) => ({ default: m.PanelAsistente }))
+const PanelAsistente = lazy(importarPanelAsistente)
 
 /**
  * Si el menú de escritorio quedó contraído (Fase 28 · E3).
@@ -233,7 +235,11 @@ export function AppLayout() {
   //    retardo deja que la pantalla pida lo suyo primero.
   useEffect(() => {
     if (session === null) return
-    const t = window.setTimeout(precargarAlDescansar, 1_500)
+    const t = window.setTimeout(() => {
+      precargarAlDescansar()
+      // Si falla no se avisa: al abrirlo, el `lazy` reintenta y ahí sí se ve.
+      void importarPanelAsistente().catch(() => {})
+    }, 1_500)
     return () => window.clearTimeout(t)
   }, [session])
 
