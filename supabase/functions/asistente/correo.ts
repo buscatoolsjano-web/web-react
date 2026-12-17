@@ -59,7 +59,9 @@ export function destinatariosRespuesta(
       }
     }
   }
-  const paraLimpia = [...new Set(para.filter((d) => d !== yo))]
+  // Un mail que uno se mandó a sí mismo se contesta a sí mismo, como en Gmail.
+  const sinMi = [...new Set(para.filter((d) => d !== yo))]
+  const paraLimpia = sinMi.length === 0 && para.includes(yo) ? [yo] : sinMi
   if (paraLimpia.length === 0) return null
   return { ref: ultimo.id, para: paraLimpia, cc }
 }

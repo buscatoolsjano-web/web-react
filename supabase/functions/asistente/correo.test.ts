@@ -46,6 +46,11 @@ describe('destinatariosRespuesta', () => {
     expect(r).toEqual({ ref: 'b', para: ['ana@y.com'], cc: ['beto@y.com', 'caro@y.com'] })
   })
 
+  it('un mail a uno mismo se contesta a uno mismo', () => {
+    const r = destinatariosRespuesta([m('a', 1, 'Jano <jano@x.com>', 'jano@x.com')], yo, false)
+    expect(r).toEqual({ ref: 'a', para: ['jano@x.com'], cc: [] })
+  })
+
   it('un hilo vacío no tiene a quién', () => {
     expect(destinatariosRespuesta([], yo, false)).toBeNull()
   })
