@@ -11438,6 +11438,40 @@ export type Database = {
           unit_price: number
         }[]
       }
+      actividad_equipo: {
+        Args: {
+          p_company: string
+          p_persona?: string | null
+          p_area?: string | null
+          p_desde?: string | null
+          p_hasta?: string | null
+          p_entidad_id?: string | null
+          p_antes?: number | null
+          p_limite?: number
+        }
+        Returns: {
+          id: number
+          actor_id: string | null
+          actor: string
+          origen: string
+          area: string
+          entidad: string
+          entidad_id: string | null
+          etiqueta: string | null
+          accion: string
+          detalle: Json
+          veces: number
+          created_at: string
+          updated_at: string
+        }[]
+      }
+      equipo_de_la_empresa: {
+        Args: { p_company: string }
+        Returns: {
+          user_id: string
+          nombre: string
+        }[]
+      }
       enviados_por_hilo_email: {
         Args: { p_account: string; p_thread: string }
         Returns: {

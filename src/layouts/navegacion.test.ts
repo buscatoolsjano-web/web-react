@@ -54,6 +54,8 @@ const NAV_FASE_1: { to: string; roles?: readonly string[] }[] = [
   { to: '/emails', roles: ROLES_EMAILS },
   { to: '/whatsapp', roles: ROLES_WHATSAPP },
   { to: '/chat', roles: ROLES_CHAT },
+  // 2026-12-17: Actividad del equipo, sólo la gente de adentro.
+  { to: '/actividad', roles: ['admin', 'employee'] },
   { to: '/informes', roles: ROLES_INFORMES },
   { to: '/configuracion', roles: ROLES_CONFIGURACION },
   // Fase 115: la sección Web (sitio público), al final. «Consultas del sitio»

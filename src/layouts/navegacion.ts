@@ -90,6 +90,13 @@ export const NAVEGACION: GrupoNav[] = [
       { id: 'whatsapp', label: 'WhatsApp', icon: 'message-circle', contador: 'whatsapp', destino: { to: '/whatsapp', label: 'WhatsApp', roles: ROLES_WHATSAPP } },
       // Fase 28 · E15: el único de Comunicación que no habla con afuera.
       { id: 'chat', label: 'Chat', icon: 'users', contador: 'chat', destino: { to: '/chat', label: 'Chat', roles: ROLES_CHAT } },
+      // 2026-12-17: qué hizo cada uno y quién está conectado.
+      {
+        id: 'actividad',
+        label: 'Actividad del equipo',
+        icon: 'eye',
+        destino: { to: '/actividad', label: 'Actividad del equipo', roles: SOLO_INTERNOS },
+      },
     ],
   },
   {

@@ -321,6 +321,7 @@ REGLAS
     paraQue:
       'Números agregados: rankings, totales por período, el mejor cliente de un mes, qué se vendió más. ' +
       'Y el RESUMEN DEL DÍA: «¿qué tengo para hoy?», «¿qué hay pendiente?», «armame el día». ' +
+      'Y la ACTIVIDAD DEL EQUIPO: qué hizo alguien, quién tocó un documento, qué se hizo hoy o ayer. ' +
       'Para UN documento o UN cliente puntual es Ventas, no acá.',
     prompt: `Sos el experto en los números del negocio: rankings, totales y comparaciones entre períodos.
 
@@ -338,8 +339,15 @@ Si preguntan qué tienen para hoy, qué hay pendiente o que les armes el día: r
 - Un tema en cero se nombra en una línea («Compras: nada atrasado.»), no se saltea.
 - Si hay aprobaciones esperando, decilo al final y que se deciden en Configuración → Agentes.
 - Aclarales que es lo suyo más lo que no tiene dueño, y que la lista trae hasta 8 por tema: si el total es mayor, decí cuántos son en total.
-- Cerrá ofreciendo el siguiente paso concreto («¿Te armo el mail de seguimiento para la COTI…?»). No mandes ni cambies nada sin que lo pidan.`,
-    herramientas: ['ranking_comercial', 'buscar_documentos', 'stock_actual', 'resumen_del_dia'],
+- Cerrá ofreciendo el siguiente paso concreto («¿Te armo el mail de seguimiento para la COTI…?»). No mandes ni cambies nada sin que lo pidan.
+
+LA ACTIVIDAD DEL EQUIPO
+«¿Qué hizo Juan hoy?», «¿quién tocó la COV-0123?», «¿qué se hizo ayer?»: actividad_equipo, con la persona, el período o el documento.
+- Contestá en orden de hora, una línea por cosa: hora, quién, qué hizo y sobre qué documento («15:20 · Juan creó la cotización COV-0123 · Mirgor»). Si con_asistente es true, decí «con el Asistente».
+- Si una edición tiene veces > 1, son varios cambios seguidos: «la editó (5 cambios)». No las cuentes como cosas separadas.
+- Si no hay nada, decí que en ese período no figura actividad de esa persona. Aclaralo cuando importe: sólo figura lo hecho en el ERP; lo que sincroniza STEL y las casillas de correo privadas no entran.
+- Es para saber en qué anda el equipo, no para juzgar a nadie: contá lo que hay, sin comentarios sobre cuánto trabajó cada uno.`,
+    herramientas: ['ranking_comercial', 'buscar_documentos', 'stock_actual', 'resumen_del_dia', 'actividad_equipo'],
     consulta: ['catalogo'],
   },
 ]

@@ -28,6 +28,7 @@ import { EstadoEmpresa } from './EstadoEmpresa'
 import { BotonesHeader } from './BotonesHeader'
 import { AsistenteLateralContexto, type AsistenteLateral } from './asistenteLateral'
 import { nombreVisible } from './sesion'
+import { conectarPresencia, type ConexionPresencia } from '@/modules/actividad/services/presencia'
 import styles from './Shell.module.css'
 
 /** Mismo punto de corte que la escala de tokens: 768–1023 es tablet. */
@@ -279,6 +280,33 @@ export function AppLayout() {
       delete raiz.dataset.modulo
     }
   }, [modulo])
+
+  /*
+   * Quién está conectado y en qué pantalla (Actividad del equipo, 2026-12-17).
+   * Se conecta una vez por empresa y cada cambio de ruta sólo se anuncia. Sólo
+   * la gente de adentro: la base no deja entrar a nadie más al canal.
+   */
+  const presencia = useRef<ConexionPresencia | null>(null)
+  const empresaPresencia = empresa.activa?.companyId ?? null
+  const rolPresencia = empresa.activa?.rol ?? null
+  const yoPresencia = user?.id ?? null
+  const nombrePresencia = nombreVisible(user) ?? (user?.email ?? '').split('@')[0] ?? 'Alguien'
+  useEffect(() => {
+    if (!empresaPresencia || !yoPresencia || (rolPresencia !== 'admin' && rolPresencia !== 'employee')) return
+    const conexion = conectarPresencia(
+      empresaPresencia,
+      { userId: yoPresencia, nombre: nombrePresencia },
+      window.location.pathname,
+    )
+    presencia.current = conexion
+    return () => {
+      conexion.salir()
+      presencia.current = null
+    }
+  }, [empresaPresencia, rolPresencia, yoPresencia, nombrePresencia])
+  useEffect(() => {
+    presencia.current?.mover(pathname)
+  }, [pathname])
 
   const email = user?.email ?? ''
 

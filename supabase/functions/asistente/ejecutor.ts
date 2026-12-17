@@ -467,7 +467,18 @@ export function crearEjecutor(ctx: Contexto, bandeja?: Bandeja) {
     Deno.env.get('SUPABASE_URL') ?? '',
     Deno.env.get('SUPABASE_ANON_KEY') ?? '',
     {
-      global: { headers: { Authorization: `Bearer ${ctx.token}` } },
+      /*
+       * `x-origen` (2026-12-17): la Actividad del equipo anota lo que hace el
+       * Asistente a nombre de quien se lo pidió, pero marcado «con el
+       * Asistente» (o «un agente», si llega por erp-api/erp-mcp). No da ningún
+       * permiso: la base sólo lo usa para la etiqueta.
+       */
+      global: {
+        headers: {
+          Authorization: `Bearer ${ctx.token}`,
+          'x-origen': (ctx.origen ?? 'asistente') === 'asistente' ? 'asistente' : 'agente',
+        },
+      },
       auth: { persistSession: false, autoRefreshToken: false },
     },
   )

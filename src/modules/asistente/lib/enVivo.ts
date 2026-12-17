@@ -47,6 +47,7 @@ const FRASE_HERRAMIENTA: Record<string, string> = {
   enviar_email: 'Preparando el mail',
   responder_email: 'Contestando el mail',
   asignar_email: 'Poniendo la conversación a cargo de alguien',
+  actividad_equipo: 'Mirando la actividad del equipo',
   enviar_documento: 'Mandando el documento por mail',
   enviar_whatsapp: 'Mandando el WhatsApp',
   ver_fotos_producto: 'Mirando las fotos',
@@ -275,6 +276,8 @@ const CLAVES_DETALLE = [
   'nombre',
   'razon_social',
   'tipo',
+  'documento',
+  'cuando',
 ]
 
 /**

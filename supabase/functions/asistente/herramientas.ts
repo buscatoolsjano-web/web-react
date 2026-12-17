@@ -944,6 +944,24 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
     fijos: ['company'],
     maxFilas: 1,
   },
+  {
+    // 2026-12-17: la Actividad del equipo, para preguntar en palabras.
+    id: 'actividad_equipo',
+    descripcion:
+      'Lo que HIZO la gente en el ERP: quién creó, editó, cambió de estado o borró cotizaciones, pedidos, ' +
+      'notas de entrega, facturas, clientes, proveedores y productos, y qué hizo con los mails de la casilla ' +
+      'compartida. «¿Qué hizo Juan hoy?», «¿quién tocó la COV-0123?», «¿qué se hizo ayer?». Lo que hizo ' +
+      'el Asistente figura a nombre de quien se lo pidió, con con_asistente: true.',
+    parametros: {
+      persona: texto('Opcional. El nombre de alguien del equipo, o «yo». Vacío = todo el equipo.'),
+      cuando: texto('Opcional. hoy (por omisión), ayer, semana, todo, o una fecha AAAA-MM-DD.'),
+      documento: texto('Opcional. Un número de documento (COV-0123) o un nombre, para ver quién lo tocó. Busca en todas las fechas.'),
+    },
+    obligatorios: [],
+    rpc: 'asistente_actividad',
+    fijos: ['company'],
+    maxFilas: 1,
+  },
 ]
 
 const PORID = new Map(HERRAMIENTAS.map((h) => [h.id, h]))

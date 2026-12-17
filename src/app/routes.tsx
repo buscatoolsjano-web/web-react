@@ -292,6 +292,9 @@ const InformeWhatsappPage = lazyConRecarga(() =>
 const ChatPage = lazyConRecarga(() =>
   import('@/modules/chat/pages/ChatPage').then((m) => ({ default: m.ChatPage })),
 )
+const ActividadPage = lazyConRecarga(() =>
+  import('@/modules/actividad/pages/ActividadPage').then((m) => ({ default: m.ActividadPage })),
+)
 const InformesPage = lazyConRecarga(() =>
   import('@/modules/informes/pages/InformesPage').then((m) => ({ default: m.InformesPage })),
 )
@@ -609,6 +612,10 @@ export const routes: RouteObject[] = [
       // comprueba y la RLS lo impide. Un cliente que escriba la URL ve el
       // cartel de «tu rol no usa el chat», no una pantalla vacía.
       { path: 'chat', element: privada(<ChatPage />) },
+
+      // Actividad del equipo (2026-12-17): quién está y qué hizo cada uno.
+      // De la gente de adentro; la RLS de team_activity lo vuelve a decidir.
+      { path: 'actividad', element: privada(<ActividadPage />) },
 
       // Informes v1: actividad comercial agregada en el servidor. Admin y
       // employee; la página y la RPC lo validan, el menú sólo no lo ofrece.
