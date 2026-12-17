@@ -133,7 +133,21 @@ function resumenDe(nombre: string, o: Record<string, unknown>): string {
   if (nombre === 'ver_documento' && numero !== '') return numero
   if (nombre === 'ficha_producto' && sku !== '') return sku
 
-  const n = typeof o['resultados'] === 'number' ? o['resultados'] : typeof o['total'] === 'number' ? o['total'] : null
+  // El borrador de una cotización: su «total» es plata, no una cantidad de
+  // resultados (salía «→ 87.6 resultados», 2026-12-17).
+  if (nombre === 'preparar_cotizacion') {
+    const faltan = typeof o['sin_resolver'] === 'number' ? o['sin_resolver'] : 0
+    if (faltan > 0) return faltan === 1 ? '1 renglón sin resolver' : `${faltan} renglones sin resolver`
+    const total = typeof o['total'] === 'number' ? o['total'] : null
+    const moneda = cadena(o['moneda'])
+    return total === null
+      ? 'Borrador listo'
+      : `Borrador listo · ${moneda ? `${moneda} ` : ''}${total.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  }
+
+  // Una cantidad es un entero: un importe no se cuenta como resultados.
+  const entero = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) ? v : null)
+  const n = entero(o['resultados']) ?? entero(o['total'])
   if (n !== null) return n === 1 ? '1 resultado' : `${n} resultados`
   const lista = Object.values(o).find(Array.isArray)
   if (lista) return lista.length === 1 ? '1 resultado' : `${lista.length} resultados`

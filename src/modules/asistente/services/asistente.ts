@@ -288,7 +288,11 @@ function leerPropuesta(v: unknown): PropuestaCotizacion | null {
   const clienteId = cadena(cli['id'])
   if (clienteId === '') return null
 
-  const lineas = Array.isArray(o['lineas']) ? o['lineas'] : []
+  /* Sólo los renglones de verdad: la base llegó a mandar `{}` sueltos entre
+     los renglones, que se dibujaban como «» × 0 (2026-12-17). */
+  const lineas = (Array.isArray(o['lineas']) ? o['lineas'] : []).filter(
+    (l): l is Record<string, unknown> => typeof l === 'object' && l !== null && typeof (l as Record<string, unknown>)['resuelto'] === 'boolean',
+  )
   return {
     listoParaConfirmar: o['listo_para_confirmar'] === true,
     clienteId,
@@ -297,7 +301,7 @@ function leerPropuesta(v: unknown): PropuestaCotizacion | null {
     sinResolver: numero(o['sin_resolver']),
     total: numero(o['total']),
     lineas: lineas.map((l): LineaPropuesta => {
-      const x = (l ?? {}) as Record<string, unknown>
+      const x = l
       const base = {
         n: numero(x['n']),
         pidio: cadena(x['pidio']),

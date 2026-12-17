@@ -127,3 +127,18 @@ describe('eventoDelBloqueWeb', () => {
     expect(eventoDelBloqueWeb(null)).toBeNull()
   })
 })
+
+describe('paraPantalla · el borrador de una cotización (2026-12-17)', () => {
+  it('muestra el total como plata, no como cantidad de resultados', () => {
+    const r = paraPantalla('preparar_cotizacion', {}, JSON.stringify({ total: 87.6, moneda: 'USD', sin_resolver: 0, lineas: [{}] }))
+    expect(r.resumen).toBe('Borrador listo · USD 87,60')
+  })
+  it('si quedan renglones sin resolver, lo dice', () => {
+    const r = paraPantalla('preparar_cotizacion', {}, JSON.stringify({ total: 10, sin_resolver: 2 }))
+    expect(r.resumen).toBe('2 renglones sin resolver')
+  })
+  it('un importe con decimales no se cuenta como resultados', () => {
+    expect(paraPantalla('otra', {}, JSON.stringify({ total: 87.6 })).resumen).toBe('')
+    expect(paraPantalla('otra', {}, JSON.stringify({ total: 12 })).resumen).toBe('12 resultados')
+  })
+})
