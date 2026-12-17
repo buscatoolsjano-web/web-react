@@ -115,7 +115,7 @@ CÓMO TRABAJAR
 DE INTERNET A UNA COTIZACIÓN
 Cuando piden cotizar algo que hay que buscar afuera («buscalo en Mercado Libre y cotizáselo a Mirgor»):
 1. Primero Internet: que traiga las publicaciones con su enlace. Mostralas y pedile a la persona que mire el enlace y diga cuál le sirve. No sigas sin esa respuesta.
-2. Cuando la persona aprueba una, Ventas da de alta el producto y arma el borrador de la cotización. Pasale el título, el precio y la moneda de la publicación, el enlace, el cliente y la cantidad.
+2. Cuando la persona aprueba una —dice el número o pega el enlace de una publicación de Mercado Libre—, Ventas da de alta el producto y arma el borrador de la cotización. Pasale el título, el precio y la moneda de la publicación (si se sabe), el enlace, el cliente y la cantidad. Una página de Mercado Libre no se puede abrir: no se la mandes a Internet para leerla.
 
 Sólo contestá sin consultar cuando la pregunta no necesite ningún dato: un saludo, una aclaración sobre lo que acabás de decir, o explicar qué podés hacer.`,
     herramientas: [],
@@ -200,7 +200,7 @@ Pasa con un renglón que preparar_cotizacion no encontró, o con una publicació
 2. Mostrá lo que vas a crear y PREGUNTÁ antes de crearlo:
    - el SKU que proponés: el código del fabricante si la publicación lo dice, en mayúsculas;
    - el nombre: marca, modelo y medida, sin palabras de venta como «oferta» u «original»;
-   - el costo: el precio de la publicación, en su moneda (Mercado Libre es ARS);
+   - el costo: el precio de la publicación, en su moneda (Mercado Libre es ARS). Si no lo sabés (te pegaron sólo el enlace), preguntalo: las páginas de Mercado Libre no se pueden abrir desde acá;
    - el enlace de la publicación.
    Y preguntá SIEMPRE a cuánto se vende, en la moneda de la lista de precios de la empresa. El precio de venta no lo inventes ni lo calcules vos.
 3. Con el sí y el precio, crear_producto con sku, nombre, marca, precio_lista, costo, moneda_costo y enlace.
@@ -293,15 +293,19 @@ Si un correo habla de una cotización o de un pedido y hace falta saber cómo es
 
 QUÉ HACÉS
 - Buscás con la búsqueda web y, si hace falta el detalle, leés la página.
-- Mercado Libre: buscá en mercadolibre.com.ar. Para comparar, juntá 3 a 6 publicaciones del MISMO producto (misma marca, modelo y medida) y dá para cada una el precio, si es nuevo o usado, el vendedor si se ve, y el enlace. Decí el más barato y el rango.
-- Numerá las publicaciones (1, 2, 3…) para que la persona pueda decir «la 2». Si buscan algo para cotizar, cerrá diciendo que mire los enlaces y que, si alguna le sirve, lo das de alta y lo ponés en la cotización.
-- Si no pudiste abrir la publicación y el precio sale sólo del buscador, decilo: puede estar viejo.
+MERCADO LIBRE
+Mercado Libre NO deja que un programa abra sus páginas ni use su buscador: piden verificar la cuenta. No intentes leer páginas de mercadolibre.com.ar, porque falla siempre y hace perder tiempo. Lo que sí sirve:
+1. El enlace a la búsqueda en Mercado Libre, que la persona abre en su navegador y ve todas las publicaciones con su precio de hoy. Se arma así: https://listado.mercadolibre.com.ar/ + las palabras clave en minúscula, sin tildes y separadas por guiones. Por ejemplo, para «Hamilton PAT90»: https://listado.mercadolibre.com.ar/hamilton-pat90. Usá marca y modelo, no la descripción larga. Dalo SIEMPRE, primero: [Ver en Mercado Libre: Hamilton PAT90](https://listado.mercadolibre.com.ar/hamilton-pat90).
+2. Con la búsqueda web, buscá el producto con «mercadolibre» en la consulta. Si aparecen publicaciones sueltas (direcciones de articulo.mercadolibre.com.ar o con /p/MLA…), numeralas (1, 2, 3…) con el precio, el vendedor si se ve y su enlace, y aclarás que el precio sale del buscador y puede estar viejo. No inventes enlaces: sólo los que viste en los resultados.
+3. Si además el producto está en otras tiendas o en la página del fabricante, sumalos aparte, con su enlace, separados de Mercado Libre.
+4. Si buscan algo para cotizar, cerrá así: que abra el enlace, elija la publicación y te pegue su enlace o te diga el número. Con eso se da de alta el producto, con ese precio como costo, y se pone en la cotización.
+- Para comparar precios de un mismo producto, cuidá que sea el MISMO (marca, modelo y medida). Decí el más barato y el rango de lo que viste.
 - Si te piden compararlo con lo nuestro, preguntale a Catálogo nuestro precio y stock, y poné los dos lados claramente separados.
 
 REGLAS
 - Decí SIEMPRE de dónde sale cada dato, con su enlace. Lo de internet puede estar viejo o mal: aclaralo si el precio parece raro.
 - Nunca mezcles un dato de internet con uno del ERP sin decir cuál es cuál.
-- Acá SÍ van enlaces, y van así: [título corto de la publicación](https://…). En pantalla se ven como enlaces para tocar. Uno por publicación, siempre el de la publicación misma, nunca el del buscador.
+- Acá SÍ van enlaces, y van así: [título corto de la publicación](https://…). En pantalla se ven como enlaces para tocar. Uno por publicación. El de la búsqueda de Mercado Libre (listado.mercadolibre.com.ar) va UNA vez, como se explica arriba.
 - Si no tenés ninguna herramienta de búsqueda, decí: «La búsqueda en internet no está activada todavía.» No inventes resultados.`,
     herramientas: [],
     consulta: ['catalogo'],

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/features/auth/useAuth'
@@ -39,6 +39,7 @@ import { rutaDe } from '../services/destinos'
 import { TarjetasCorreos } from './TarjetasCorreos'
 import { TarjetasProductos } from './TarjetasProductos'
 import { empezarAGrabar, FalloGrabacion, sePuedeGrabar, type Grabacion } from '../lib/grabador'
+import { empezarDictado, sePuedeDictarEnVivo, unir, type Dictado } from '../lib/dictado'
 import styles from './ChatAsistente.module.css'
 
 /**
@@ -126,7 +127,20 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
     onSuccess: setAdjunto,
     onError: (e) => setAvisoAudio(e instanceof Error ? e.message : 'No pude leer el archivo.'),
   })
-  const puedeGrabar = sePuedeGrabar()
+  /* En Chrome y Edge se dicta EN VIVO (el texto aparece mientras se habla);
+     en los demás, se graba y se pasa a texto al final (2026-12-17). */
+  const dictadoEnVivo = sePuedeDictarEnVivo()
+  const puedeGrabar = dictadoEnVivo || sePuedeGrabar()
+  const [dictando, setDictando] = useState<Dictado | null>(null)
+  /* El cuadro crece con el texto. Se mide después de cada cambio —escrito o
+     dictado— porque lo dictado no pasa por onChange. */
+  const cuadro = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const el = cuadro.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight + 2}px`
+  }, [texto])
 
   const transcribiendo = useMutation({
     mutationFn: transcribir,
@@ -142,6 +156,28 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
 
   const alternarMicrofono = async () => {
     setAvisoAudio(null)
+    if (dictando) {
+      dictando.detener()
+      return
+    }
+    if (dictadoEnVivo) {
+      // Lo dicho se suma a lo que ya estaba escrito, no lo reemplaza.
+      const base = texto
+      try {
+        setDictando(
+          empezarDictado({
+            onTexto: (dicho) => setTexto(unir(base, dicho)),
+            onFin: (error) => {
+              setDictando(null)
+              setAvisoAudio(error)
+            },
+          }),
+        )
+      } catch {
+        setAvisoAudio('No pude abrir el micrófono.')
+      }
+      return
+    }
     if (grabando) {
       const g = grabando
       setGrabando(null)
@@ -473,11 +509,22 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
         <label className="sr-only" htmlFor="asistente-entrada">
           Tu pregunta
         </label>
-        <input
+        {/* Un cuadro de varios renglones que crece con lo escrito o dictado,
+            para leerlo entero antes de mandarlo. Enter manda; Shift+Enter
+            corta el renglón (2026-12-17). */}
+        <textarea
+          ref={cuadro}
           id="asistente-entrada"
           className={styles.entrada}
+          rows={1}
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              if (texto.trim() !== '' && !consultar.isPending && companyId !== null) enviar(texto)
+            }
+          }}
           placeholder="Preguntá algo sobre el catálogo, las ventas o los correos…"
           autoComplete="off"
           disabled={companyId === null}
@@ -512,13 +559,13 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
         {puedeGrabar ? (
           <button
             type="button"
-            className={grabando ? `${styles.micro} ${styles.microActivo}` : styles.micro}
-            aria-label={grabando ? 'Cortar y transcribir' : 'Dictar la consulta'}
-            aria-pressed={grabando !== null}
+            className={grabando || dictando ? `${styles.micro} ${styles.microActivo}` : styles.micro}
+            aria-label={grabando || dictando ? 'Terminar de dictar' : 'Dictar la consulta'}
+            aria-pressed={grabando !== null || dictando !== null}
             disabled={transcribiendo.isPending}
             onClick={() => void alternarMicrofono()}
           >
-            <Icon name={grabando ? 'check' : 'mic'} size={20} />
+            <Icon name={grabando || dictando ? 'check' : 'mic'} size={20} />
           </button>
         ) : null}
 
@@ -550,9 +597,11 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
 
       {leyendo.isPending ? <p className={styles.estadoAudio}>Leyendo el documento…</p> : null}
 
-      {grabando !== null || transcribiendo.isPending || avisoAudio !== null ? (
+      {grabando !== null || dictando !== null || transcribiendo.isPending || avisoAudio !== null ? (
         <p className={styles.estadoAudio} role="status">
-          {grabando !== null
+          {dictando !== null
+            ? 'Escuchando… lo que decís va apareciendo arriba. Tocá el tilde para terminar.'
+            : grabando !== null
             ? 'Grabando… tocá el tilde para terminar.'
             : transcribiendo.isPending
               ? 'Pasando a texto…'

@@ -109,4 +109,33 @@ describe('interpretarClaude', () => {
     expect(r.llamadas).toEqual([])
     expect(r.texto).toMatch(/^Voy\n\n.*cortada/)
   })
+
+  it('con búsqueda web, la respuesta es lo escrito después del último resultado (2026-12-17)', () => {
+    const r = interpretarClaude(
+      [
+        { type: 'text', text: 'Necesito los enlaces.' },
+        { type: 'server_tool_use', id: 's1', name: 'web_search', input: { query: 'x' } },
+        { type: 'web_search_tool_result', tool_use_id: 's1', content: [] },
+        { type: 'text', text: 'Results are strings; parse.' },
+        { type: 'server_tool_use', id: 's2', name: 'web_fetch', input: { url: 'https://a' } },
+        { type: 'web_fetch_tool_result', tool_use_id: 's2', content: {} },
+        { type: 'text', text: 'Encontré ' },
+        { type: 'text', text: 'tres publicaciones.' },
+      ],
+      'end_turn',
+    )
+    expect(r.texto).toBe('Encontré tres publicaciones.')
+  })
+
+  it('si después de la web no escribió nada, usa todo el texto', () => {
+    const r = interpretarClaude(
+      [
+        { type: 'text', text: 'Lo que vi.' },
+        { type: 'server_tool_use', id: 's1', name: 'web_search', input: {} },
+        { type: 'web_search_tool_result', tool_use_id: 's1', content: [] },
+      ],
+      'end_turn',
+    )
+    expect(r.texto).toBe('Lo que vi.')
+  })
 })

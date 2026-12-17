@@ -129,10 +129,24 @@ export function interpretarClaude(
   })
   const crudo = contenido.filter((b, i) => !(i < corte && DEL_INTENTO_RECHAZADO.has(b.type)))
 
-  const texto = crudo
-    .filter((b) => b.type === 'text')
-    .map((b) => (typeof b.text === 'string' ? b.text : ''))
-    .join('')
+  /*
+   * Con la búsqueda web, el modelo escribe notas para sí mismo ANTES de cada
+   * búsqueda («Necesito los enlaces…»), todo en el mismo mensaje. Esas notas
+   * no son la respuesta: se pegaban al principio (2026-12-17). La respuesta es
+   * lo escrito DESPUÉS del último resultado de la web. Si después no hay nada,
+   * se usa todo, para no devolver vacío.
+   */
+  let ultimoWeb = -1
+  crudo.forEach((b, i) => {
+    if (b.type === 'server_tool_use' || b.type.endsWith('_tool_result')) ultimoWeb = i
+  })
+  const textoDesde = (desde: number) =>
+    crudo
+      .filter((b, i) => i > desde && b.type === 'text')
+      .map((b) => (typeof b.text === 'string' ? b.text : ''))
+      .join('')
+  const despues = textoDesde(ultimoWeb)
+  const texto = despues.trim() !== '' ? despues : textoDesde(-1)
 
   if (motivo === 'refusal') {
     return { texto: texto.trim() !== '' ? texto : AVISO_RECHAZO, llamadas: [] }
