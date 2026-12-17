@@ -1,16 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/useAuth'
 import { useEmpresa } from '@/features/empresa/useEmpresa'
 import {
   abrirChatDirecto,
+  documentosDeChat,
   enviarMensaje,
+  lecturasDeChat,
   listarChats,
   marcarChatLeido,
   mensajesDeChat,
   usuariosParaChat,
 } from '../services/chat'
-import { suscribirChat, type EstadoCanal } from '../services/realtime'
+import { suscribirChat, suscribirLecturas, type EstadoCanal } from '../services/realtime'
+import { abrirCanalEscribiendo, type CanalEscribiendo } from '../services/escribiendo'
+import { numerosDeDocumento } from '../lib/conversacion'
+import type { MensajeChat, UsuarioDeChat } from '../types'
 
 /**
  * `companyId` va primero en cada clave, como en el resto de los módulos: dos
@@ -23,6 +29,8 @@ export const claves = {
   usuarios: (companyId: string | null) => ['chat', companyId, 'usuarios'] as const,
   mensajes: (companyId: string | null, id: string | null) => ['chat', companyId, 'mensajes', id] as const,
   sinLeer: (companyId: string | null) => ['nav', companyId, 'sin-leer', 'chat'] as const,
+  lecturas: (companyId: string | null, id: string | null) => ['chat', companyId, 'lecturas', id] as const,
+  documentos: (companyId: string | null, numeros: string) => ['chat', companyId, 'documentos', numeros] as const,
 }
 
 function useCompany(): string | null {
@@ -149,6 +157,16 @@ export function useMarcarLeido(conversacionId: string | null, cuantosMensajes: n
 export function useRealtimeChat(habilitado = true): { canal: EstadoCanal; reconectar: () => void } {
   const companyId = useCompany()
   const qc = useQueryClient()
+  const miId = useAuth().user?.id ?? null
+  const navegar = useNavigate()
+  const { pathname } = useLocation()
+  // En refs: el canal no se tiene que reabrir cada vez que cambia la ruta.
+  const ruta = useRef(pathname)
+  const ir = useRef(navegar)
+  useEffect(() => {
+    ruta.current = pathname
+    ir.current = navegar
+  }, [pathname, navegar])
   const [canal, setCanal] = useState<EstadoCanal>('conectando')
   const [intento, setIntento] = useState(0)
 
@@ -157,7 +175,17 @@ export function useRealtimeChat(habilitado = true): { canal: EstadoCanal; recone
     return suscribirChat(companyId, {
       canal: setCanal,
       mensaje: (c) => {
-        const fila = c.new as { conversacion_id?: string } | null
+        const fila = c.new as { conversacion_id?: string; autor_id?: string; texto?: string } | null
+        if (fila?.autor_id && fila.autor_id !== miId && companyId) {
+          const usuarios = qc.getQueryData<UsuarioDeChat[]>(claves.usuarios(companyId)) ?? []
+          avisarEnElEscritorio({
+            quien: usuarios.find((u) => u.id === fila.autor_id)?.nombre ?? 'Alguien del equipo',
+            texto: fila.texto ?? '',
+            conversacionId: fila.conversacion_id ?? '',
+            mirandoElChat: ruta.current === '/chat' && document.visibilityState === 'visible',
+            abrir: () => void ir.current('/chat'),
+          })
+        }
         // La lista cambia de orden y de contador con cualquier mensaje; los
         // mensajes, sólo los de esa conversación.
         void qc.invalidateQueries({ queryKey: claves.lista(companyId) })
@@ -167,7 +195,7 @@ export function useRealtimeChat(habilitado = true): { canal: EstadoCanal; recone
         }
       },
     })
-  }, [companyId, qc, intento, habilitado])
+  }, [companyId, qc, intento, habilitado, miId])
 
   return {
     canal,
@@ -175,5 +203,84 @@ export function useRealtimeChat(habilitado = true): { canal: EstadoCanal; recone
       void qc.invalidateQueries({ queryKey: claves.todo(companyId) })
       setIntento((n) => n + 1)
     },
+  }
+}
+
+/**
+ * El aviso del sistema operativo cuando llega un mensaje (2026-12-18). Sólo si
+ * la persona lo permitió y no está mirando el chat: con el chat a la vista el
+ * aviso sobra. `tag` junta los de una misma conversación en uno.
+ */
+function avisarEnElEscritorio(p: {
+  quien: string
+  texto: string
+  conversacionId: string
+  mirandoElChat: boolean
+  abrir: () => void
+}) {
+  if (p.mirandoElChat || typeof Notification === 'undefined' || Notification.permission !== 'granted') return
+  try {
+    const n = new Notification(`Mensaje de ${p.quien}`, { body: p.texto.slice(0, 200), tag: `chat:${p.conversacionId}` })
+    n.onclick = () => {
+      window.focus()
+      p.abrir()
+      n.close()
+    }
+  } catch {
+    // Algunos navegadores (Android) sólo avisan desde un service worker: ahí no hay aviso.
+  }
+}
+
+/** Hasta dónde leyó cada uno de los otros; se actualiza solo (2026-12-18). */
+export function useLecturas(conversacionId: string | null) {
+  const companyId = useCompany()
+  const miId = useAuth().user?.id ?? ''
+  const qc = useQueryClient()
+  useEffect(() => {
+    if (!conversacionId) return
+    return suscribirLecturas(conversacionId, () =>
+      void qc.invalidateQueries({ queryKey: claves.lecturas(companyId, conversacionId) }),
+    )
+  }, [conversacionId, companyId, qc])
+  return useQuery({
+    queryKey: claves.lecturas(companyId, conversacionId),
+    queryFn: () => lecturasDeChat(conversacionId!, miId),
+    enabled: companyId !== null && conversacionId !== null && miId !== '',
+    staleTime: 5 * 60_000,
+  })
+}
+
+/** Los números de documento de la charla que existen, para dibujarlos como enlace. */
+export function useDocumentosDeChat(mensajes: readonly MensajeChat[]) {
+  const companyId = useCompany()
+  const numeros = useMemo(() => numerosDeDocumento(mensajes.map((m) => m.texto)), [mensajes])
+  return useQuery({
+    queryKey: claves.documentos(companyId, numeros.join(',')),
+    queryFn: () => documentosDeChat(companyId!, numeros),
+    enabled: companyId !== null && numeros.length > 0,
+    staleTime: 10 * 60_000,
+  })
+}
+
+/** Quién está escribiendo en la conversación abierta, y cómo avisar que escribo yo. */
+export function useEscribiendo(conversacionId: string | null, nombre: string) {
+  const miId = useAuth().user?.id ?? null
+  const [estado, setEstado] = useState<{ conv: string | null; nombres: string[] }>({ conv: null, nombres: [] })
+  const canal = useRef<CanalEscribiendo | null>(null)
+  useEffect(() => {
+    if (!conversacionId || !miId) return
+    const c = abrirCanalEscribiendo(conversacionId, { userId: miId, nombre }, (nombres) =>
+      setEstado({ conv: conversacionId, nombres }),
+    )
+    canal.current = c
+    return () => {
+      c.salir()
+      canal.current = null
+    }
+  }, [conversacionId, miId, nombre])
+  return {
+    nombres: estado.conv === conversacionId ? estado.nombres : [],
+    tecleo: () => canal.current?.tecleo(),
+    paro: () => canal.current?.paro(),
   }
 }

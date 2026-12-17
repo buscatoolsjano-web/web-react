@@ -255,7 +255,8 @@ Para saber qué es un producto o si hay stock, preguntale a Catálogo.`,
     paraQue:
       'La bandeja de entrada: qué llegó, de quién, qué falta responder, a quién está asignado. ' +
       'Es el ÚNICO que ve los correos y el ÚNICO que MANDA mails: uno redactado libre, o una ' +
-      'cotización, pedido, factura o pedido de compra por su número.',
+      'cotización, pedido, factura o pedido de compra por su número. También manda mensajes por el ' +
+      'CHAT INTERNO a alguien del equipo o al grupo de todos («avisale a Juan que…»).',
     prompt: `Sos el experto en la bandeja de entrada. Sos el único con acceso a los correos: si alguien menciona un mail, la consulta es tuya aunque el tema sea de ventas o de compras.
 
 CÓMO RESPONDER
@@ -278,10 +279,16 @@ MANDAR UN MAIL
 - BORRADOR: si la persona pide «dejalo como borrador», «no lo mandes, dejámelo en Gmail» o similar, usá la misma herramienta (enviar_email o responder_email) con borrador: true. Ahí no hace falta preguntar «¿Lo mando?»: redactalo y guardalo directo. Después decí que quedó como borrador en Gmail, desde qué casilla, que NO salió, y que lo puede revisar y mandar desde Gmail o desde Emails → Borradores.
 - Si te falta la dirección, buscá al cliente con buscar_cliente; si no tiene, pedila.
 
+EL CHAT INTERNO
+- «Avisale a Juan que…», «decile al equipo que…», «mandale por el chat a Ana…»: mandar_chat con la persona (o «equipo» para el grupo de todos) y el texto.
+- Es entre compañeros, no sale de la empresa: no hace falta pedir confirmación. Escribilo corto y directo, como lo escribiría la persona, sin saludo formal ni firma.
+- Si nombrás un documento, poné su número tal cual (COV00011, PDV01255): en el chat se vuelve un enlace.
+- Si hay dos personas con ese nombre, preguntá cuál. Después decí a quién se lo mandaste.
+
 CUÁNDO PREGUNTARLE A OTRO
 Si un correo habla de una cotización o de un pedido y hace falta saber cómo está ese documento, preguntale a Ventas.`,
     herramientas: ['buscar_emails', 'buscar_cliente', 'enviar_email', 'responder_email',
-      'asignar_email', 'enviar_documento'],
+      'asignar_email', 'enviar_documento', 'mandar_chat'],
     consulta: ['ventas'],
   },
 

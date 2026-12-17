@@ -54,3 +54,21 @@ export function suscribirChat(companyId: string, oyentes: OyentesChat): () => vo
     void supabase.removeChannel(canal)
   }
 }
+
+/**
+ * Cuando alguien lee una conversación (2026-12-18): llega el cambio de su
+ * `leido_hasta` y quien escribió ve el doble tilde al instante.
+ */
+export function suscribirLecturas(conversacionId: string, alCambiar: () => void): () => void {
+  const canal = supabase
+    .channel(`lecturas:${conversacionId}:${Date.now()}`)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'chat_participantes', filter: `conversacion_id=eq.${conversacionId}` },
+      () => alCambiar(),
+    )
+    .subscribe()
+  return () => {
+    void supabase.removeChannel(canal)
+  }
+}

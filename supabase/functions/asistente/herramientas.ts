@@ -768,6 +768,23 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
   },
 
   {
+    // 2026-12-18: el chat interno del equipo.
+    id: 'mandar_chat',
+    descripcion:
+      'MANDA un mensaje por el CHAT INTERNO del ERP a alguien del equipo («avisale a Juan que llegó la ' +
+      'mercadería») o al grupo de todos (persona: «equipo»). Sale a nombre de quien te lo pide, marcado ' +
+      '«con el Asistente», y le llega al instante. Es interno: no le llega nada a ningún cliente.',
+    parametros: {
+      persona: texto('El nombre de alguien del equipo, o «equipo» para el grupo de todos.'),
+      texto: texto('El mensaje, tal cual va a salir. Si nombrás un documento, poné su número (COV00011): se vuelve un enlace.'),
+    },
+    obligatorios: ['persona', 'texto'],
+    rpc: 'asistente_mandar_chat',
+    fijos: ['company'],
+    maxFilas: 1,
+  },
+
+  {
     id: 'enviar_whatsapp',
     descripcion:
       'MANDA un WhatsApp desde el número de la empresa a un cliente o contacto que ya tiene una ' +

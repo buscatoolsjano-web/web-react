@@ -42,4 +42,6 @@ export interface MensajeChat {
   creadoEn: string
   /** Lo escribí yo: la burbuja va del otro lado. */
   esMio: boolean
+  /** 'pantalla', 'asistente' o 'agente' (2026-12-18). */
+  origen: string
 }

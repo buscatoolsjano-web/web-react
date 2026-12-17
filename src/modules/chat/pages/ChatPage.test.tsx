@@ -24,7 +24,10 @@ vi.mock('@/features/empresa/useEmpresa', () => ({
 }))
 vi.mock('@/features/auth/useAuth', () => ({ useAuth: () => ({ user: { id: 'yo' } }) }))
 // El canal en vivo no se monta en los tests: lo que se prueba es la pantalla.
-vi.mock('../services/realtime', () => ({ suscribirChat: () => () => {} }))
+vi.mock('../services/realtime', () => ({ suscribirChat: () => () => {}, suscribirLecturas: () => () => {} }))
+vi.mock('../services/escribiendo', () => ({
+  abrirCanalEscribiendo: () => ({ tecleo: () => {}, paro: () => {}, salir: () => {} }),
+}))
 vi.mock('../services/chat', () => ({
   listarChats: () => Promise.resolve(estado.conversaciones),
   usuariosParaChat: () => Promise.resolve(estado.usuarios),
@@ -33,6 +36,8 @@ vi.mock('../services/chat', () => ({
   enviarMensaje: espias.enviar,
   marcarChatLeido: espias.leido,
   contarChatsSinLeer: () => Promise.resolve(0),
+  lecturasDeChat: () => Promise.resolve([]),
+  documentosDeChat: () => Promise.resolve(new Map()),
 }))
 
 const { ChatPage } = await import('./ChatPage')
@@ -55,6 +60,7 @@ const mensaje = (p: Partial<MensajeChat> = {}): MensajeChat => ({
   texto: '¿Saliste el remito?',
   creadoEn: '2026-09-25T12:00:00Z',
   esMio: false,
+  origen: 'pantalla',
   ...p,
 })
 

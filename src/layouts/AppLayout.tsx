@@ -292,7 +292,7 @@ export function AppLayout() {
   const yoPresencia = user?.id ?? null
   const nombrePresencia = nombreVisible(user) ?? (user?.email ?? '').split('@')[0] ?? 'Alguien'
   useEffect(() => {
-    if (!empresaPresencia || !yoPresencia || (rolPresencia !== 'admin' && rolPresencia !== 'employee')) return
+    if (!empresaPresencia || !yoPresencia || !(ROLES_CHAT as readonly string[]).includes(rolPresencia ?? '')) return
     const conexion = conectarPresencia(
       empresaPresencia,
       { userId: yoPresencia, nombre: nombrePresencia },

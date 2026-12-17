@@ -433,12 +433,16 @@ export type Database = {
           creada_por: string | null
           created_at: string
           id: string
+          nombre: string | null
+          tipo: string
           ultimo_mensaje: string | null
           ultimo_mensaje_en: string | null
         }
         Insert: {
           company_id: string
           creada_por?: string | null
+          nombre?: string | null
+          tipo?: string
           created_at?: string
           id?: string
           ultimo_mensaje?: string | null
@@ -476,6 +480,7 @@ export type Database = {
           conversacion_id: string
           created_at: string
           id: string
+          origen: string
           texto: string
         }
         Insert: {
@@ -484,6 +489,7 @@ export type Database = {
           conversacion_id: string
           created_at?: string
           id?: string
+          origen?: string
           texto: string
         }
         Update: {
@@ -9968,6 +9974,10 @@ export type Database = {
       confirmar_entrega: { Args: { p_delivery: string }; Returns: Json }
       confirmar_recepcion: { Args: { p_receipt: string }; Returns: Json }
       contar_chats_sin_leer: { Args: { p_company: string }; Returns: number }
+      chat_documentos: {
+        Args: { p_company: string; p_numeros: string[] }
+        Returns: { numero: string; entidad: string; id: string }[]
+      }
       convertir_cotizacion_en_pedido: {
         Args: { p_esperado?: string; p_quote: string }
         Returns: Json

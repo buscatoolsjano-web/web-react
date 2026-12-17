@@ -1,4 +1,5 @@
 import { supabase } from '@/services/supabase/client'
+import type { Lectura } from '../lib/conversacion'
 import type { Conversacion, MensajeChat, UsuarioDeChat } from '../types'
 
 /**
@@ -64,7 +65,7 @@ export async function abrirChatDirecto(companyId: string, otroUsuarioId: string)
 export async function mensajesDeChat(conversacionId: string, miUsuarioId: string): Promise<MensajeChat[]> {
   const { data, error } = await supabase
     .from('chat_mensajes')
-    .select('id, conversacion_id, autor_id, texto, created_at, profiles ( full_name )')
+    .select('id, conversacion_id, autor_id, texto, created_at, origen, profiles ( full_name )')
     .eq('conversacion_id', conversacionId)
     .order('created_at', { ascending: false })
     .limit(200)
@@ -79,6 +80,7 @@ export async function mensajesDeChat(conversacionId: string, miUsuarioId: string
       texto: m.texto,
       creadoEn: m.created_at,
       esMio: m.autor_id === miUsuarioId,
+      origen: m.origen,
     }))
     .reverse()
 }
@@ -107,4 +109,33 @@ export async function contarChatsSinLeer(companyId: string): Promise<number> {
   const { data, error } = await supabase.rpc('contar_chats_sin_leer', { p_company: companyId })
   if (error) fallo('No se pudieron contar los mensajes sin leer', error)
   return Number(data ?? 0)
+}
+
+/**
+ * Hasta dónde leyó cada uno de los OTROS en una conversación (2026-12-18),
+ * para los tildes. La RLS ya deja ver sólo las conversaciones propias.
+ */
+export async function lecturasDeChat(conversacionId: string, miUsuarioId: string): Promise<Lectura[]> {
+  const { data, error } = await supabase
+    .from('chat_participantes')
+    .select('user_id, leido_hasta, profiles ( full_name )')
+    .eq('conversacion_id', conversacionId)
+  if (error) fallo('No se pudo leer quién vio los mensajes', error)
+  return (data ?? [])
+    .filter((p) => p.user_id !== miUsuarioId)
+    .map((p) => ({ userId: p.user_id, nombre: p.profiles?.full_name ?? 'Sin nombre', leidoHasta: p.leido_hasta }))
+}
+
+/**
+ * Los números de documento que nombran los mensajes y existen (2026-12-18).
+ * Con la RLS de quien lee: lo que no puede ver queda como texto.
+ */
+export async function documentosDeChat(
+  companyId: string,
+  numeros: string[],
+): Promise<Map<string, { entidad: string; id: string }>> {
+  if (numeros.length === 0) return new Map()
+  const { data, error } = await supabase.rpc('chat_documentos', { p_company: companyId, p_numeros: numeros })
+  if (error) fallo('No se pudieron buscar los documentos', error)
+  return new Map((data ?? []).map((d) => [d.numero.toUpperCase(), { entidad: d.entidad, id: d.id }]))
 }

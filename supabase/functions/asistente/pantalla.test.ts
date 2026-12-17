@@ -150,3 +150,10 @@ describe('paraPantalla · a cargo de quién (info@ en equipo, 2026-12-17)', () =
     expect(paraPantalla('asignar_email', {}, JSON.stringify({ asignado: false, asignado_a: null })).resumen).toBe('Sin asignar')
   })
 })
+
+describe('paraPantalla · chat interno (2026-12-18)', () => {
+  it('dice a quién le llegó el mensaje', () => {
+    expect(paraPantalla('mandar_chat', {}, JSON.stringify({ enviado: true, a: 'Juan' })).resumen).toBe('Mandado a Juan')
+    expect(paraPantalla('mandar_chat', {}, JSON.stringify({ enviado: true, a: 'el grupo Equipo' })).resumen).toBe('Mandado al grupo Equipo')
+  })
+})

@@ -15,12 +15,22 @@ import { unaPorPersona, type PresenteEquipo } from '../lib/frases'
  */
 
 let lista: PresenteEquipo[] = []
+let conectada = false
 let yo: string | null = null
 const oyentes = new Set<() => void>()
 
-function avisar(nueva: PresenteEquipo[]) {
+function avisar(nueva: PresenteEquipo[], estaConectada = conectada) {
   lista = nueva
+  conectada = estaConectada
   for (const o of oyentes) o()
+}
+
+/**
+ * Si la presencia está andando. Con el canal caído, «no está en la lista» no
+ * quiere decir «no está conectado»: el chat vuelve a la última conexión.
+ */
+export function presenciaConectada(): boolean {
+  return conectada
 }
 
 export function suscribirPresencia(oyente: () => void): () => void {
@@ -70,11 +80,17 @@ export function conectarPresencia(
   }
 
   canal
-    .on('presence', { event: 'sync' }, () => avisar(leer(canal)))
+    .on('presence', { event: 'sync' }, () => avisar(leer(canal), true))
     .subscribe((estado) => {
       if (estado === REALTIME_SUBSCRIBE_STATES.SUBSCRIBED) {
         listo = true
         anunciar()
+      } else if (
+        estado === REALTIME_SUBSCRIBE_STATES.CHANNEL_ERROR ||
+        estado === REALTIME_SUBSCRIBE_STATES.TIMED_OUT ||
+        estado === REALTIME_SUBSCRIBE_STATES.CLOSED
+      ) {
+        avisar(lista, false)
       }
     })
 
@@ -87,7 +103,7 @@ export function conectarPresencia(
     salir() {
       listo = false
       void supabase.removeChannel(canal)
-      avisar([])
+      avisar([], false)
     },
   }
 }

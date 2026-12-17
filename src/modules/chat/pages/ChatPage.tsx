@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { PageHeader } from '@/components/layout/PageHeader'
 import doc from '@/components/document/Document.module.css'
@@ -10,13 +10,20 @@ import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/icons/Icon'
 import { SkeletonRows } from '@/components/ui/Skeleton'
 import { useEmpresa } from '@/features/empresa/useEmpresa'
+import { useAuth } from '@/features/auth/useAuth'
+import { nombreVisible } from '@/layouts/sesion'
+import { destinoDe, lugarDeRuta } from '@/modules/actividad/lib/frases'
+import { presenciaConectada, presentes, suscribirPresencia } from '@/modules/actividad/services/presencia'
 import { fechaBandeja } from '@/modules/emails/lib/formato'
 import { puedeUsarChat } from '../lib/permisos'
 import { usuariosParaChat } from '../services/chat'
-import { ultimaConexionTexto, estaEnLinea } from '../lib/presencia'
+import { estadoConexion, partirConNumeros, textoEscribiendo, textoTilde, tildeDe } from '../lib/conversacion'
 import {
   useConversaciones,
+  useDocumentosDeChat,
   useEnviarMensaje,
+  useEscribiendo,
+  useLecturas,
   useMarcarLeido,
   useMensajes,
   useRealtimeChat,
@@ -88,6 +95,8 @@ function Chat() {
   const [texto, setTexto] = useState('')
 
   const companyId = useEmpresa().activa?.companyId ?? null
+  const { user } = useAuth()
+  const miNombre = nombreVisible(user) ?? (user?.email ?? '').split('@')[0] ?? 'Alguien'
   const conversaciones = useConversaciones()
   const enviar = useEnviarMensaje()
   const { canal, reconectar } = useRealtimeChat()
@@ -107,6 +116,19 @@ function Chat() {
     [usuarios.data],
   )
 
+  // Quién tiene el ERP abierto ahora (2026-12-18), sin esperar al latido.
+  const ahora = useSyncExternalStore(suscribirPresencia, presentes)
+  const presenciaAnda = useSyncExternalStore(suscribirPresencia, presenciaConectada)
+  const enLinea = useMemo(() => new Map(ahora.map((p) => [p.userId, p])), [ahora])
+  const conexionDe = (id: string) => {
+    const p = enLinea.get(id)
+    return estadoConexion(
+      ultimaConexionDe.get(id) ?? null,
+      presenciaAnda ? p !== undefined : null,
+      p ? lugarDeRuta(p.ruta) : null,
+    )
+  }
+
   const lista = conversaciones.data ?? []
   const conversacion = lista.find((c) => (c.conQuienId ?? c.id) === conQuien) ?? null
   const abierta = conversacion?.id ?? null
@@ -115,6 +137,15 @@ function Chat() {
   const charla = mensajes.data ?? []
 
   useMarcarLeido(abierta, charla.length)
+  const lecturas = useLecturas(abierta)
+  const documentos = useDocumentosDeChat(charla)
+  const escribiendo = useEscribiendo(abierta, miNombre)
+  const esGrupo = conversacion !== null && conversacion.conQuienId === null
+
+  // Avisos del escritorio: se piden con un clic, nunca solos.
+  const [permisoAvisos, setPermisoAvisos] = useState<NotificationPermission | 'no-hay'>(() =>
+    typeof Notification === 'undefined' ? 'no-hay' : Notification.permission,
+  )
 
   // Al final de la charla, siempre: un chat que abre arriba obliga a bajar
   // para leer lo último, que es justo lo que se quiere leer.
@@ -126,6 +157,7 @@ function Chat() {
   const mandar = () => {
     const limpio = texto.trim()
     if (limpio === '' || conversacion === null) return
+    escribiendo.paro()
     enviar.mutate(
       { conversacionId: conversacion.id, personaId: conversacion.conQuienId, texto: limpio },
       { onSuccess: () => setTexto('') },
@@ -136,7 +168,19 @@ function Chat() {
     <div className={doc.listado}>
       <PageHeader
         title="Chat"
-        subtitle={`${lista.length} ${lista.length === 1 ? 'persona' : 'personas'} en el equipo`}
+        subtitle={`${lista.length} ${lista.length === 1 ? 'conversación' : 'conversaciones'} · ${ahora.length} en línea`}
+        actions={
+          permisoAvisos === 'default' ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Icon name="bell" size={16} />}
+              onClick={() => void Notification.requestPermission().then(setPermisoAvisos)}
+            >
+              Avisarme en el escritorio
+            </Button>
+          ) : null
+        }
       />
 
       {canal === 'caido' ? (
@@ -178,7 +222,12 @@ function Chat() {
                       aria-current={(c.conQuienId ?? c.id) === conQuien ? 'true' : undefined}
                       onClick={() => abrirCon(c.conQuienId ?? c.id)}
                     >
-                      <span className={styles.quien}>{c.conQuien}</span>
+                      <span className={styles.quien}>
+                        {c.conQuienId && enLinea.has(c.conQuienId) ? (
+                          <span className={styles.punto} role="img" aria-label="en línea" />
+                        ) : null}
+                        {c.conQuien}
+                      </span>
                       {c.sinLeer > 0 ? (
                         <span className={styles.sinLeer}>
                           {c.sinLeer}
@@ -210,10 +259,9 @@ function Chat() {
                     no se muestra el renglón. «En línea» va resaltado. */}
                 {conversacion.conQuienId
                   ? (() => {
-                      const iso = ultimaConexionDe.get(conversacion.conQuienId) ?? null
-                      const texto = ultimaConexionTexto(iso)
+                      const texto = conexionDe(conversacion.conQuienId)
                       return texto ? (
-                        <p className={styles.presencia} data-en-linea={estaEnLinea(iso) ? 'true' : undefined}>
+                        <p className={styles.presencia} data-en-linea={texto.startsWith('en línea') ? 'true' : undefined}>
                           {texto}
                         </p>
                       ) : null
@@ -236,14 +284,51 @@ function Chat() {
                             grupo el color no alcanza, y en dos personas quien
                             no distingue colores queda sin saber. */}
                         <span className={styles.autor}>{m.esMio ? 'Vos' : m.autorNombre}</span>
-                        <p className={styles.texto}>{m.texto}</p>
-                        <time className={styles.hora} dateTime={m.creadoEn}>
-                          {fechaBandeja(m.creadoEn)}
-                        </time>
+                        <p className={styles.texto}>
+                          {partirConNumeros(m.texto).map((t, i) => {
+                            const doc = t.numero ? documentos.data?.get(t.numero) : undefined
+                            const destino = doc
+                              ? destinoDe({ entidad: doc.entidad, entidadId: doc.id, etiqueta: t.texto, accion: 'creo' })
+                              : null
+                            return destino ? (
+                              <Link key={i} className={styles.enlace} to={destino}>
+                                {t.texto}
+                              </Link>
+                            ) : (
+                              <span key={i}>{t.texto}</span>
+                            )
+                          })}
+                        </p>
+                        <span className={styles.pie}>
+                          <time className={styles.hora} dateTime={m.creadoEn}>
+                            {fechaBandeja(m.creadoEn)}
+                          </time>
+                          {m.origen !== 'pantalla' ? <span className={styles.via}>con el Asistente</span> : null}
+                          {m.esMio && lecturas.data
+                            ? (() => {
+                                const t = tildeDe(m.creadoEn, lecturas.data)
+                                const leyenda = textoTilde(t, esGrupo)
+                                return (
+                                  <span
+                                    className={styles.tilde}
+                                    data-visto={t.tipo === 'visto' ? 'true' : undefined}
+                                    title={leyenda}
+                                  >
+                                    <span aria-hidden="true">{t.tipo === 'enviado' ? '✓' : '✓✓'}</span>
+                                    <span className="sr-only">{leyenda}</span>
+                                  </span>
+                                )
+                              })()
+                            : null}
+                        </span>
                       </article>
                     ))
                   )}
                 </div>
+
+                <p className={styles.escribiendo} aria-live="polite">
+                  {textoEscribiendo(escribiendo.nombres)}
+                </p>
 
                 {enviar.error ? (
                   <Alert tone="danger" role="alert" title="No se pudo enviar">
@@ -265,7 +350,10 @@ function Chat() {
                       rows={2}
                       maxLength={4000}
                       placeholder="Escribí un mensaje…"
-                      onChange={(e) => setTexto(e.target.value)}
+                      onChange={(e) => {
+                        setTexto(e.target.value)
+                        if (e.target.value.trim() !== '') escribiendo.tecleo()
+                      }}
                       // Enter manda, Shift+Enter hace un renglón: es lo que
                       // espera cualquiera que usó un chat.
                       onKeyDown={(e) => {

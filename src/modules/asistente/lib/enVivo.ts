@@ -50,6 +50,7 @@ const FRASE_HERRAMIENTA: Record<string, string> = {
   actividad_equipo: 'Mirando la actividad del equipo',
   enviar_documento: 'Mandando el documento por mail',
   enviar_whatsapp: 'Mandando el WhatsApp',
+  mandar_chat: 'Mandando el mensaje por el chat',
   ver_fotos_producto: 'Mirando las fotos',
   mis_aprobaciones: 'Mirando las aprobaciones',
   web_search: 'Buscando en internet',

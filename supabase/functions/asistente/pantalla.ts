@@ -129,6 +129,11 @@ function resumenDe(nombre: string, o: Record<string, unknown>): string {
   }
   if (o['editada'] === true) return `Guardada ${numero}`.trim()
   if (o['borrador_guardado'] === true) return 'Quedó como borrador'
+  if (nombre === 'mandar_chat' && o['enviado'] === true) {
+    const a = cadena(o['a'])
+    // «el grupo Equipo» → «al grupo Equipo».
+    return a === '' ? 'Mandado por el chat' : `Mandado ${a.startsWith('el ') ? `al ${a.slice(3)}` : `a ${a}`}`
+  }
   if (o['enviado'] === true) return 'Enviado'
   if (nombre === 'asignar_email') {
     const a = cadena(o['asignado_a'])
