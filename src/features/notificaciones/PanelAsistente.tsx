@@ -22,17 +22,6 @@ export interface PanelAsistenteProps {
   onCerrar: () => void
 }
 
-/** Si la pantalla sigue lo que el Asistente abre. Se recuerda por navegador. */
-const LLAVE_SEGUIR = 'bt-asistente-seguir'
-
-function leerSeguir(): boolean {
-  try {
-    return localStorage.getItem(LLAVE_SEGUIR) !== '0'
-  } catch {
-    return true
-  }
-}
-
 export function PanelAsistente({ abierto, onCerrar }: PanelAsistenteProps) {
   /**
    * Empezar de cero se hace cambiando la `key`, que es la forma que React ya
@@ -42,23 +31,6 @@ export function PanelAsistente({ abierto, onCerrar }: PanelAsistenteProps) {
    * charla larga sobre otro tema se vuelve contexto que confunde —y se paga—.
    */
   const [vuelta, setVuelta] = useState(0)
-
-  /**
-   * «Seguir en pantalla»: cuando el Asistente abre o crea algo, la pantalla de
-   * al lado va ahí. Se puede apagar —por ejemplo, si estás llenando un
-   * formulario y no querés que te saque de él—.
-   */
-  const [seguir, setSeguir] = useState(leerSeguir)
-  const alternarSeguir = () => {
-    setSeguir((antes) => {
-      try {
-        localStorage.setItem(LLAVE_SEGUIR, antes ? '0' : '1')
-      } catch {
-        /* sin storage no se recuerda; el botón anda igual */
-      }
-      return !antes
-    })
-  }
 
   /* Al abrir, el foco va a la caja de la pregunta: se abre para escribir. */
   const caja = useRef<HTMLElement>(null)
@@ -85,17 +57,6 @@ export function PanelAsistente({ abierto, onCerrar }: PanelAsistenteProps) {
           <p className={styles.subtitulo}>Trabaja en el ERP mientras vos seguís</p>
         </div>
         <IconButton
-          icon={seguir ? 'eye' : 'eye-off'}
-          aria-label={seguir ? 'La pantalla sigue al Asistente: apagar' : 'La pantalla no sigue al Asistente: prender'}
-          aria-pressed={seguir}
-          title={
-            seguir
-              ? 'Seguir en pantalla: prendido. Lo que el Asistente abre o crea se muestra a la izquierda.'
-              : 'Seguir en pantalla: apagado. La pantalla de la izquierda no se mueve.'
-          }
-          onClick={alternarSeguir}
-        />
-        <IconButton
           icon="refresh"
           aria-label="Empezar una conversación nueva"
           title="Empezar una conversación nueva"
@@ -104,7 +65,13 @@ export function PanelAsistente({ abierto, onCerrar }: PanelAsistenteProps) {
         <IconButton icon="x" aria-label="Cerrar el Asistente" onClick={onCerrar} />
       </header>
       <div className={styles.cuerpo}>
-        <ChatAsistente key={vuelta} seguirEnPantalla={seguir} />
+        {/*
+          Sin «Seguir en pantalla» (sacado el 2026-12-17): el Asistente trabaja
+          por detrás, así que la pantalla sólo se movía cuando abría un
+          documento, y el ojo prendido parecía no hacer nada. Cada paso sigue
+          teniendo su «Ver» para ir a lo que tocó.
+        */}
+        <ChatAsistente key={vuelta} />
       </div>
     </aside>
   )

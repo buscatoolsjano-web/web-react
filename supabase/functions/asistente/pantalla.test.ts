@@ -142,3 +142,11 @@ describe('paraPantalla · el borrador de una cotización (2026-12-17)', () => {
     expect(paraPantalla('otra', {}, JSON.stringify({ total: 12 })).resumen).toBe('12 resultados')
   })
 })
+
+describe('paraPantalla · a cargo de quién (info@ en equipo, 2026-12-17)', () => {
+  it('dice a quién quedó la conversación', () => {
+    expect(paraPantalla('asignar_email', {}, JSON.stringify({ asignado: true, asignado_a: 'Ana Pérez' })).resumen).toBe('A cargo de Ana Pérez')
+    expect(paraPantalla('asignar_email', {}, JSON.stringify({ asignado: true, asignado_a: 'vos' })).resumen).toBe('A tu cargo')
+    expect(paraPantalla('asignar_email', {}, JSON.stringify({ asignado: false, asignado_a: null })).resumen).toBe('Sin asignar')
+  })
+})

@@ -130,6 +130,10 @@ function resumenDe(nombre: string, o: Record<string, unknown>): string {
   if (o['editada'] === true) return `Guardada ${numero}`.trim()
   if (o['borrador_guardado'] === true) return 'Quedó como borrador'
   if (o['enviado'] === true) return 'Enviado'
+  if (nombre === 'asignar_email') {
+    const a = cadena(o['asignado_a'])
+    return a === '' ? 'Sin asignar' : a === 'vos' ? 'A tu cargo' : `A cargo de ${a}`
+  }
   if (nombre === 'ver_documento' && numero !== '') return numero
   if (nombre === 'ficha_producto' && sku !== '') return sku
 

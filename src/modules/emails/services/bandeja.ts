@@ -399,6 +399,70 @@ export async function asignadosAMi(companyId: string, userId: string): Promise<C
   }))
 }
 
+/**
+ * Quién del equipo mandó cada mensaje del hilo que salió por el ERP
+ * (info@ en equipo, 2026-12-17). La clave es el id de Gmail del mensaje.
+ * Lo que salió desde Gmail directo no está: ahí no se sabe quién fue.
+ */
+export async function enviadosPorHilo(accountId: string, gmailThreadId: string): Promise<Map<string, string>> {
+  const { data, error } = await supabase.rpc('enviados_por_hilo_email', {
+    p_account: accountId,
+    p_thread: gmailThreadId,
+  })
+  if (error) fallo('No se pudo leer quién mandó cada mensaje', error)
+  return new Map((data ?? []).map((r) => [r.gmail_message_id, r.nombre]))
+}
+
+/** Otro del equipo ya contestó el hilo: quién (si se sabe) y cuándo. */
+export interface RespuestaAjena {
+  quien: string | null
+  cuando: string | null
+  desdeGmail: boolean
+}
+
+/**
+ * Si el último mensaje del hilo ya es una respuesta nuestra que NO mandó
+ * quien está mirando. Sirve para avisar antes de contestar, así el cliente no
+ * recibe dos respuestas. `null` = nada que avisar.
+ */
+export async function respuestaAjena(accountId: string, gmailThreadId: string): Promise<RespuestaAjena | null> {
+  const { data, error } = await supabase.rpc('respuesta_ajena_email', {
+    p_account: accountId,
+    p_thread: gmailThreadId,
+  })
+  if (error) fallo('No se pudo ver si alguien ya contestó', error)
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null
+  const quien = data['quien']
+  const cuando = data['cuando']
+  return {
+    quien: typeof quien === 'string' ? quien : null,
+    cuando: typeof cuando === 'string' ? cuando : null,
+    desdeGmail: data['desde_gmail'] === true,
+  }
+}
+
+/** Un hilo que otra persona me asignó, para la campanita. */
+export interface AsignacionParaMi {
+  id: string
+  asunto: string
+  de: string
+  asignadoPor: string
+  cuando: string
+}
+
+/** Lo que otros me asignaron en los últimos 7 días y sigue a mi cargo. */
+export async function asignacionesParaMi(companyId: string): Promise<AsignacionParaMi[]> {
+  const { data, error } = await supabase.rpc('email_asignaciones_para_mi', { p_company: companyId })
+  if (error) fallo('No se pudieron leer los correos que te asignaron', error)
+  return (data ?? []).map((r) => ({
+    id: String(r.id),
+    asunto: r.asunto,
+    de: r.de,
+    asignadoPor: r.asignado_por,
+    cuando: r.cuando,
+  }))
+}
+
 /** Un problema de sincronización de la bandeja, listo para mostrar. */
 export interface AvisoSync {
   cuenta: string

@@ -1,4 +1,4 @@
-import { asignadosAMi, avisosDeSincronizacion } from '@/modules/emails/services/bandeja'
+import { asignacionesParaMi, asignadosAMi, avisosDeSincronizacion } from '@/modules/emails/services/bandeja'
 import { listarChats } from '@/modules/chat/services/chat'
 import { listarConsultas } from '@/modules/ventas/services/consultas'
 import { pedidosDeDistribuidoresPendientes } from '@/modules/ventas/services/pedidosDistribuidores'
@@ -36,8 +36,27 @@ export interface Notificacion {
 
 async function correosParaMi(companyId: string, userId: string): Promise<Notificacion[]> {
   try {
-    const correos = await asignadosAMi(companyId, userId)
-    return correos.map((c) => ({
+    /*
+     * info@ en equipo (2026-12-17): lo que otra persona me pasó va primero y
+     * dice quién lo pasó. Sale por su propia consulta porque el aviso es la
+     * ASIGNACIÓN, no el correo: se va al abrir el hilo, aunque Gmail lo siga
+     * marcando sin leer. Si falla, quedan los asignados sin leer de siempre.
+     */
+    const [correos, pasados] = await Promise.all([
+      asignadosAMi(companyId, userId),
+      asignacionesParaMi(companyId).catch(() => []),
+    ])
+    const yaAvisados = new Set(pasados.map((p) => p.id))
+    const porAsignacion: Notificacion[] = pasados.map((p) => ({
+      id: `email:${p.id}`,
+      tipo: 'email' as const,
+      de: p.asignadoPor,
+      titulo: `Te pasó «${p.asunto}»`,
+      detalle: `Correo de ${p.de}. Quedó a tu cargo.`,
+      cuando: p.cuando,
+      destino: `/emails/${p.id}`,
+    }))
+    return porAsignacion.concat(correos.filter((c) => !yaAvisados.has(c.id)).map((c) => ({
       id: `email:${c.id}`,
       tipo: 'email' as const,
       de: c.de,
@@ -54,7 +73,7 @@ async function correosParaMi(companyId: string, userId: string): Promise<Notific
        * `listar_bandeja_email`.
        */
       destino: `/emails/${c.id}`,
-    }))
+    })))
   } catch {
     // Un fallo no rompe el panel: se muestra lo que se pueda. Que no cargue
     // una fuente es mejor que no mostrar ninguna.

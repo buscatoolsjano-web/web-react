@@ -31,6 +31,8 @@ import { ErrorContenido, mensajeDeError } from '../lib/errores'
 import { puedeUsarEmails } from '../lib/permisos'
 import { escribeVentas } from '@/modules/ventas/lib/permisos'
 import { listarBorradores } from '../services/redactar'
+import { enviadosPorHilo, respuestaAjena } from '../services/bandeja'
+import { fechaCompleta } from '../lib/formato'
 import type { OpcionesComposer } from '../hooks/useComposer'
 import type { ModoRedaccion } from '../types'
 import styles from '../components/Emails.module.css'
@@ -139,6 +141,25 @@ function Hilo() {
     () => (mensajesDisponibles ?? []).find((m) => m.id === mensajeRef) ?? mensajesDisponibles?.at(-1) ?? null,
     [mensajesDisponibles, mensajeRef],
   )
+
+  /*
+   * info@ en equipo (2026-12-17): quién mandó cada respuesta, y si otro ya
+   * contestó antes de que yo conteste. Se recalculan cuando cambia el último
+   * mensaje del hilo (el sync indexó una respuesta nueva).
+   */
+  const ultimo = hilo?.ultimoMensajeEn ?? null
+  const enviados = useQuery({
+    queryKey: ['emails-enviados-por', hilo?.accountId, hilo?.gmailThreadId, ultimo],
+    queryFn: () => enviadosPorHilo(hilo!.accountId, hilo!.gmailThreadId),
+    enabled: !!hilo,
+    staleTime: 60_000,
+  })
+  const ajena = useQuery({
+    queryKey: ['emails-respuesta-ajena', hilo?.accountId, hilo?.gmailThreadId, ultimo],
+    queryFn: () => respuestaAjena(hilo!.accountId, hilo!.gmailThreadId),
+    enabled: !!hilo && !!modoValido && modoValido !== 'reenviar',
+    staleTime: 30_000,
+  })
 
   const claveComposer = modoValido ? `${modoValido}|${mensajeRef ?? ''}|${apertura.borrador ?? 'nuevo'}` : null
 
@@ -292,6 +313,7 @@ function Hilo() {
                 hilo={hilo}
                 mensaje={m}
                 nuestro={esMensajeNuestro(m.de, nuestras)}
+                enviadoPor={enviados.data?.get(m.id)}
                 onImportarOc={puedeImportar ? abrirImportador : undefined}
                 // Con pocos mensajes se ven todos; con muchos, sólo el último.
                 abiertoInicial={mensajes.length <= 3 || i === mensajes.length - 1}
@@ -327,6 +349,22 @@ function Hilo() {
                 </span>
               }
             />
+          ) : null}
+
+          {modoValido && modoValido !== 'reenviar' && ajena.data ? (
+            <Alert
+              tone="warning"
+              role="status"
+              title={
+                ajena.data.quien
+                  ? `${ajena.data.quien} ya contestó esta conversación`
+                  : 'Esta conversación ya tiene una respuesta nuestra'
+              }
+            >
+              {ajena.data.quien
+                ? `Lo mandó ${ajena.data.cuando ? fechaCompleta(Date.parse(ajena.data.cuando)) : 'hace poco'}. Fijate que no le llegue al cliente una segunda respuesta.`
+                : 'El último mensaje salió desde Gmail. Fijate que no le llegue al cliente una segunda respuesta.'}
+            </Alert>
           ) : null}
 
           {opciones && (apertura.borrador || ignorarBorradores || borradoresHilo.isError || (borradoresHilo.isSuccess && borradoresDelModo.length === 0)) ? (

@@ -12,6 +12,8 @@ export interface MensajeEmailProps {
   mensaje: MensajeContenido
   /** Lo mandamos nosotros: se marca para poder leer la cadena de un golpe. */
   nuestro?: boolean
+  /** Quién del equipo lo mandó, si salió por el ERP (info@ en equipo). */
+  enviadoPor?: string | undefined
   abiertoInicial: boolean
   /** Responder, responder a todos y reenviar ESTE mensaje. */
   onAccion?: (modo: 'responder' | 'responder_todos' | 'reenviar', mensajeId: string) => void
@@ -27,6 +29,7 @@ export function MensajeEmail({
   hilo,
   mensaje,
   nuestro = false,
+  enviadoPor,
   abiertoInicial,
   onAccion,
   onImportarOc,
@@ -40,7 +43,7 @@ export function MensajeEmail({
       className={nuestro ? `${styles.mensaje} ${styles.mensajeNuestro}` : styles.mensaje}
       aria-label={
         nuestro
-          ? `Mensaje que enviamos, de ${mensaje.de || 'remitente desconocido'}`
+          ? `Mensaje que enviamos${enviadoPor ? ` (lo mandó ${enviadoPor})` : ''}, de ${mensaje.de || 'remitente desconocido'}`
           : `Mensaje de ${mensaje.de || 'remitente desconocido'}`
       }
     >
@@ -53,7 +56,7 @@ export function MensajeEmail({
       >
         <Icon name="chevron-down" size={16} className={abierto ? styles.flechaAbierta : styles.flecha} />
         <span className={styles.mensajeDe}>
-          {nuestro ? <span className={styles.enviadoPor}>Enviado</span> : null}
+          {nuestro ? <span className={styles.enviadoPor}>{enviadoPor ? `Enviado por ${enviadoPor}` : 'Enviado'}</span> : null}
           {mensaje.de || '(sin remitente)'}
         </span>
         <span className={styles.mensajeFecha}>

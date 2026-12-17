@@ -4,6 +4,7 @@ vi.mock('@/services/supabase/client', () => ({ supabase: {} }))
 
 const bandeja = vi.hoisted(() => ({
   asignadosAMi: vi.fn(),
+  asignacionesParaMi: vi.fn(),
   avisosDeSincronizacion: vi.fn(),
 }))
 const chat = vi.hoisted(() => ({ listarChats: vi.fn() }))
@@ -24,8 +25,44 @@ const CORREO = {
 beforeEach(() => {
   vi.clearAllMocks()
   bandeja.asignadosAMi.mockResolvedValue([])
+  bandeja.asignacionesParaMi.mockResolvedValue([])
   bandeja.avisosDeSincronizacion.mockResolvedValue([])
   chat.listarChats.mockResolvedValue([])
+})
+
+describe('info@ en equipo: lo que otro me pasó', () => {
+  it('dice quién lo pasó y abre ese correo', async () => {
+    bandeja.asignacionesParaMi.mockResolvedValue([
+      { id: 'hilo-abc', asunto: 'Pedido de Mirgor', de: 'compras@mirgor.com', asignadoPor: 'Ana', cuando: '2026-12-17T15:00:00Z' },
+    ])
+
+    const [n] = await misNotificaciones('c1', 'u1')
+
+    expect(n?.de).toBe('Ana')
+    expect(n?.titulo).toBe('Te pasó «Pedido de Mirgor»')
+    expect(n?.destino).toBe('/emails/hilo-abc')
+  })
+
+  it('el mismo hilo no aparece dos veces si además está sin leer', async () => {
+    bandeja.asignadosAMi.mockResolvedValue([CORREO])
+    bandeja.asignacionesParaMi.mockResolvedValue([
+      { id: CORREO.id, asunto: CORREO.asunto, de: CORREO.de, asignadoPor: 'Ana', cuando: '2026-12-17T15:00:00Z' },
+    ])
+
+    const lista = await misNotificaciones('c1', 'u1')
+
+    expect(lista.filter((n) => n.id === `email:${CORREO.id}`)).toHaveLength(1)
+    expect(lista[0]?.de).toBe('Ana')
+  })
+
+  it('si falla, quedan los asignados sin leer de siempre', async () => {
+    bandeja.asignadosAMi.mockResolvedValue([CORREO])
+    bandeja.asignacionesParaMi.mockRejectedValue(new Error('x'))
+
+    const lista = await misNotificaciones('c1', 'u1')
+
+    expect(lista.map((n) => n.id)).toContain(`email:${CORREO.id}`)
+  })
 })
 
 describe('a dónde lleva cada notificación', () => {

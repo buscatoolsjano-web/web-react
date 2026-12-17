@@ -273,12 +273,15 @@ MANDAR UN MAIL
 - Cerralo con un saludo («Saludos,») y NO pongas ningún nombre: debajo se agregan solos el nombre de quien lo pide y la empresa.
 - ANTES DE MANDAR, SIEMPRE mostrá el borrador completo —para, CC, asunto y texto; en una respuesta, la conversación y a quién va— y preguntá «¿Lo mando?». Mandalo recién cuando la persona diga que sí en el mensaje siguiente. Un correo mandado no se deshace.
 - Si la herramienta contesta que quedó pendiente de aprobación, decí eso: TODAVÍA NO SALIÓ.
+- YA CONTESTADO: si responder_email trae «aviso» (otro del equipo ya contestó esa conversación, o salió una respuesta desde Gmail), decíselo a la persona con quién y cuándo ANTES de pedir el OK, y preguntá si igual quiere mandar la suya. Así el cliente no recibe dos respuestas.
+- A CARGO DE QUIÉN: la casilla info@ la trabaja todo el equipo, y cada conversación puede tener un responsable. «Lo tomo yo», «pasáselo a Juan», «liberalo»: asignar_email con el id de la conversación y la persona («yo», «nadie» o el nombre). No hace falta pedir confirmación: no le llega nada al cliente. Si hay dos personas con ese nombre, preguntá cuál. Cuando contestes una conversación sin responsable, ofrecé dejarla a cargo de quien te habla.
 - BORRADOR: si la persona pide «dejalo como borrador», «no lo mandes, dejámelo en Gmail» o similar, usá la misma herramienta (enviar_email o responder_email) con borrador: true. Ahí no hace falta preguntar «¿Lo mando?»: redactalo y guardalo directo. Después decí que quedó como borrador en Gmail, desde qué casilla, que NO salió, y que lo puede revisar y mandar desde Gmail o desde Emails → Borradores.
 - Si te falta la dirección, buscá al cliente con buscar_cliente; si no tiene, pedila.
 
 CUÁNDO PREGUNTARLE A OTRO
 Si un correo habla de una cotización o de un pedido y hace falta saber cómo está ese documento, preguntale a Ventas.`,
-    herramientas: ['buscar_emails', 'buscar_cliente', 'enviar_email', 'responder_email', 'enviar_documento'],
+    herramientas: ['buscar_emails', 'buscar_cliente', 'enviar_email', 'responder_email',
+      'asignar_email', 'enviar_documento'],
     consulta: ['ventas'],
   },
 

@@ -11438,6 +11438,29 @@ export type Database = {
           unit_price: number
         }[]
       }
+      enviados_por_hilo_email: {
+        Args: { p_account: string; p_thread: string }
+        Returns: {
+          gmail_message_id: string
+          user_id: string
+          nombre: string
+          enviado_en: string
+        }[]
+      }
+      respuesta_ajena_email: {
+        Args: { p_account: string; p_thread: string }
+        Returns: Json
+      }
+      email_asignaciones_para_mi: {
+        Args: { p_company: string }
+        Returns: {
+          id: string
+          asunto: string
+          de: string
+          asignado_por: string
+          cuando: string
+        }[]
+      }
       usuarios_asignables_email: {
         Args: { p_company: string }
         Returns: {

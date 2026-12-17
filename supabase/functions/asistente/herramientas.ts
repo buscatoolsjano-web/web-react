@@ -750,6 +750,22 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
     fijos: ['company'],
     maxFilas: 1,
   },
+  {
+    // 2026-12-17: info@ en equipo. Tomar, pasar o liberar una conversación.
+    id: 'asignar_email',
+    descripcion:
+      'Pone una conversación de correo A CARGO de alguien del equipo: «lo tomo yo», «pasáselo a Juan», ' +
+      '«liberalo». Primero buscala con buscar_emails y pasá su id. A quien se la asignan le aparece en ' +
+      'la campanita. No manda nada al cliente.',
+    parametros: {
+      hilo: texto('El id de la conversación, como lo devuelve buscar_emails.'),
+      persona: texto('«yo» para quien te habla, «nadie» para dejarla sin asignar, o el nombre de alguien del equipo.'),
+    },
+    obligatorios: ['hilo'],
+    rpc: 'asistente_asignar_email',
+    fijos: ['company'],
+    maxFilas: 1,
+  },
 
   {
     id: 'enviar_whatsapp',
