@@ -224,19 +224,51 @@ const MAX_CORREOS = 25
 const API_CORREO = (Deno.env.get('EMAILS_API_URL') ?? 'https://buscatools-erp-email-api-545134968830.us-east1.run.app').replace(/\/+$/, '')
 
 /**
+ * La puerta de salida a la API de correo: `/gmail/send` lo manda y
+ * `/gmail/draft` lo deja como borrador en Gmail (y en Emails → Borradores),
+ * con el mismo cuerpo. `meta` es lo que se le devuelve al modelo si salió bien.
+ */
+async function salirPorCorreo(
+  token: string,
+  cuerpo: Record<string, unknown>,
+  borrador: boolean,
+  meta: Record<string, unknown>,
+  qué: string,
+): Promise<unknown> {
+  const r = await fetch(`${API_CORREO}/gmail/${borrador ? 'draft' : 'send'}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(borrador ? { ...cuerpo, client_request_id: undefined } : cuerpo),
+  })
+  const j = (await r.json().catch(() => ({}))) as Record<string, unknown>
+  if (borrador) {
+    if (r.ok && typeof j['draft_id'] === 'string') {
+      return { borrador_guardado: true, enviado: false, aviso: 'Quedó como borrador en Gmail: NO salió.', ...meta }
+    }
+    console.error(`asistente: borrador de ${qué} → API de correo ${r.status} ${JSON.stringify(j).slice(0, 200)}`)
+    return { error: `No se pudo guardar el borrador de ${qué}.` }
+  }
+  const estado = typeof j['estado'] === 'string' ? j['estado'] : null
+  if (estado === 'enviado' || estado === 'en_curso') {
+    return { enviado: true, estado, repetido: j['repetido'] === true, ...meta }
+  }
+  console.error(`asistente: envío de ${qué} → API de correo ${r.status} ${JSON.stringify(j).slice(0, 200)}`)
+  return { error: `No se pudo mandar ${qué}${estado === 'incierto' ? ': no se sabe si salió, revisá Enviados en Gmail antes de reintentar' : ''}.` }
+}
+
+/**
  * Manda el correo que armó `asistente_preparar_envio`. Si la base devolvió un
  * error, pasa tal cual. `client_request_id` hace que un reintento el mismo día
  * no mande dos correos: la API lo reconoce y contesta `repetido`.
  */
-async function enviarCorreo(datos: unknown, token: string): Promise<unknown> {
+async function enviarCorreo(datos: unknown, token: string, borrador: boolean): Promise<unknown> {
   if (typeof datos !== 'object' || datos === null || !('envio' in datos)) return datos
   const d = datos as { envio: Record<string, unknown>; documento?: unknown; desde?: unknown }
   const e = d.envio
   try {
-    const r = await fetch(`${API_CORREO}/gmail/send`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    return await salirPorCorreo(
+      token,
+      {
         account_id: e['account_id'],
         modo: 'nuevo',
         thread_id: null,
@@ -249,15 +281,11 @@ async function enviarCorreo(datos: unknown, token: string): Promise<unknown> {
         texto: e['texto'],
         adjuntos: [],
         client_request_id: comoUuid(e['client_request_id']),
-      }),
-    })
-    const j = (await r.json().catch(() => ({}))) as Record<string, unknown>
-    const estado = typeof j['estado'] === 'string' ? j['estado'] : null
-    if (estado === 'enviado' || estado === 'en_curso') {
-      return { enviado: true, estado, repetido: j['repetido'] === true, documento: d.documento, desde: d.desde, para: e['para'], asunto: e['asunto'] }
-    }
-    console.error(`asistente: envío de correo → API de correo ${r.status} ${JSON.stringify(j).slice(0, 200)}`)
-    return { error: `No se pudo mandar el correo${estado === 'incierto' ? ': no se sabe si salió, revisá Enviados en Gmail antes de reintentar' : ''}.` }
+      },
+      borrador,
+      { documento: d.documento, desde: d.desde, para: e['para'], asunto: e['asunto'] },
+      'el correo',
+    )
   } catch {
     return { error: 'No pude hablar con el servicio de correo. Probá de nuevo en un rato.' }
   }
@@ -270,7 +298,7 @@ async function enviarCorreo(datos: unknown, token: string): Promise<unknown> {
  * en Gmail, leído con la misma sesión (y el mismo permiso) que la pantalla.
  * El asunto «Re:» y las cabeceras de hilo las pone la API de correo.
  */
-async function responderCorreo(datos: unknown, token: string): Promise<unknown> {
+async function responderCorreo(datos: unknown, token: string, borrador: boolean): Promise<unknown> {
   if (typeof datos !== 'object' || datos === null || !('respuesta' in datos)) return datos
   const d = datos as { respuesta: Record<string, unknown>; desde?: unknown; conversacion?: unknown }
   const e = d.respuesta
@@ -291,10 +319,9 @@ async function responderCorreo(datos: unknown, token: string): Promise<unknown> 
     )
     const cc = [...dest.cc, ...extra]
 
-    const r = await fetch(`${API_CORREO}/gmail/send`, {
-      method: 'POST',
-      headers: { ...cabecera, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    return await salirPorCorreo(
+      token,
+      {
         account_id: e['account_id'],
         modo: todos ? 'responder_todos' : 'responder',
         thread_id: e['thread_id'],
@@ -307,15 +334,11 @@ async function responderCorreo(datos: unknown, token: string): Promise<unknown> 
         texto: e['texto'],
         adjuntos: [],
         client_request_id: comoUuid(e['client_request_id']),
-      }),
-    })
-    const j = (await r.json().catch(() => ({}))) as Record<string, unknown>
-    const estado = typeof j['estado'] === 'string' ? j['estado'] : null
-    if (estado === 'enviado' || estado === 'en_curso') {
-      return { enviado: true, estado, repetido: j['repetido'] === true, desde: d.desde, conversacion: d.conversacion, para: dest.para, cc }
-    }
-    console.error(`asistente: responder_email → API de correo ${r.status} ${JSON.stringify(j).slice(0, 200)}`)
-    return { error: `No se pudo mandar la respuesta${estado === 'incierto' ? ': no se sabe si salió, revisá Enviados en Gmail antes de reintentar' : ''}.` }
+      },
+      borrador,
+      { desde: d.desde, conversacion: d.conversacion, para: dest.para, cc },
+      'la respuesta',
+    )
   } catch {
     return { error: 'No pude hablar con el servicio de correo. Probá de nuevo en un rato.' }
   }
@@ -505,7 +528,7 @@ export function crearEjecutor(ctx: Contexto, bandeja?: Bandeja) {
 
     // Una sensible pedida por un agente externo de alguien que no es admin:
     // no se ejecuta, queda en la cola. Ver `aprobaciones.ts`.
-    if (completo && necesitaAprobacion({ herramienta: nombre, origen, rol: ctx.rol })) {
+    if (completo && necesitaAprobacion({ herramienta: nombre, origen, rol: ctx.rol, argumentos: declarados })) {
       const { data, error } = await supabase.rpc('agente_pedir_aprobacion', {
         p_company: ctx.companyId,
         p_origen: origen,
@@ -546,6 +569,8 @@ export function crearEjecutor(ctx: Contexto, bandeja?: Bandeja) {
       // `solo_con_stock` es un filtro de pantalla, no una columna de la RPC: se
       // aplica acá sobre el resultado, no se manda a la base (Fase 166).
       if (clave === 'solo_con_stock') continue
+      // `borrador` decide a qué puerta de la API de correo va, no a la base.
+      if (clave === 'borrador') continue
       const v = argumentos[clave]
       if (v !== undefined && v !== null && v !== '') params[`p_${clave}`] = v
     }
@@ -597,8 +622,10 @@ export function crearEjecutor(ctx: Contexto, bandeja?: Bandeja) {
     // Enviar por correo (Fase 244): la base arma el correo —cuenta, para,
     // asunto, texto— y acá se manda por la API de correo del ERP, con la
     // sesión de quien pregunta. Es la misma puerta que usa la pantalla.
-    if (nombre === 'enviar_documento' || nombre === 'enviar_email') datos = await enviarCorreo(datos, ctx.token)
-    if (nombre === 'responder_email') datos = await responderCorreo(datos, ctx.token)
+    const borrador = argumentos['borrador'] === true
+    if (nombre === 'enviar_documento') datos = await enviarCorreo(datos, ctx.token, false)
+    if (nombre === 'enviar_email') datos = await enviarCorreo(datos, ctx.token, borrador)
+    if (nombre === 'responder_email') datos = await responderCorreo(datos, ctx.token, borrador)
     // WhatsApp (Fase 245): por `whatsapp-send-message`, la única puerta por la
     // que sale uno, que vuelve a validar rol, cuenta y ventana de 24 h.
     if (nombre === 'enviar_whatsapp') datos = await enviarWhatsapp(datos, ctx.token)

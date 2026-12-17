@@ -27,6 +27,16 @@ describe('qué frena para aprobación', () => {
     expect(necesitaAprobacion({ herramienta: 'enviar_documento', origen: 'aprobacion', rol: 'seller' })).toBe(false)
   })
 
+  it('un mail que queda como borrador en Gmail no frena; el mismo mail mandado sí', () => {
+    for (const herramienta of ['enviar_email', 'responder_email']) {
+      expect(necesitaAprobacion({ herramienta, origen: 'asistente', rol: 'seller', argumentos: { borrador: true } }), herramienta).toBe(false)
+      expect(necesitaAprobacion({ herramienta, origen: 'asistente', rol: 'seller', argumentos: { borrador: false } }), herramienta).toBe(true)
+      expect(necesitaAprobacion({ herramienta, origen: 'asistente', rol: 'seller' }), herramienta).toBe(true)
+    }
+    // enviar_documento no tiene borrador: aunque lo pidan, frena.
+    expect(necesitaAprobacion({ herramienta: 'enviar_documento', origen: 'asistente', rol: 'seller', argumentos: { borrador: true } })).toBe(true)
+  })
+
   it('los borradores y las lecturas no frenan', () => {
     for (const h of ['crear_cotizacion', 'editar_cotizacion', 'crear_pedido_compra', 'buscar_productos', 'mis_aprobaciones']) {
       expect(necesitaAprobacion({ herramienta: h, origen: 'mcp', rol: 'seller' }), h).toBe(false)

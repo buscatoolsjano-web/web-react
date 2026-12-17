@@ -42,9 +42,19 @@ export const SENSIBLES: Readonly<Record<string, string>> = {
   registrar_factura_proveedor: 'Cargar una factura de proveedor',
 }
 
-export function necesitaAprobacion(p: { herramienta: string; origen: Origen; rol: string | null | undefined }): boolean {
+/** Las que con `borrador: true` dejan el correo en Gmail sin mandarlo. */
+export const CON_BORRADOR: ReadonlySet<string> = new Set(['enviar_email', 'responder_email'])
+
+export function necesitaAprobacion(p: {
+  herramienta: string
+  origen: Origen
+  rol: string | null | undefined
+  argumentos?: Record<string, unknown>
+}): boolean {
   if (p.origen === 'aprobacion') return false
   if (p.rol === 'admin') return false
+  // Un borrador no sale: queda en Gmail para que la persona lo revise y lo mande.
+  if (CON_BORRADOR.has(p.herramienta) && p.argumentos?.['borrador'] === true) return false
   return Object.hasOwn(SENSIBLES, p.herramienta)
 }
 

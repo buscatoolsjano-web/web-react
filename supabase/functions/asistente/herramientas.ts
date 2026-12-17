@@ -712,13 +712,14 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
       'desde la cuenta de Gmail de la empresa. El texto va tal cual, en texto: párrafos separados por ' +
       'un renglón en blanco, ítems con «- ». Cerralo con un saludo y sin nombre: el nombre de quien ' +
       'lo pide y la empresa se agregan solos. Mostrale a la persona el borrador entero y pedí confirmación antes: un correo ' +
-      'mandado no se puede deshacer.',
+      'mandado no se puede deshacer. Con borrador: true no sale: queda en Gmail y no hace falta confirmar.',
     parametros: {
       para: texto('Destinatarios separados por coma.'),
       asunto: texto('El asunto.'),
       texto: texto('El cuerpo del correo, con el saludo de cierre y sin nombre.'),
       cc: texto('Opcional. Con copia, separados por coma.'),
       desde: texto('Opcional. Desde qué casilla mandarlo, por su dirección. Si no se pide, sale de la casilla propia de quien lo pide y, si no tiene, de la de la empresa.'),
+      borrador: booleano('Opcional. true lo deja como borrador en Gmail, SIN mandarlo, para que la persona lo revise y lo mande ella. Por omisión, false (sale).'),
     },
     obligatorios: ['para', 'asunto', 'texto'],
     rpc: 'asistente_preparar_email',
@@ -731,12 +732,13 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
       'CONTESTA una conversación de correo que ya existe, dentro del mismo hilo (sale como «Re:», ' +
       'desde la casilla donde llegó, y le contesta al último mensaje). Primero buscala con buscar_emails ' +
       'y pasá su id. El texto va igual que en enviar_email: con saludo de cierre y sin nombre. ' +
-      'Mostrale a la persona a qué conversación contesta y el texto, y pedí confirmación antes.',
+      'Mostrale a la persona a qué conversación contesta y el texto, y pedí confirmación antes. Con borrador: true no sale: queda en Gmail dentro del hilo y no hace falta confirmar.',
     parametros: {
       hilo: texto('El id de la conversación, como lo devuelve buscar_emails.'),
       texto: texto('La respuesta, con el saludo de cierre y sin nombre.'),
       todos: booleano('Opcional. true contesta a todos los del último mensaje. Por omisión, sólo a quien lo mandó.'),
       cc: texto('Opcional. Alguien más con copia, separados por coma.'),
+      borrador: booleano('Opcional. true lo deja como borrador en Gmail, SIN mandarlo, para que la persona lo revise y lo mande ella. Por omisión, false (sale).'),
     },
     obligatorios: ['hilo', 'texto'],
     rpc: 'asistente_preparar_respuesta',
