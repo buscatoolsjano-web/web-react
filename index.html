@@ -53,6 +53,8 @@
     <script>
       (function () {
         var l = window.location
+        // `location` es vivo: se guarda cómo llegó antes de reescribirla.
+        var llego = l.pathname + l.search + l.hash
 
         // 1. Decodificar el redirect de 404.html: `/?/ruta&a=b` → `/ruta?a=b`.
         if (l.search && l.search.charAt(1) === '/') {
@@ -71,8 +73,31 @@
         if (window.location.hash.indexOf('#/') === 0) {
           window.history.replaceState(null, '', window.location.hash.slice(1))
         }
+
+        // 3. Si la ruta se reconstruyó (1 o 2), el contenido que trae este HTML
+        //    es el de la PORTADA pública (prerender, Fase 88) y no el de la
+        //    pantalla pedida: abrir un mail mostraba «Herramientas de montaje y
+        //    torque…» unos segundos hasta que montaba la app (2026-12-17).
+        //    Se oculta y, mientras carga, se ve «Cargando…».
+        var quedo = window.location.pathname + window.location.search + window.location.hash
+        if (quedo !== llego) {
+          document.documentElement.setAttribute('data-ruta-reconstruida', '')
+        }
       })()
     </script>
+    <style>
+      html[data-ruta-reconstruida] #root > main {
+        display: none;
+      }
+      html[data-ruta-reconstruida] #root:has(> main)::before {
+        content: 'Cargando…';
+        display: block;
+        padding: 40vh 0 0;
+        text-align: center;
+        font: 15px/1.5 system-ui, sans-serif;
+        color: #6b7280;
+      }
+    </style>
 
     <!--
       Adelanto de los datos de la portada (Fase 176).
