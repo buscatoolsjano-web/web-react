@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useIsMobile, useMediaQuery } from '@/hooks/useMediaQuery'
@@ -26,11 +26,18 @@ import { BarraCompacta } from './BarraCompacta'
 import { MenuUsuario } from './MenuUsuario'
 import { EstadoEmpresa } from './EstadoEmpresa'
 import { BotonesHeader } from './BotonesHeader'
+import { AsistenteLateralContexto, type AsistenteLateral } from './asistenteLateral'
 import { nombreVisible } from './sesion'
 import styles from './Shell.module.css'
 
 /** Mismo punto de corte que la escala de tokens: 768–1023 es tablet. */
 const TABLET = '(min-width: 768px) and (max-width: 1023px)'
+
+/* El Asistente al costado: perezoso, trae el chat entero y sólo lo usa quien
+   lo abre. Ver `asistenteLateral.ts`. */
+const PanelAsistente = lazy(() =>
+  import('@/features/notificaciones/PanelAsistente').then((m) => ({ default: m.PanelAsistente })),
+)
 
 /**
  * Si el menú de escritorio quedó contraído (Fase 28 · E3).
@@ -106,6 +113,21 @@ export function AppLayout() {
   }
   const [cajon, setCajon] = useState<{ abierto: boolean; modulo: string | null }>({ abierto: false, modulo: null })
   const [colapsada, setColapsada] = useState(leerColapsada)
+  /*
+   * El Asistente al costado (2026-12-17). Tres estados y no dos: 'nunca' no
+   * monta nada —ni baja el código—; una vez abierto, cerrarlo lo ESCONDE y la
+   * charla sigue ahí para cuando se vuelva a abrir.
+   */
+  const [asistente, setAsistente] = useState<'nunca' | 'abierto' | 'cerrado'>('nunca')
+  const lateral = useMemo<AsistenteLateral>(
+    () => ({
+      abierto: asistente === 'abierto',
+      abrir: () => setAsistente('abierto'),
+      cerrar: () => setAsistente((a) => (a === 'nunca' ? a : 'cerrado')),
+      alternar: () => setAsistente((a) => (a === 'abierto' ? 'cerrado' : 'abierto')),
+    }),
+    [asistente],
+  )
   const idCajon = useId()
   const disparador = useRef<HTMLElement | null>(null)
   const panelCajon = useRef<HTMLDivElement>(null)
@@ -255,6 +277,7 @@ export function AppLayout() {
   const email = user?.email ?? ''
 
   return (
+    <AsistenteLateralContexto.Provider value={lateral}>
     <div className={styles.shell}>
       {/* Barra de progreso de arriba: da señal cuando una pantalla tarda en
           cargar (su chunk todavía no está). Fase 124. */}
@@ -383,7 +406,15 @@ export function AppLayout() {
             <Outlet />
           )}
         </main>
+
+        {/* El Asistente, a la derecha de la pantalla y no encima. */}
+        {session && asistente !== 'nunca' ? (
+          <Suspense fallback={null}>
+            <PanelAsistente abierto={asistente === 'abierto'} onCerrar={lateral.cerrar} />
+          </Suspense>
+        ) : null}
       </div>
     </div>
+    </AsistenteLateralContexto.Provider>
   )
 }

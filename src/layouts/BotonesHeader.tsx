@@ -9,6 +9,7 @@ import { misNotificaciones } from '@/features/notificaciones/servicio'
 import { enSegundoPlano, META_SEGUNDO_PLANO } from '@/lib/segundoPlano'
 import { ROLES_CHAT } from '@/modules/chat/lib/permisos'
 import { useNoLeidos } from './useNoLeidos'
+import { useAsistenteLateral } from './asistenteLateral'
 import styles from './BotonesHeader.module.css'
 
 /**
@@ -31,9 +32,6 @@ const PanelNotificaciones = lazy(() =>
   import('@/features/notificaciones/PanelNotificaciones').then((m) => ({
     default: m.PanelNotificaciones,
   })),
-)
-const PanelAsistente = lazy(() =>
-  import('@/features/notificaciones/PanelAsistente').then((m) => ({ default: m.PanelAsistente })),
 )
 /**
  * Cata, la llamada del catálogo (Fase 85).
@@ -94,7 +92,9 @@ export function BotonesHeader() {
   const companyId = activa?.companyId ?? null
   const rol = activa?.rol ?? ''
   const userId = useAuth().user?.id ?? null
-  const [abierto, setAbierto] = useState<'nada' | 'notificaciones' | 'asistente' | 'cata' | 'ayuda'>('nada')
+  const [abierto, setAbierto] = useState<'nada' | 'notificaciones' | 'cata' | 'ayuda'>('nada')
+  // El Asistente ya no es un panel de acá: es la columna del layout.
+  const lateral = useAsistenteLateral()
   /*
    * `visto` se LEE en cada render, con la empresa y el usuario REALES (Fase 161).
    *
@@ -150,7 +150,7 @@ export function BotonesHeader() {
   const puedeChat =
     (ROLES_CHAT as readonly string[]).includes(rol) && tieneModulo(activa?.modulos, 'chat')
   // El asistente y Cata usan IA (cuestan por uso): sólo con el módulo.
-  const conAsistente = tieneModulo(activa?.modulos, 'asistente')
+  const conAsistente = tieneModulo(activa?.modulos, 'asistente') && lateral !== null
 
   return (
     <>
@@ -195,9 +195,11 @@ export function BotonesHeader() {
         <>
           <button
             type="button"
-            className={styles.pildora}
-            aria-haspopup="dialog"
-            onClick={() => setAbierto('asistente')}
+            className={
+              lateral?.abierto ? `${styles.pildora} ${styles.pildoraActiva}` : styles.pildora
+            }
+            aria-expanded={lateral?.abierto ?? false}
+            onClick={() => lateral?.alternar()}
           >
             <Icon name="sparkles" size={16} />
             <span className={styles.pildoraTexto}>Asistente Digital</span>
@@ -225,11 +227,17 @@ export function BotonesHeader() {
         {abierto === 'notificaciones' ? (
           <PanelNotificaciones onCerrar={() => setAbierto('nada')} />
         ) : null}
-        {abierto === 'asistente' ? <PanelAsistente onCerrar={() => setAbierto('nada')} /> : null}
         {abierto === 'ayuda' ? (
           <PanelAyuda
             onCerrar={() => setAbierto('nada')}
-            onPreguntar={conAsistente ? () => setAbierto('asistente') : undefined}
+            onPreguntar={
+              conAsistente
+                ? () => {
+                    setAbierto('nada')
+                    lateral?.abrir()
+                  }
+                : undefined
+            }
           />
         ) : null}
         {abierto === 'cata' ? <PanelCata onCerrar={() => setAbierto('nada')} /> : null}

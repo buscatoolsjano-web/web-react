@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import type * as ServicioAsistente from '../services/asistente'
 import type { RespuestaAsistente } from '../services/asistente'
 
@@ -244,7 +244,8 @@ describe('El chat mientras espera', () => {
     congelar([{ tipo: 'paso', clase: 'consulta', nombre: 'catalogo' }])
     escribirYEnviar('puntas PH2')
 
-    expect(await screen.findByText(/Consultando a Catálogo/)).toBeInTheDocument()
+    // La frase de arriba Y el renglón de la lista de pasos (2026-12-17).
+    expect((await screen.findAllByText(/Consultando a Catálogo/)).length).toBeGreaterThan(0)
     await act(() => Promise.resolve(estado.soltar?.()))
   })
 
@@ -253,7 +254,8 @@ describe('El chat mientras espera', () => {
     congelar([{ tipo: 'paso', clase: 'herramienta', nombre: 'buscar_productos' }])
     escribirYEnviar('puntas PH2')
 
-    expect(await screen.findByText(/Buscando en el catálogo/)).toBeInTheDocument()
+    // La frase de arriba Y el renglón de la lista de pasos (2026-12-17).
+    expect((await screen.findAllByText(/Buscando en el catálogo/)).length).toBeGreaterThan(0)
     expect(screen.queryByText(/buscar_productos/)).toBeNull()
     await act(() => Promise.resolve(estado.soltar?.()))
   })
@@ -281,7 +283,8 @@ describe('El chat mientras espera', () => {
     escribirYEnviar('puntas PH2')
 
     /* Lo que sí se ve: en qué anda. */
-    expect(await screen.findByText(/Buscando en el catálogo/)).toBeInTheDocument()
+    // La frase de arriba Y el renglón de la lista de pasos (2026-12-17).
+    expect((await screen.findAllByText(/Buscando en el catálogo/)).length).toBeGreaterThan(0)
     expect(screen.queryByText(/Sí, hay tres puntas/)).toBeNull()
     await act(() => Promise.resolve(estado.soltar?.()))
   })
@@ -300,7 +303,8 @@ describe('El chat mientras espera', () => {
     ])
     escribirYEnviar('hay stock?')
 
-    expect(await screen.findByText(/Mirando el stock/)).toBeInTheDocument()
+    // La frase de arriba Y el renglón de la lista de pasos (2026-12-17).
+    expect((await screen.findAllByText(/Mirando el stock/)).length).toBeGreaterThan(0)
     expect(screen.queryByText(/Voy a fijarme/)).toBeNull()
     await act(() => Promise.resolve(estado.soltar?.()))
   })
@@ -420,7 +424,8 @@ describe('El chat · la barra mientras espera', () => {
       escribirYEnviar('puntas PH2')
 
       /* La frase es la de verdad: sale de lo que avisó el servidor. */
-      expect(await screen.findByText(/Buscando en el catálogo/)).toBeInTheDocument()
+      // La frase de arriba Y el renglón de la lista de pasos (2026-12-17).
+    expect((await screen.findAllByText(/Buscando en el catálogo/)).length).toBeGreaterThan(0)
       const leer = () => Number(/(\d+) %/.exec(screen.getByText(/%/).textContent ?? '')?.[1] ?? -1)
       const alEmpezar = leer()
 
@@ -443,5 +448,59 @@ describe('El chat · la barra mientras espera', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+/*
+ * Los pasos a la vista y la pantalla que sigue al Asistente (2026-12-17).
+ */
+describe('El chat · los pasos y la pantalla que lo sigue', () => {
+  function DondeEstoy() {
+    return <p data-testid="ruta">{useLocation().pathname}</p>
+  }
+
+  function montarSiguiendo(seguir: boolean) {
+    estado.enviado = null
+    estado.soltar = null
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={['/inicio']}>
+          <ChatAsistente seguirEnPantalla={seguir} />
+          <DondeEstoy />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+  }
+
+  const AVISOS: ServicioAsistente.AvisoEnVivo[] = [
+    { tipo: 'paso', clase: 'herramienta', nombre: 'ficha_producto', id: 1, agente: 'catalogo', detalle: { sku: 'SP.PH2' } },
+    { tipo: 'hecho', id: 1, resumen: 'SP.PH2', error: false, destino: { tipo: 'producto', sku: 'SP.PH2' } },
+  ]
+
+  it('cada paso se ve con lo que buscó, y queda guardado debajo de la respuesta', async () => {
+    estado.avisos = AVISOS
+    montarSiguiendo(false)
+    escribirYEnviar('la ficha del SP.PH2')
+    expect(await screen.findByText('Listo.')).toBeInTheDocument()
+    expect(screen.getByText('Lo que hice · 1 paso')).toBeInTheDocument()
+    expect(screen.getByText('Abriendo la ficha del producto')).toBeInTheDocument()
+    expect(screen.getByText('SP.PH2', { selector: 'span' })).toBeInTheDocument()
+  })
+
+  it('con «seguir» prendido, la pantalla va a lo que abrió', async () => {
+    estado.avisos = AVISOS
+    montarSiguiendo(true)
+    escribirYEnviar('la ficha del SP.PH2')
+    await waitFor(() => expect(screen.getByTestId('ruta')).toHaveTextContent('/catalogo/SP.PH2'))
+  })
+
+  it('con «seguir» apagado, la pantalla no se mueve, y «Ver» lleva igual', async () => {
+    estado.avisos = AVISOS
+    montarSiguiendo(false)
+    escribirYEnviar('la ficha del SP.PH2')
+    expect(await screen.findByText('Listo.')).toBeInTheDocument()
+    expect(screen.getByTestId('ruta')).toHaveTextContent('/inicio')
+    fireEvent.click(screen.getByRole('button', { name: 'Ver' }))
+    await waitFor(() => expect(screen.getByTestId('ruta')).toHaveTextContent('/catalogo/SP.PH2'))
   })
 })

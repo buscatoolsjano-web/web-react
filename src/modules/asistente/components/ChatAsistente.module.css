@@ -77,6 +77,13 @@
   color: var(--color-danger);
 }
 
+/* Los enlaces de la respuesta (las publicaciones que encontró en internet). */
+.enlace {
+  color: var(--color-primary-text, var(--color-primary));
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
 /* El porcentaje, adelante de la frase: es lo que convierte «está pensando»
    en «va por acá». En tabular para que no baile al cambiar de 9 a 10. */
 .porciento {

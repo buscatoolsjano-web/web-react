@@ -76,6 +76,12 @@
   filter: brightness(1.08);
 }
 
+/* Abierto: el Asistente está al costado. Un anillo, para que se lea como
+   «prendido» sin cambiar el color, que es lo que lo identifica. */
+.pildoraActiva {
+  box-shadow: 0 0 0 2px var(--color-topnav-bg), 0 0 0 4px #c4b5fd;
+}
+
 .pildora:focus-visible {
   outline: 2px solid var(--color-topnav-focus);
   outline-offset: 2px;

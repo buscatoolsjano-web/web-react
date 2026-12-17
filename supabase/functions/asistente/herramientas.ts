@@ -405,16 +405,21 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
      */
     id: 'crear_producto',
     descripcion:
-      'CREA un producto en el catálogo: SKU, nombre, marca y precio de lista. Usala sólo cuando un ' +
-      'renglón de una cotización no existe (preparar_cotizacion no lo encontró) y la persona ' +
-      'confirmó que hay que darlo de alta. Antes busca el SKU: si ya existe, no crea otro y te lo ' +
-      'dice. Hay que indicar SIEMPRE la empresa.',
+      'CREA un producto en el catálogo: SKU, nombre, marca, precio de lista y, si se sabe, su costo y ' +
+      'de dónde salió. Usala sólo cuando el producto no existe —un renglón que preparar_cotizacion no ' +
+      'encontró, o una publicación de internet (Mercado Libre) que la persona miró y aprobó— y la ' +
+      'persona CONFIRMÓ el alta con los datos a la vista. Antes busca el SKU: si ya existe, no crea ' +
+      'otro y te lo dice. Hay que indicar SIEMPRE la empresa.',
     parametros: {
       sku: texto('El SKU / código del producto, tal cual.'),
       nombre: texto('El nombre o descripción del producto.'),
       marca: texto('Opcional. La marca (p. ej. NORBAR).'),
       precio_lista: numero('Opcional. El precio de lista de VENTA, sin IVA, en la moneda de la lista de la empresa.'),
       moneda: texto('Opcional. La moneda del precio (EUR, USD, ARS); tiene que ser la de la lista de la empresa.'),
+      // 2026-12-17: para dar de alta lo que se encontró en internet.
+      costo: numero('Opcional. Lo que nos cuesta, SIN IVA si se sabe: p. ej. el precio de la publicación de Mercado Libre.'),
+      moneda_costo: texto('La moneda del costo: ARS, USD o EUR. Obligatoria si va el costo (Mercado Libre es ARS).'),
+      enlace: texto('Opcional. La dirección (https://…) de la publicación de donde sale el producto.'),
     },
     obligatorios: ['sku', 'nombre'],
     rpc: 'asistente_crear_producto',

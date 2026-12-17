@@ -14,6 +14,34 @@
 export interface Pedazo {
   texto: string
   negrita: boolean
+  /**
+   * Si el pedazo es un enlace, adónde va (2026-12-17). Sólo http y https:
+   * el texto lo escribe un modelo que leyó páginas de internet, y un
+   * `javascript:` en un enlace es justo lo que no puede pasar.
+   */
+  enlace?: string
+}
+
+/*
+ * Un enlace en markdown —[texto](https://…)— o una dirección suelta. La suelta
+ * no se lleva la puntuación de atrás: en «mirá https://x.com/a.» el punto es
+ * de la oración.
+ */
+const ENLACE = /\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>()]*[^\s<>().,;:!?»"'])/g
+
+function conEnlaces(p: Pedazo): Pedazo[] {
+  const salida: Pedazo[] = []
+  let desde = 0
+  for (const m of p.texto.matchAll(ENLACE)) {
+    const i = m.index ?? 0
+    if (i > desde) salida.push({ texto: p.texto.slice(desde, i), negrita: p.negrita })
+    const url = m[2] ?? m[3] ?? ''
+    salida.push({ texto: m[1] ?? url, negrita: p.negrita, enlace: url })
+    desde = i + m[0].length
+  }
+  if (salida.length === 0) return [p]
+  if (desde < p.texto.length) salida.push({ texto: p.texto.slice(desde), negrita: p.negrita })
+  return salida
 }
 
 /**
@@ -24,6 +52,10 @@ export interface Pedazo {
  * respuesta cambie de aspecto.
  */
 export function pedazos(texto: string): Pedazo[] {
+  return negritas(texto).flatMap(conEnlaces)
+}
+
+function negritas(texto: string): Pedazo[] {
   const salida: Pedazo[] = []
   let resto = texto
 

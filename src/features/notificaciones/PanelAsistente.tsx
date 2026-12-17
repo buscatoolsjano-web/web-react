@@ -1,27 +1,42 @@
 import { useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
-import { CajonDerecho } from '@/components/modals/CajonDerecho'
+import { Icon } from '@/components/icons/Icon'
 import { IconButton } from '@/components/ui/IconButton'
 import { ChatAsistente } from '@/modules/asistente/components/ChatAsistente'
+import styles from './PanelAsistente.module.css'
 
 /**
- * El asistente, en un panel a la derecha (Fase 33, con el formato de la 35).
+ * El Asistente, en una columna al costado (2026-12-17; antes Fase 33/35).
  *
- * Más ancho que el de notificaciones porque muestra conversación: una
- * respuesta con cuatro productos, su precio y su stock necesita renglón.
+ * NO ES UN MODAL. Antes era un cajón con velo que dejaba la pantalla de atrás
+ * inerte y se cerraba al navegar. Ahora es parte del layout, como la
+ * extensión de Claude: se trabaja con la pantalla Y con el Asistente a la vez,
+ * y lo que el Asistente abre —un producto, una cotización— aparece en la
+ * pantalla de al lado mientras él sigue contando qué hace.
+ *
+ * QUEDA MONTADO AUNQUE SE CIERRE. Se esconde con `hidden` en vez de
+ * desmontarse, así cerrarlo y volver a abrirlo no borra la charla. Lo único
+ * que la borra es «Empezar una conversación nueva».
  */
 export interface PanelAsistenteProps {
+  abierto: boolean
   onCerrar: () => void
 }
 
-export function PanelAsistente({ onCerrar }: PanelAsistenteProps) {
+/** Si la pantalla sigue lo que el Asistente abre. Se recuerda por navegador. */
+const LLAVE_SEGUIR = 'bt-asistente-seguir'
+
+function leerSeguir(): boolean {
+  try {
+    return localStorage.getItem(LLAVE_SEGUIR) !== '0'
+  } catch {
+    return true
+  }
+}
+
+export function PanelAsistente({ abierto, onCerrar }: PanelAsistenteProps) {
   /**
    * Empezar de cero se hace cambiando la `key`, que es la forma que React ya
    * tiene de reiniciar algo: el componente se desmonta y vuelve limpio.
-   *
-   * La alternativa —pasarle una función para que se vacíe— obliga a que el
-   * chat exponga sus entrañas y a mantener sincronizado qué hay que limpiar.
-   * Acá no hay nada que olvidarse de limpiar.
    *
    * Y hace falta de verdad: el hilo ENTERO viaja en cada consulta, así que una
    * charla larga sobre otro tema se vuelve contexto que confunde —y se paga—.
@@ -29,37 +44,68 @@ export function PanelAsistente({ onCerrar }: PanelAsistenteProps) {
   const [vuelta, setVuelta] = useState(0)
 
   /**
-   * Si se navega, el panel se cierra.
-   *
-   * Pasa cuando el asistente crea una cotización y lleva derecho a ella: sin
-   * esto el cajón quedaba tapando justo lo que uno fue a ver. Vale para
-   * cualquier navegación, no sólo para ésa.
-   *
-   * Se guarda la ruta inicial en una ref para no cerrarse en el primer
-   * pintado, que es cuando el panel recién se abre.
+   * «Seguir en pantalla»: cuando el Asistente abre o crea algo, la pantalla de
+   * al lado va ahí. Se puede apagar —por ejemplo, si estás llenando un
+   * formulario y no querés que te saque de él—.
    */
-  const { pathname } = useLocation()
-  const rutaInicial = useRef(pathname)
+  const [seguir, setSeguir] = useState(leerSeguir)
+  const alternarSeguir = () => {
+    setSeguir((antes) => {
+      try {
+        localStorage.setItem(LLAVE_SEGUIR, antes ? '0' : '1')
+      } catch {
+        /* sin storage no se recuerda; el botón anda igual */
+      }
+      return !antes
+    })
+  }
+
+  /* Al abrir, el foco va a la caja de la pregunta: se abre para escribir. */
+  const caja = useRef<HTMLElement>(null)
   useEffect(() => {
-    if (pathname !== rutaInicial.current) onCerrar()
-  }, [pathname, onCerrar])
+    if (abierto) caja.current?.querySelector<HTMLTextAreaElement>('textarea')?.focus()
+  }, [abierto])
 
   return (
-    <CajonDerecho
-      titulo="Asistente Digital"
-      subtitulo="Consulta el ERP en vivo"
-      icono="sparkles"
-      ancho="ancho"
-      onCerrar={onCerrar}
-      accion={
+    <aside
+      ref={caja}
+      className={styles.panel}
+      hidden={!abierto}
+      aria-label="Asistente Digital"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onCerrar()
+      }}
+    >
+      <header className={styles.cabecera}>
+        <span className={styles.icono} aria-hidden="true">
+          <Icon name="sparkles" size={16} />
+        </span>
+        <div className={styles.textos}>
+          <h2 className={styles.titulo}>Asistente Digital</h2>
+          <p className={styles.subtitulo}>Trabaja en el ERP mientras vos seguís</p>
+        </div>
+        <IconButton
+          icon={seguir ? 'eye' : 'eye-off'}
+          aria-label={seguir ? 'La pantalla sigue al Asistente: apagar' : 'La pantalla no sigue al Asistente: prender'}
+          aria-pressed={seguir}
+          title={
+            seguir
+              ? 'Seguir en pantalla: prendido. Lo que el Asistente abre o crea se muestra a la izquierda.'
+              : 'Seguir en pantalla: apagado. La pantalla de la izquierda no se mueve.'
+          }
+          onClick={alternarSeguir}
+        />
         <IconButton
           icon="refresh"
           aria-label="Empezar una conversación nueva"
+          title="Empezar una conversación nueva"
           onClick={() => setVuelta((v) => v + 1)}
         />
-      }
-    >
-      <ChatAsistente key={vuelta} />
-    </CajonDerecho>
+        <IconButton icon="x" aria-label="Cerrar el Asistente" onClick={onCerrar} />
+      </header>
+      <div className={styles.cuerpo}>
+        <ChatAsistente key={vuelta} seguirEnPantalla={seguir} />
+      </div>
+    </aside>
   )
 }

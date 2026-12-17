@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/features/auth/useAuth'
 import { useEmpresa } from '@/features/empresa/useEmpresa'
 import { nombreVisible } from '@/layouts/sesion'
@@ -14,6 +15,7 @@ import {
   transcribir,
   type Adjunto,
   type CorreoNombrado,
+  type Destino,
   type MensajeChat,
   type PasoAsistente,
   type ProductoNombrado,
@@ -28,8 +30,12 @@ import {
   avanzarConElTiempo,
   fraseDelPaso,
   type EstadoEnVivo,
+  type PasoVisto,
 } from '../lib/enVivo'
 import { TarjetaCotizacion } from './TarjetaCotizacion'
+import { PasosAsistente } from './PasosAsistente'
+import pasosStyles from './PasosAsistente.module.css'
+import { rutaDe } from '../services/destinos'
 import { TarjetasCorreos } from './TarjetasCorreos'
 import { TarjetasProductos } from './TarjetasProductos'
 import { empezarAGrabar, FalloGrabacion, sePuedeGrabar, type Grabacion } from '../lib/grabador'
@@ -60,6 +66,8 @@ interface Turno {
   correos?: CorreoNombrado[]
   corte?: 'ninguno' | 'vueltas' | 'presupuesto'
   error?: boolean
+  /** Lo que hizo para contestar, paso por paso (2026-12-17). */
+  lista?: PasoVisto[]
 }
 
 /**
@@ -79,7 +87,15 @@ const EJEMPLOS: { icono: IconName; texto: string }[] = [
   { icono: 'help-circle', texto: '¿Cómo hago una cotización y la paso a pedido?' },
 ]
 
-export function ChatAsistente() {
+export interface ChatAsistenteProps {
+  /**
+   * Si la pantalla de al lado va a lo que el Asistente abre o crea
+   * (2026-12-17). Lo decide el panel con su botón «Seguir en pantalla».
+   */
+  seguirEnPantalla?: boolean
+}
+
+export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps = {}) {
   const { activa } = useEmpresa()
   const companyId = activa?.companyId ?? null
 
@@ -174,12 +190,46 @@ export function ChatAsistente() {
     [estado.data],
   )
 
+  /*
+   * La pantalla sigue al Asistente (2026-12-17).
+   *
+   * Cuando un paso abre o crea algo —la ficha de un producto, la cotización
+   * nueva—, la pantalla de al lado va ahí mientras el Asistente sigue. El
+   * botón del panel lo apaga. Se lee en una ref porque el aviso llega desde
+   * el stream, no desde un render, y tiene que ver el valor de AHORA.
+   */
+  const navegar = useNavigate()
+  const seguir = useRef(seguirEnPantalla)
+  useEffect(() => {
+    seguir.current = seguirEnPantalla
+  }, [seguirEnPantalla])
+  /* Sólo vale el último destino: una búsqueda por número que tarda no puede
+     llevarte a algo viejo después de que el Asistente ya abrió otra cosa. */
+  const ultimoDestino = useRef(0)
+  const irA = useCallback(
+    (d: Destino) => {
+      if (companyId === null) return
+      const turno = ++ultimoDestino.current
+      void rutaDe(d, companyId).then((ruta) => {
+        if (ruta !== null && turno === ultimoDestino.current) void navegar(ruta)
+      })
+    },
+    [companyId, navegar],
+  )
+
   const consultar = useMutation({
-    mutationFn: (hilo: readonly MensajeChat[]) => {
+    mutationFn: async (hilo: readonly MensajeChat[]) => {
       setEnVivo(EN_VIVO_INICIAL)
-      return preguntarEnVivo({ companyId: companyId!, mensajes: hilo }, (aviso) =>
-        setEnVivo((e) => aplicar(e, aviso)),
-      )
+      /* La lista se lleva también acá afuera, aplicando los mismos avisos:
+         el estado de React se actualiza cuando React quiere, y la respuesta
+         tiene que guardarse con TODOS los pasos, el último incluido. */
+      let local = EN_VIVO_INICIAL
+      const r = await preguntarEnVivo({ companyId: companyId!, mensajes: hilo }, (aviso) => {
+        local = aplicar(local, aviso)
+        setEnVivo((e) => aplicar(e, aviso))
+        if (aviso.tipo === 'hecho' && aviso.destino && seguir.current) irA(aviso.destino)
+      })
+      return { ...r, lista: local.lista }
     },
     onSuccess: (r) => {
       setTurnos((t) => [
@@ -192,6 +242,7 @@ export function ChatAsistente() {
           propuesta: r.propuesta,
           productos: r.productos,
           correos: r.correos,
+          lista: r.lista,
         },
       ])
     },
@@ -342,9 +393,18 @@ export function ChatAsistente() {
                   tarjetas. */}
               {visible !== '' ? (
                 <p className={t.error ? styles.textoError : styles.texto}>
-                  {pedazos(visible).map((z, k) =>
-                    z.negrita ? <strong key={k}>{z.texto}</strong> : <span key={k}>{z.texto}</span>,
-                  )}
+                  {pedazos(visible).map((z, k) => {
+                    /* Un enlace se abre en otra pestaña: la charla queda acá.
+                       `noopener noreferrer` porque la página es de afuera. */
+                    const contenido = z.enlace ? (
+                      <a href={z.enlace} target="_blank" rel="noopener noreferrer" className={styles.enlace}>
+                        {z.texto}
+                      </a>
+                    ) : (
+                      z.texto
+                    )
+                    return z.negrita ? <strong key={k}>{contenido}</strong> : <span key={k}>{contenido}</span>
+                  })}
                 </p>
               ) : null}
 
@@ -360,6 +420,17 @@ export function ChatAsistente() {
 
               {/* Y los correos, con su «Ver mail». */}
               {t.correos && t.correos.length > 0 ? <TarjetasCorreos correos={t.correos} /> : null}
+
+              {/* Lo que hizo para llegar a esto, cerrado: el que confía no lo
+                  abre, y el que duda tiene ahí de dónde salió cada dato. */}
+              {t.lista && t.lista.length > 0 ? (
+                <details className={pasosStyles.resumenPasos}>
+                  <summary>
+                    Lo que hice · {t.lista.length === 1 ? '1 paso' : `${t.lista.length} pasos`}
+                  </summary>
+                  <PasosAsistente pasos={t.lista} titulo={tituloDeAgente} onVer={irA} />
+                </details>
+              ) : null}
 
               {t.corte && t.corte !== 'ninguno' ? (
                 <p className={styles.aviso}>
@@ -385,7 +456,9 @@ export function ChatAsistente() {
           )
         })}
 
-        {consultar.isPending ? <EnVivo estado={enVivo} titulo={tituloDeAgente} avanzar={avanzarLaBarra} /> : null}
+        {consultar.isPending ? (
+          <EnVivo estado={enVivo} titulo={tituloDeAgente} avanzar={avanzarLaBarra} onVer={irA} />
+        ) : null}
 
         <div ref={finRef} />
       </div>
@@ -524,10 +597,12 @@ function EnVivo({
   estado,
   titulo,
   avanzar,
+  onVer,
 }: {
   estado: EstadoEnVivo
   titulo: (id: string) => string
   avanzar: () => void
+  onVer: (d: Destino) => void
 }) {
   /*
    * El reloj de la barra (Fase 71).
@@ -569,6 +644,8 @@ function EnVivo({
           <span />
         </span>
       </p>
+      {/* Y todos los pasos hasta acá, en vivo (2026-12-17). */}
+      <PasosAsistente pasos={estado.lista} titulo={titulo} onVer={onVer} />
     </article>
   )
 }

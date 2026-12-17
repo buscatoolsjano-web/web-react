@@ -337,10 +337,77 @@ export interface Adjunto {
  * aviso, un agente que empieza a redactar y después decide usar una
  * herramienta dejaría medio párrafo colgado que nunca fue la respuesta.
  */
+/** Los documentos a los que la pantalla puede ir. Los de `buscar_documentos`. */
+export type TipoDocumento =
+  | 'cotizacion'
+  | 'pedido'
+  | 'remito'
+  | 'factura'
+  | 'pedido_compra'
+  | 'recepcion'
+  | 'factura_proveedor'
+
+/** Adónde llevar la pantalla después de un paso (ver `supabase/functions/asistente/pantalla.ts`). */
+export type Destino =
+  | { tipo: 'producto'; sku: string }
+  | { tipo: 'documento'; doc: TipoDocumento; numero: string; id?: string }
+
+export type DetallePaso = Record<string, string | number | boolean>
+
 export type AvisoEnVivo =
   | { tipo: 'turno' }
   | { tipo: 'delta'; texto: string }
-  | { tipo: 'paso'; clase: 'herramienta' | 'consulta'; nombre: string }
+  | {
+      tipo: 'paso'
+      clase: 'herramienta' | 'consulta'
+      nombre: string
+      /** Correlativo dentro de la consulta: `hecho` lo usa para cerrar este paso. */
+      id?: number
+      agente?: string
+      detalle?: DetallePaso
+    }
+  | { tipo: 'hecho'; id: number; resumen: string; error: boolean; destino: Destino | null }
+
+const DOCUMENTOS: readonly string[] = [
+  'cotizacion',
+  'pedido',
+  'remito',
+  'factura',
+  'pedido_compra',
+  'recepcion',
+  'factura_proveedor',
+]
+
+/** El destino que manda el servidor, validado: uno raro se ignora. */
+function leerDestino(v: unknown): Destino | null {
+  if (v === null || typeof v !== 'object') return null
+  const o = v as Record<string, unknown>
+  if (o['tipo'] === 'producto' && typeof o['sku'] === 'string' && o['sku'] !== '') {
+    return { tipo: 'producto', sku: o['sku'] }
+  }
+  if (
+    o['tipo'] === 'documento' &&
+    typeof o['doc'] === 'string' &&
+    DOCUMENTOS.includes(o['doc']) &&
+    typeof o['numero'] === 'string' &&
+    o['numero'] !== ''
+  ) {
+    const doc = o['doc'] as TipoDocumento
+    return typeof o['id'] === 'string' && o['id'] !== ''
+      ? { tipo: 'documento', doc, numero: o['numero'], id: o['id'] }
+      : { tipo: 'documento', doc, numero: o['numero'] }
+  }
+  return null
+}
+
+function leerDetalle(v: unknown): DetallePaso {
+  const d: DetallePaso = {}
+  if (v === null || typeof v !== 'object') return d
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+    if (typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean') d[k] = x
+  }
+  return d
+}
 
 /** Lo que el servidor manda en el evento `fin`: lo mismo que el JSON de antes. */
 function leerRespuesta(o: Record<string, unknown>): RespuestaAsistente {
@@ -474,6 +541,17 @@ export async function preguntarEnVivo(
         tipo: 'paso',
         clase: o['clase'] === 'consulta' ? 'consulta' : 'herramienta',
         nombre: cadena(o['nombre']),
+        id: typeof o['id'] === 'number' ? o['id'] : 0,
+        agente: cadena(o['agente']),
+        detalle: leerDetalle(o['detalle']),
+      })
+    } else if (evento === 'hecho') {
+      avisar({
+        tipo: 'hecho',
+        id: typeof o['id'] === 'number' ? o['id'] : 0,
+        resumen: cadena(o['resumen']),
+        error: o['error'] === true,
+        destino: leerDestino(o['destino']),
       })
     } else if (evento === 'fin') return { fin: leerRespuesta(o) }
     else if (evento === 'error') {

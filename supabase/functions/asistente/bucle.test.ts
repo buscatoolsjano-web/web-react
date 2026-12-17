@@ -516,9 +516,11 @@ describe('Los eventos del bucle', () => {
 
     const pasos = vistos.filter((e) => e.tipo === 'paso')
     expect(pasos).toEqual([
-      { tipo: 'paso', agente: 'general', clase: 'consulta', nombre: 'catalogo' },
-      { tipo: 'paso', agente: 'catalogo', clase: 'herramienta', nombre: 'buscar_productos' },
+      { tipo: 'paso', agente: 'general', clase: 'consulta', nombre: 'catalogo', id: 1, detalle: { pregunta: 'PH2' } },
+      { tipo: 'paso', agente: 'catalogo', clase: 'herramienta', nombre: 'buscar_productos', id: 2, detalle: { texto: 'PH2' } },
     ])
+    // Y cada paso se cierra con su «hecho», el de adentro antes que el de afuera.
+    expect(vistos.filter((e) => e.tipo === 'hecho').map((e) => (e.tipo === 'hecho' ? e.id : 0))).toEqual([2, 1])
     // El aviso llega ANTES de ejecutar, que es cuando empieza la espera. Al
     // revés, la pantalla contaría cada paso recién cuando ya terminó, que es
     // justo el rato en que no hace falta.

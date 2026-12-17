@@ -35,3 +35,30 @@ describe('Las negritas de la respuesta', () => {
     expect(pedazos('')).toEqual([{ texto: '', negrita: false }])
   })
 })
+
+describe('Los enlaces de la respuesta (2026-12-17)', () => {
+  it('un enlace en markdown se vuelve un enlace con su texto', () => {
+    expect(pedazos('Mirá [la publicación](https://articulo.mercadolibre.com.ar/MLA-123) y decime.')).toEqual([
+      { texto: 'Mirá ', negrita: false },
+      { texto: 'la publicación', negrita: false, enlace: 'https://articulo.mercadolibre.com.ar/MLA-123' },
+      { texto: ' y decime.', negrita: false },
+    ])
+  })
+
+  it('una dirección suelta también, sin llevarse el punto de la oración', () => {
+    expect(pedazos('Está en https://www.mercadolibre.com.ar/p/MLA1.')).toEqual([
+      { texto: 'Está en ', negrita: false },
+      { texto: 'https://www.mercadolibre.com.ar/p/MLA1', negrita: false, enlace: 'https://www.mercadolibre.com.ar/p/MLA1' },
+      { texto: '.', negrita: false },
+    ])
+  })
+
+  it('un enlace dentro de una negrita sigue en negrita', () => {
+    expect(pedazos('**[Ver](https://x.com/a)**')).toEqual([{ texto: 'Ver', negrita: true, enlace: 'https://x.com/a' }])
+  })
+
+  it('sólo http y https: un javascript: queda como texto', () => {
+    const p = pedazos('[clic](javascript:alert(1))')
+    expect(p.every((z) => z.enlace === undefined)).toBe(true)
+  })
+})

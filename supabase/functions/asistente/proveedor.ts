@@ -32,6 +32,7 @@
 import OpenAI from 'npm:openai@7.17.0'
 import Anthropic from 'npm:@anthropic-ai/sdk@1.21.0'
 import { agente } from './agentes.ts'
+import { eventoDelBloqueWeb } from './pantalla.ts'
 import { herramientaParaClaude, interpretarClaude, mensajesParaClaude, type BloqueClaude } from './claude.ts'
 import type { LlamadaHerramienta, Mensaje, PedidoAlModelo, RespuestaModelo } from './bucle.ts'
 
@@ -344,6 +345,15 @@ function proveedorClaude(cliente: Anthropic, modelo: string, esfuerzo: string): 
             const avisar = pedido.onTexto
             flujo.on('text', (pedazo: string) => {
               if (pedazo !== '') avisar(pedazo)
+            })
+          }
+          // La búsqueda web corre del lado de Anthropic: se avisa cuando
+          // termina cada bloque, que es cuando ya trae la búsqueda entera.
+          if (pedido.onServidor) {
+            const avisarServidor = pedido.onServidor
+            flujo.on('contentBlock', (bloque: unknown) => {
+              const e = eventoDelBloqueWeb(bloque)
+              if (e) avisarServidor(e)
             })
           }
           mensaje = (await flujo.finalMessage()) as unknown as typeof mensaje

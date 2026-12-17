@@ -23,6 +23,8 @@
  */
 import { AGENTE_RAIZ, PROMPT_COMUN, agente, agenteDeConsulta, nombreDeConsulta } from './agentes.ts'
 import { esquemaParaModelo, herramienta } from './herramientas.ts'
+import { detalleDe, paraPantalla, type Destino, type Detalle, type EventoServidor } from './pantalla.ts'
+export type { EventoServidor } from './pantalla.ts'
 
 export interface LlamadaHerramienta {
   /** El identificador que el proveedor usa para aparear la respuesta. */
@@ -76,6 +78,12 @@ export interface PedidoAlModelo {
    * que nunca llama a esto.
    */
   onTexto?: (pedazo: string) => void
+  /**
+   * Las herramientas que corre el PROVEEDOR de su lado —la búsqueda y la
+   * lectura web de Claude—: no pasan por `ejecutar`, así que sin esto el
+   * panel no se enteraría de que se está buscando en internet.
+   */
+  onServidor?: (e: EventoServidor) => void
 }
 
 /**
@@ -94,7 +102,21 @@ export interface PedidoAlModelo {
 export type EventoDelBucle =
   | { tipo: 'turno'; agente: string }
   | { tipo: 'delta'; texto: string }
-  | { tipo: 'paso'; agente: string; clase: 'herramienta' | 'consulta'; nombre: string }
+  /*
+   * `id` y `detalle` (2026-12-17): el panel ahora muestra la LISTA de pasos
+   * con lo que se buscó —«Buscando en el catálogo: PH2»—, y `hecho` cierra
+   * cada uno con su resultado y, si abrió o creó algo, adónde llevar la
+   * pantalla. Ver `pantalla.ts`.
+   */
+  | {
+      tipo: 'paso'
+      agente: string
+      clase: 'herramienta' | 'consulta'
+      nombre: string
+      id: number
+      detalle: Detalle
+    }
+  | { tipo: 'hecho'; id: number; resumen: string; error: boolean; destino: Destino | null }
 
 export interface RespuestaModelo {
   texto: string
@@ -216,6 +238,8 @@ interface Cuenta {
   llamadas: number
   pasos: Paso[]
   corte: 'ninguno' | 'vueltas' | 'presupuesto'
+  /** El último id de paso avisado a la pantalla. */
+  avisos: number
 }
 
 /**
@@ -315,7 +339,10 @@ async function correr(
       herramientas,
       agenteId,
       ...(entorno.emitir
-        ? { onTexto: (pedazo: string) => avisar(entorno, { tipo: 'delta', texto: pedazo }) }
+        ? {
+            onTexto: (pedazo: string) => avisar(entorno, { tipo: 'delta', texto: pedazo }),
+            onServidor: delServidor(entorno, cuenta, agenteId),
+          }
         : {}),
     })
 
@@ -394,7 +421,10 @@ async function correr(
   const cierre = await entorno.modelo({
     agenteId,
     ...(entorno.emitir
-      ? { onTexto: (pedazo: string) => avisar(entorno, { tipo: 'delta', texto: pedazo }) }
+      ? {
+          onTexto: (pedazo: string) => avisar(entorno, { tipo: 'delta', texto: pedazo }),
+          onServidor: delServidor(entorno, cuenta, agenteId),
+        }
       : {}),
     sistema: sistemaDe(agenteId, entorno.contexto),
     mensajes: [
@@ -456,7 +486,15 @@ async function atender(
     // Se avisa ACÁ y no al volver: consultar a un colega es lo que más tarda
     // de toda la consulta, y es justo el rato en que la pantalla no tenía nada
     // que decir.
-    avisar(entorno, { tipo: 'paso', agente: agenteId, clase: 'consulta', nombre: colega })
+    const idAviso = ++cuenta.avisos
+    avisar(entorno, {
+      tipo: 'paso',
+      agente: agenteId,
+      clase: 'consulta',
+      nombre: colega,
+      id: idAviso,
+      detalle: detalleDe({ pregunta }),
+    })
 
     let texto: string
     let respondioElColega = false
@@ -474,6 +512,7 @@ async function atender(
       respondioElColega = true
     }
     paso.resumen = recortar(texto)
+    avisar(entorno, { tipo: 'hecho', id: idAviso, resumen: '', error: false, destino: null })
     return {
       mensaje: { rol: 'herramienta', id: ll.id, nombre: ll.nombre, texto },
       respondioElColega,
@@ -482,8 +521,17 @@ async function atender(
 
   // Igual que con el colega: se avisa ANTES de ejecutar, que es cuando
   // empieza la espera, no después.
-  avisar(entorno, { tipo: 'paso', agente: agenteId, clase: 'herramienta', nombre: ll.nombre })
+  const idAviso = ++cuenta.avisos
+  avisar(entorno, {
+    tipo: 'paso',
+    agente: agenteId,
+    clase: 'herramienta',
+    nombre: ll.nombre,
+    id: idAviso,
+    detalle: detalleDe(ll.argumentos),
+  })
   const texto = await entorno.ejecutar(ll.nombre, ll.argumentos)
+  if (entorno.emitir) avisar(entorno, { tipo: 'hecho', id: idAviso, ...paraPantalla(ll.nombre, ll.argumentos, texto) })
   cuenta.pasos.push({
     agente: agenteId,
     tipo: 'herramienta',
@@ -494,6 +542,27 @@ async function atender(
   return {
     mensaje: { rol: 'herramienta', id: ll.id, nombre: ll.nombre, texto },
     respondioElColega: false,
+  }
+}
+
+/**
+ * Los pasos que corre el proveedor, traducidos a los avisos de siempre.
+ *
+ * El proveedor los identifica con su id (`srvtoolu_…`); la pantalla, con el
+ * número correlativo de la consulta. Se guarda la equivalencia para que el
+ * `fin` cierre el paso que abrió su `inicio`.
+ */
+function delServidor(entorno: Entorno, cuenta: Cuenta, agenteId: string): (e: EventoServidor) => void {
+  const ids = new Map<string, number>()
+  return (e) => {
+    if (e.fase === 'inicio') {
+      const id = ++cuenta.avisos
+      ids.set(e.ref, id)
+      avisar(entorno, { tipo: 'paso', agente: agenteId, clase: 'herramienta', nombre: e.nombre, id, detalle: e.detalle })
+      return
+    }
+    const id = ids.get(e.ref)
+    if (id !== undefined) avisar(entorno, { tipo: 'hecho', id, resumen: e.resumen, error: e.error, destino: null })
   }
 }
 
@@ -511,7 +580,7 @@ export async function responder(
   agenteInicial: string = AGENTE_RAIZ,
 ): Promise<Resultado> {
   const limites = { ...LIMITES, ...(entorno.limites ?? {}) }
-  const cuenta: Cuenta = { llamadas: 0, pasos: [], corte: 'ninguno' }
+  const cuenta: Cuenta = { llamadas: 0, pasos: [], corte: 'ninguno', avisos: 0 }
 
   if (!agente(agenteInicial)) {
     return {

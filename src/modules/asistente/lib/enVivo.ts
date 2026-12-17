@@ -1,4 +1,4 @@
-import type { AvisoEnVivo } from '../services/asistente'
+import type { AvisoEnVivo, Destino, DetallePaso } from '../services/asistente'
 
 /**
  * Cómo se cuenta en castellano lo que el asistente está haciendo (Fase 65).
@@ -27,6 +27,31 @@ const FRASE_HERRAMIENTA: Record<string, string> = {
   preparar_cotizacion: 'Armando el borrador de la cotización',
   ultimo_costo: 'Buscando el último costo',
   buscar_emails: 'Buscando en el correo',
+  // 2026-12-17: con la lista de pasos a la vista, cada uno necesita su frase.
+  resumen_del_dia: 'Armando el resumen del día',
+  crear_cotizacion: 'Creando la cotización',
+  editar_cotizacion: 'Editando la cotización',
+  crear_producto: 'Dando de alta el producto',
+  actualizar_producto: 'Cambiando el producto',
+  ajustar_stock: 'Ajustando el stock',
+  convertir_a_pedido: 'Pasando la cotización a pedido',
+  crear_entrega: 'Armando la nota de entrega',
+  crear_factura: 'Armando la factura',
+  crear_cliente: 'Dando de alta el cliente',
+  editar_cliente: 'Cambiando el cliente',
+  buscar_proveedor: 'Buscando el proveedor',
+  pendientes: 'Mirando lo pendiente',
+  crear_pedido_compra: 'Armando el pedido de compra',
+  registrar_recepcion: 'Registrando la nota de entrega del proveedor',
+  registrar_factura_proveedor: 'Registrando la factura del proveedor',
+  enviar_email: 'Preparando el mail',
+  responder_email: 'Contestando el mail',
+  enviar_documento: 'Mandando el documento por mail',
+  enviar_whatsapp: 'Mandando el WhatsApp',
+  ver_fotos_producto: 'Mirando las fotos',
+  mis_aprobaciones: 'Mirando las aprobaciones',
+  web_search: 'Buscando en internet',
+  web_fetch: 'Leyendo una página',
 }
 
 /** Lo que se dice cuando no hay nada más preciso que decir. */
@@ -41,8 +66,28 @@ export interface PasoEnVivo {
   nombre: string
 }
 
+/**
+ * Un paso de la lista que se ve mientras trabaja (2026-12-17).
+ *
+ * Antes se veía sólo el último —«Buscando en el catálogo»—; ahora se ven
+ * todos, cada uno con lo que buscó, cómo terminó y, si abrió o creó algo,
+ * adónde llevar la pantalla.
+ */
+export interface PasoVisto {
+  id: number
+  clase: 'herramienta' | 'consulta'
+  nombre: string
+  agente: string
+  detalle: DetallePaso
+  estado: 'corriendo' | 'hecho' | 'error'
+  resumen: string
+  destino: Destino | null
+}
+
 /** Lo que la pantalla muestra mientras espera. */
 export interface EstadoEnVivo {
+  /** Todos los pasos de la consulta, en orden. */
+  lista: PasoVisto[]
   /**
    * El último paso, CRUDO. La frase se arma al dibujar, no al recibirlo.
    *
@@ -69,7 +114,7 @@ export interface EstadoEnVivo {
   avance: number
 }
 
-export const EN_VIVO_INICIAL: EstadoEnVivo = { paso: null, texto: '', pasos: 0, avance: 0 }
+export const EN_VIVO_INICIAL: EstadoEnVivo = { lista: [], paso: null, texto: '', pasos: 0, avance: 0 }
 
 /**
  * La barra: dos motores, y el reloj es uno de ellos (Fase 71).
@@ -168,20 +213,86 @@ export function aplicar(estado: EstadoEnVivo, aviso: AvisoEnVivo): EstadoEnVivo 
     case 'turno':
       // Vuelta nueva: lo de antes no era la respuesta. El paso se conserva
       // —sigue haciendo lo mismo— y lo escrito se tira.
-      return { paso: estado.paso, texto: '', ...hasta(estado.pasos, false) }
+      return { lista: estado.lista, paso: estado.paso, texto: '', ...hasta(estado.pasos, false) }
+    case 'hecho':
+      // Cierra el paso que abrió. No mueve la barra ni la frase: el que dice
+      // en qué anda es el paso siguiente.
+      return {
+        ...estado,
+        lista: estado.lista.map((p) =>
+          p.id === aviso.id
+            ? { ...p, estado: aviso.error ? 'error' : 'hecho', resumen: aviso.resumen, destino: aviso.destino }
+            : p,
+        ),
+      }
     case 'paso':
       // Un paso nuevo arranca una espera nueva: lo escrito antes del paso era
       // del turno que acaba de pedirlo, no de la respuesta.
       return {
+        lista: [
+          ...estado.lista,
+          {
+            id: aviso.id ?? estado.lista.length + 1,
+            clase: aviso.clase,
+            nombre: aviso.nombre,
+            agente: aviso.agente ?? '',
+            detalle: aviso.detalle ?? {},
+            estado: 'corriendo',
+            resumen: '',
+            destino: null,
+          },
+        ],
         paso: { clase: aviso.clase, nombre: aviso.nombre },
         texto: '',
         ...hasta(estado.pasos + 1, false),
       }
     case 'delta':
       return {
+        lista: estado.lista,
         paso: estado.paso,
         texto: estado.texto + aviso.texto,
         ...hasta(estado.pasos, true),
       }
   }
+}
+
+/** Las claves que mejor dicen QUÉ se buscó o se tocó, en orden de preferencia. */
+const CLAVES_DETALLE = [
+  'texto',
+  'query',
+  'sku',
+  'cliente',
+  'proveedor',
+  'numero',
+  'numero_pedido',
+  'hilo',
+  'para',
+  'asunto',
+  'url',
+  'pregunta',
+  'nombre',
+  'razon_social',
+  'tipo',
+]
+
+/**
+ * Lo que se buscó o se tocó en un paso, en una línea: «PH2», «Mirgor · 3
+ * productos», «mercadolibre.com.ar». Vacío si no hay nada que valga decir.
+ */
+export function detalleDelPaso(p: PasoVisto): string {
+  const d = p.detalle
+  const clave = CLAVES_DETALLE.find((k) => typeof d[k] === 'string' && d[k] !== '')
+  let principal = clave ? String(d[clave]) : ''
+  if (clave === 'url') {
+    try {
+      const u = new URL(principal)
+      principal = u.hostname.replace(/^www\./, '') + (u.pathname.length > 1 ? u.pathname.slice(0, 40) : '')
+    } catch {
+      /* no era una dirección: se muestra como vino */
+    }
+  }
+  if (clave === 'hilo') principal = ''
+  const productos = typeof d['productos'] === 'number' ? d['productos'] : null
+  const extra = productos !== null ? (productos === 1 ? '1 producto' : `${productos} productos`) : ''
+  return [principal, extra].filter((x) => x !== '').join(' · ')
 }
