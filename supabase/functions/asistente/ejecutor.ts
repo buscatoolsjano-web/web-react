@@ -651,7 +651,7 @@ export function crearEjecutor(ctx: Contexto, bandeja?: Bandeja) {
     }
 
     // Y los correos, por lo mismo (Fase 69).
-    if (bandeja && nombre === 'buscar_emails' && bandeja.correos.length < MAX_CORREOS) {
+    if (bandeja && (nombre === 'buscar_emails' || nombre === 'resumen_del_dia') && bandeja.correos.length < MAX_CORREOS) {
       cosecharCorreos(datos, bandeja.correos)
       bandeja.correos.length = Math.min(bandeja.correos.length, MAX_CORREOS)
     }

@@ -910,6 +910,19 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
     fijos: ['company'],
     maxFilas: 25,
   },
+  {
+    id: 'resumen_del_dia',
+    descripcion:
+      'El RESUMEN DEL DÍA de quien pregunta: mails sin responder de la última semana, cotizaciones ' +
+      'enviadas para seguir (seguimiento vencido o mandadas hace 3 a 30 días), pedidos confirmados sin ' +
+      'entregar, pedidos de compra atrasados y, si es admin, aprobaciones esperando. Cada lista trae ' +
+      'lo más urgente primero (hasta 8) y su total aparte. Alcance: lo suyo más lo que no tiene dueño.',
+    parametros: {},
+    obligatorios: [],
+    rpc: 'asistente_resumen_del_dia',
+    fijos: ['company'],
+    maxFilas: 1,
+  },
 ]
 
 const PORID = new Map(HERRAMIENTAS.map((h) => [h.id, h]))

@@ -70,6 +70,8 @@ interface Turno {
  * a un agente distinto a propósito, para que se vea que hay más de uno.
  */
 const EJEMPLOS: { icono: IconName; texto: string }[] = [
+  // El resumen del día (2026-12-17): lo primero que se pregunta a la mañana.
+  { icono: 'calendar', texto: '¿Qué tengo para hoy?' },
   { icono: 'package', texto: '¿Tenemos puntas Philips PH2 con stock?' },
   { icono: 'bar-chart', texto: '¿Cuál fue el mejor cliente del mes pasado?' },
   { icono: 'cart', texto: '¿A qué precio le cotizamos a Mirgor la última vez?' },
