@@ -97,6 +97,7 @@ const TITULOS: Readonly<Record<string, string>> = {
   ajustar_stock: 'Ajustar el stock',
   enviar_documento: 'Enviar un documento por correo',
   enviar_email: 'Enviar un correo redactado',
+  responder_email: 'Contestar un correo en su conversación',
   enviar_whatsapp: 'Mandar un WhatsApp',
   ver_fotos_producto: 'Ver las fotos de un producto',
   agregar_fotos: 'Agregar fotos a productos',

@@ -725,6 +725,24 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
     fijos: ['company'],
     maxFilas: 1,
   },
+  {
+    id: 'responder_email',
+    descripcion:
+      'CONTESTA una conversación de correo que ya existe, dentro del mismo hilo (sale como «Re:», ' +
+      'desde la casilla donde llegó, y le contesta al último mensaje). Primero buscala con buscar_emails ' +
+      'y pasá su id. El texto va igual que en enviar_email: con saludo de cierre y sin nombre. ' +
+      'Mostrale a la persona a qué conversación contesta y el texto, y pedí confirmación antes.',
+    parametros: {
+      hilo: texto('El id de la conversación, como lo devuelve buscar_emails.'),
+      texto: texto('La respuesta, con el saludo de cierre y sin nombre.'),
+      todos: booleano('Opcional. true contesta a todos los del último mensaje. Por omisión, sólo a quien lo mandó.'),
+      cc: texto('Opcional. Alguien más con copia, separados por coma.'),
+    },
+    obligatorios: ['hilo', 'texto'],
+    rpc: 'asistente_preparar_respuesta',
+    fijos: ['company'],
+    maxFilas: 1,
+  },
 
   {
     id: 'enviar_whatsapp',

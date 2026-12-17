@@ -171,7 +171,7 @@ describe('el reparto de herramientas por GPT', () => {
    * que sea más cómodo» rompe este test hasta que alguien la decida acá.
    */
   it('el Asistente de la web escribe sólo lo decidido, y los GPT nada', () => {
-    const PERMITIDAS = new Set(['enviar_email', 'enviar_documento'])
+    const PERMITIDAS = new Set(['enviar_email', 'responder_email', 'enviar_documento'])
     const deLaWeb = new Set(todosLosAgentes().flatMap((a) => a.herramientas))
     for (const id of ESCRITURAS) {
       if (PERMITIDAS.has(id)) continue

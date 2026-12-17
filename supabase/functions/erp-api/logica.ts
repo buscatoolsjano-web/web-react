@@ -63,6 +63,7 @@ export const EXPUESTAS: readonly string[] = [
   'ajustar_stock',
   'enviar_documento',
   'enviar_email',
+  'responder_email',
   'enviar_whatsapp',
   // fotos de producto (Fase 248)
   'ver_fotos_producto',
@@ -108,6 +109,7 @@ export const ESCRITURAS: ReadonlySet<string> = new Set<string>([
   'ajustar_stock',
   'enviar_documento',
   'enviar_email',
+  'responder_email',
   'enviar_whatsapp',
   'agregar_fotos',
   'foto_principal',
@@ -124,6 +126,7 @@ export const DESTRUCTIVAS: ReadonlySet<string> = new Set<string>([
   'ajustar_stock',
   'enviar_documento',
   'enviar_email',
+  'responder_email',
   'enviar_whatsapp',
   'quitar_foto_producto',
 ])

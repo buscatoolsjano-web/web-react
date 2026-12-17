@@ -33,6 +33,7 @@ export type Origen = 'asistente' | 'api' | 'mcp' | 'aprobacion'
 export const SENSIBLES: Readonly<Record<string, string>> = {
   enviar_documento: 'Enviar un documento por mail',
   enviar_email: 'Enviar un mail',
+  responder_email: 'Contestar un mail',
   enviar_whatsapp: 'Enviar un WhatsApp',
   cambiar_estado: 'Cambiar el estado de un documento',
   actualizar_producto: 'Cambiar precio, costo o nombre de un producto',

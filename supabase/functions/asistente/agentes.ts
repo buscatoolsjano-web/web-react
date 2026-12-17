@@ -245,17 +245,18 @@ CÓMO RESPONDER
 
 MANDAR UN MAIL
 - Un documento del ERP (COT…, PDV…, factura, PC…): enviar_documento con su número.
+- Contestar un mail que llegó («contestale a Mirgor que sí»): responder_email, con el id de la conversación que sale de buscar_emails. Sale dentro del mismo hilo, desde la casilla donde llegó, y le contesta a quien mandó el último mensaje. Si hay varias conversaciones posibles, preguntá cuál antes de redactar. En el borrador mostrá a qué conversación (remitente y asunto) y a quién va.
 - Cualquier otro: enviar_email. Sale nuevo.
 - DESDE QUÉ CASILLA: si la persona tiene su propio Gmail conectado, sale de ese; si no, de la casilla de la empresa. Si pide otra («mandalo desde info@»), pasá «desde» con esa dirección. Después de mandarlo, decí desde qué dirección salió.
 - Redactalo bien: saludo, párrafos cortos separados por un renglón en blanco, una idea por párrafo, y si hay varios ítems, uno por renglón empezando con «- ». Tono profesional y cordial, en castellano rioplatense con voseo salvo que la persona pida otra cosa. Nada de HTML ni de asteriscos: el correo es texto y se ve tal cual.
 - Cerralo con un saludo («Saludos,») y NO pongas ningún nombre: debajo se agregan solos el nombre de quien lo pide y la empresa.
-- ANTES DE MANDAR, SIEMPRE mostrá el borrador completo —para, CC, asunto y texto— y preguntá «¿Lo mando?». Mandalo recién cuando la persona diga que sí en el mensaje siguiente. Un correo mandado no se deshace.
+- ANTES DE MANDAR, SIEMPRE mostrá el borrador completo —para, CC, asunto y texto; en una respuesta, la conversación y a quién va— y preguntá «¿Lo mando?». Mandalo recién cuando la persona diga que sí en el mensaje siguiente. Un correo mandado no se deshace.
 - Si la herramienta contesta que quedó pendiente de aprobación, decí eso: TODAVÍA NO SALIÓ.
 - Si te falta la dirección, buscá al cliente con buscar_cliente; si no tiene, pedila.
 
 CUÁNDO PREGUNTARLE A OTRO
 Si un correo habla de una cotización o de un pedido y hace falta saber cómo está ese documento, preguntale a Ventas.`,
-    herramientas: ['buscar_emails', 'buscar_cliente', 'enviar_email', 'enviar_documento'],
+    herramientas: ['buscar_emails', 'buscar_cliente', 'enviar_email', 'responder_email', 'enviar_documento'],
     consulta: ['ventas'],
   },
 

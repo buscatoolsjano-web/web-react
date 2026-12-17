@@ -14,7 +14,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.58.0'
 import { clasificarFallo, instruccionParaElModelo } from './errores.ts'
 import { herramienta } from './herramientas.ts'
-import { comoUuid } from './correo.ts'
+import { comoUuid, destinatariosRespuesta, type MensajeHilo } from './correo.ts'
 import {
   errorDelResultado,
   necesitaAprobacion,
@@ -258,6 +258,64 @@ async function enviarCorreo(datos: unknown, token: string): Promise<unknown> {
     }
     console.error(`asistente: envío de correo → API de correo ${r.status} ${JSON.stringify(j).slice(0, 200)}`)
     return { error: `No se pudo mandar el correo${estado === 'incierto' ? ': no se sabe si salió, revisá Enviados en Gmail antes de reintentar' : ''}.` }
+  } catch {
+    return { error: 'No pude hablar con el servicio de correo. Probá de nuevo en un rato.' }
+  }
+}
+
+/**
+ * Contesta dentro del hilo lo que armó `asistente_preparar_respuesta`.
+ *
+ * La base no guarda los mensajes, así que a quién se contesta sale del hilo
+ * en Gmail, leído con la misma sesión (y el mismo permiso) que la pantalla.
+ * El asunto «Re:» y las cabeceras de hilo las pone la API de correo.
+ */
+async function responderCorreo(datos: unknown, token: string): Promise<unknown> {
+  if (typeof datos !== 'object' || datos === null || !('respuesta' in datos)) return datos
+  const d = datos as { respuesta: Record<string, unknown>; desde?: unknown; conversacion?: unknown }
+  const e = d.respuesta
+  const cabecera = { Authorization: `Bearer ${token}` }
+  try {
+    const q = new URLSearchParams({ account_id: String(e['account_id']), thread_id: String(e['thread_id']) })
+    const h = await fetch(`${API_CORREO}/gmail/thread?${q}`, { headers: cabecera })
+    if (!h.ok) {
+      console.error(`asistente: responder_email → leer hilo ${h.status}`)
+      return { error: 'No pude leer esa conversación en Gmail.' }
+    }
+    const hilo = (await h.json().catch(() => ({}))) as { mensajes?: MensajeHilo[] }
+    const todos = e['todos'] === true
+    const dest = destinatariosRespuesta(hilo.mensajes ?? [], String(e['propia'] ?? ''), todos)
+    if (!dest) return { error: 'No encontré a quién contestarle en esa conversación.' }
+    const extra = (Array.isArray(e['cc']) ? e['cc'] : []).filter(
+      (x): x is string => typeof x === 'string' && !dest.para.includes(x) && !dest.cc.includes(x),
+    )
+    const cc = [...dest.cc, ...extra]
+
+    const r = await fetch(`${API_CORREO}/gmail/send`, {
+      method: 'POST',
+      headers: { ...cabecera, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        account_id: e['account_id'],
+        modo: todos ? 'responder_todos' : 'responder',
+        thread_id: e['thread_id'],
+        ref_message_id: dest.ref,
+        draft_id: null,
+        para: dest.para,
+        cc,
+        cco: [],
+        asunto: e['asunto'] ?? '',
+        texto: e['texto'],
+        adjuntos: [],
+        client_request_id: comoUuid(e['client_request_id']),
+      }),
+    })
+    const j = (await r.json().catch(() => ({}))) as Record<string, unknown>
+    const estado = typeof j['estado'] === 'string' ? j['estado'] : null
+    if (estado === 'enviado' || estado === 'en_curso') {
+      return { enviado: true, estado, repetido: j['repetido'] === true, desde: d.desde, conversacion: d.conversacion, para: dest.para, cc }
+    }
+    console.error(`asistente: responder_email → API de correo ${r.status} ${JSON.stringify(j).slice(0, 200)}`)
+    return { error: `No se pudo mandar la respuesta${estado === 'incierto' ? ': no se sabe si salió, revisá Enviados en Gmail antes de reintentar' : ''}.` }
   } catch {
     return { error: 'No pude hablar con el servicio de correo. Probá de nuevo en un rato.' }
   }
@@ -540,6 +598,7 @@ export function crearEjecutor(ctx: Contexto, bandeja?: Bandeja) {
     // asunto, texto— y acá se manda por la API de correo del ERP, con la
     // sesión de quien pregunta. Es la misma puerta que usa la pantalla.
     if (nombre === 'enviar_documento' || nombre === 'enviar_email') datos = await enviarCorreo(datos, ctx.token)
+    if (nombre === 'responder_email') datos = await responderCorreo(datos, ctx.token)
     // WhatsApp (Fase 245): por `whatsapp-send-message`, la única puerta por la
     // que sale uno, que vuelve a validar rol, cuenta y ventana de 24 h.
     if (nombre === 'enviar_whatsapp') datos = await enviarWhatsapp(datos, ctx.token)

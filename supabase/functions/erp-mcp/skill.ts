@@ -225,7 +225,7 @@ antes de que exista.
 \`editar_cotizacion\`, \`cambiar_estado\`, \`convertir_a_pedido\`, \`crear_entrega\`,
 \`crear_factura\`, \`crear_cliente\`, \`editar_cliente\`, \`crear_pedido_compra\`,
 \`registrar_recepcion\`, \`registrar_factura_proveedor\`, \`actualizar_producto\`,
-\`ajustar_stock\`, \`enviar_documento\`, \`enviar_email\`
+\`ajustar_stock\`, \`enviar_documento\`, \`enviar_email\`, \`responder_email\`
 
 Todo se nombra por **número** (COT…, PDV…, PC…), **SKU** o **nombre**. Cada una
 hace lo mismo que el botón de la pantalla, con las mismas reglas.
@@ -240,6 +240,8 @@ hace lo mismo que el botón de la pantalla, con las mismas reglas.
 - Si algo vuelve con \`error\`, NO se hizo nada: decíselo a la persona con ese texto.
 - En Torquetools la numeración de pedidos y remitos la lleva STEL: convertir y
   entregar desde acá no se puede, y la herramienta lo dice.
+- \`responder_email\` contesta una conversación que ya existe (el id sale de \`buscar_emails\`), dentro
+  del mismo hilo y desde la casilla donde llegó. Mismo formato y mismo OK que \`enviar_email\`.
 - \`enviar_documento\` manda el detalle en el cuerpo del correo (sin PDF adjunto).
 - \`enviar_email\` manda un correo nuevo redactado libre, en texto: párrafos separados por un
   renglón en blanco, cerrado con un saludo y SIN nombre (la firma se agrega sola). Antes, mostrá
