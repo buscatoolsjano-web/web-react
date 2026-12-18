@@ -85,7 +85,11 @@ export function useFiltrosEmails() {
       const siguiente = { ...leer(params), ...cambios }
       // Filtrar desde la página 9 dejaría la lista vacía sin explicación.
       if (cambios.pagina === undefined) siguiente.pagina = 1
-      setParams(escribirFiltros(siguiente), { replace: true })
+      const p = escribirFiltros(siguiente)
+      // «Todas» va dicho en la URL. Sin esto, entrando con una casilla recordada
+      // la URL quedaba igual (vacía), nada se volvía a leer y el clic no hacía nada.
+      if (cambios.cuenta === null || (!siguiente.cuenta && params.get('cuenta') === 'todas')) p.set('cuenta', 'todas')
+      setParams(p, { replace: true })
     },
     [companyId, leer, params, setParams],
   )
