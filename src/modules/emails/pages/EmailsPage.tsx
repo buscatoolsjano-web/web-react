@@ -363,7 +363,7 @@ function Bandeja() {
                 <button
                   key={c?.id ?? 'todas'}
                   type="button"
-                  className={styles.casilla}
+                  className={styles.pestanaCasilla}
                   aria-pressed={(c?.id ?? null) === filtros.cuenta}
                   title={c ? c.direccion : 'Todas las casillas juntas'}
                   onClick={() => aplicar({ cuenta: c?.id ?? null })}
@@ -375,7 +375,7 @@ function Bandeja() {
           {!miCuenta ? (
             <button
               type="button"
-              className={`${styles.casilla} ${styles.casillaConectar}`}
+              className={`${styles.pestanaCasilla} ${styles.casillaConectar}`}
               onClick={() => conectar(true)}
               disabled={conectando}
               title="Suma tu Gmail al lado de la casilla de la empresa. Es privado: sólo lo ves vos."
