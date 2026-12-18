@@ -27,7 +27,7 @@ import {
   type SerieValida,
 } from '../lib/numeracion'
 import { puedeAdministrarUsuarios } from '../lib/permisos'
-import { desdeHace, fechaCorta, presentarEstadoSync, ETIQUETA_ENTIDAD, type SyncStel } from '../lib/sync-stel'
+import { desdeHace, fechaCorta, preciosFrenados, presentarEstadoSync, ETIQUETA_ENTIDAD, type SyncStel } from '../lib/sync-stel'
 import { ErrorNumeracion } from '../services/numeracion'
 import styles from '../components/Configuracion.module.css'
 
@@ -385,6 +385,8 @@ function SincronizacionStel() {
 
 function FilaSync({ s }: { s: SyncStel }) {
   const p = presentarEstadoSync(s)
+  const frenados = preciosFrenados(s)
+  const importe = (n: number) => n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   return (
     <li className={styles.filaSync}>
       <span className={styles.persona}>
@@ -397,6 +399,15 @@ function FilaSync({ s }: { s: SyncStel }) {
           {s.ultimoVisto ? ` · último visto ${s.ultimoVisto}` : ''}
         </span>
         {s.error && <span className={styles.email}>{s.error}</span>}
+        {frenados.length > 0 && (
+          <span className={styles.email}>Precios que cambiaron demasiado en STEL y no se aplicaron. Revisalos en STEL:</span>
+        )}
+        {frenados.slice(0, 10).map((f) => (
+          <span key={f.sku} className={styles.email}>
+            {f.sku} · {f.nombre}: {importe(f.de)} → {importe(f.a)}
+          </span>
+        ))}
+        {frenados.length > 10 && <span className={styles.email}>y {frenados.length - 10} más</span>}
       </span>
       <Chip p={p} />
     </li>

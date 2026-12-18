@@ -26,6 +26,22 @@ export const ETIQUETA_ENTIDAD: Record<EntidadSync, string> = {
   documents: 'Documentos (cotizaciones, pedidos y notas de entrega)',
 }
 
+export interface PrecioFrenado {
+  sku: string
+  nombre: string
+  de: number
+  a: number
+}
+
+/** Precios que STEL cambió demasiado de golpe y el sync no aplicó solo. */
+export function preciosFrenados(s: SyncStel): PrecioFrenado[] {
+  const lista = s.resumen.preciosFrenados
+  if (!Array.isArray(lista)) return []
+  return (lista as Partial<PrecioFrenado>[]).filter(
+    (p): p is PrecioFrenado => typeof p?.sku === 'string' && typeof p.de === 'number' && typeof p.a === 'number',
+  )
+}
+
 /** Estado → chip. `running` con candado viejo se ve igual: lo resuelve el TTL del servidor. */
 export function presentarEstadoSync(s: SyncStel): { etiqueta: string; tono: 'ok' | 'alerta' | 'error' | 'neutro'; detalle: string } {
   if (s.estado === 'failed') {
@@ -33,6 +49,10 @@ export function presentarEstadoSync(s: SyncStel): { etiqueta: string; tono: 'ok'
   }
   if (s.estado === 'running') {
     return { etiqueta: 'En curso', tono: 'alerta', detalle: 'Hay una sincronización corriendo. No se lanza otra hasta que termine.' }
+  }
+  const frenados = preciosFrenados(s).length
+  if (s.estado === 'finished' && frenados > 0) {
+    return { etiqueta: 'Revisar precios', tono: 'alerta', detalle: `${frenados} ${frenados === 1 ? 'precio cambió' : 'precios cambiaron'} demasiado en STEL y no se ${frenados === 1 ? 'aplicó' : 'aplicaron'}.` }
   }
   if (s.estado === 'finished') {
     return { etiqueta: 'Al día', tono: 'ok', detalle: 'La última sincronización terminó bien.' }

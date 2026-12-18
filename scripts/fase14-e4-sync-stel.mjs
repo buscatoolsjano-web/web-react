@@ -5,6 +5,7 @@
  *   node scripts/fase14-e4-sync-stel.mjs productos --desde ... --aplicar [--crear-nuevos]
  *   node scripts/fase14-e4-sync-stel.mjs documentos --desde 2026-09-01                     (sólo lectura)
  *   node scripts/fase14-e4-sync-stel.mjs documentos --desde 2026-09-01 --aplicar
+ *   node scripts/fase14-e4-sync-stel.mjs precios --empresa torquetools [--aplicar] [--aceptar SKU1,SKU2]
  *   node scripts/fase14-e4-sync-stel.mjs estado
  *
  * Sin `--aplicar` no escribe nada y el checkpoint no avanza. `--desde` sólo hace
@@ -19,7 +20,7 @@ import path from 'node:path'
 import { leerReactEmpresa, leerStel } from './fase14-stel-api-auditoria.mjs'
 import { crearCliente, limpiar } from './lib/stel-api.mjs'
 import { CATEGORIA_REVISION } from './lib/stel-reconciliacion.mjs'
-import { sincronizarDocumentos, sincronizarProductos } from './lib/stel-sync.mjs'
+import { sincronizarDocumentos, sincronizarPrecios, sincronizarProductos } from './lib/stel-sync.mjs'
 
 const [, , comando] = process.argv
 const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null }
@@ -80,6 +81,23 @@ async function productos() {
   console.log(`  detalle: ${f}`)
 }
 
+/** Sólo precios. Los saltos grandes quedan frenados hasta que alguien los acepte con `--aceptar`. */
+async function precios() {
+  if (EMPRESA !== 'torquetools') throw new Error('«precios» es para torquetools: los de Buscatools van con «productos»')
+  const { company, lista } = await contexto()
+  const aplicar = bandera('--aplicar')
+  const c = crearCliente({ maxLlamadas: Number(arg('--max-llamadas') ?? 15), usarCache: false, log: () => {}, archivoClave: ARCHIVO_CLAVE })
+  console.log(`  empresa ${EMPRESA} · ${aplicar ? 'APLICA' : 'sólo lectura'} · precios → ${lista.name} (${lista.currency_code})`)
+  const { run, resumen } = await sincronizarPrecios(sb, c, {
+    company, owner: dueño(), listaPreciosId: lista.id, desde: arg('--desde'), soloLectura: !aplicar,
+    aceptados: new Set((arg('--aceptar') ?? '').split(',').map((s) => s.trim()).filter(Boolean)),
+  })
+  const f = guardar(`sync-precios-${run}.json`, { run, llamadas: c.llamadas(), resumen })
+  console.log(JSON.stringify({ run, llamadas: c.llamadas(), ...resumen }, null, 1))
+  for (const p of resumen.preciosFrenados) console.log(`   · FRENADO ${p.sku} ${p.nombre}: ${p.de} → ${p.a}`)
+  console.log(`  detalle: ${f}`)
+}
+
 async function documentos() {
   const { company, categoriaRevisionId, lista } = await contexto()
   const aplicar = bandera('--aplicar')
@@ -126,6 +144,6 @@ async function estado() {
   })), null, 1))
 }
 
-const acciones = { productos, documentos, estado }
-if (!acciones[comando]) { console.error('uso: productos | documentos | estado  [--desde X] [--aplicar] [--crear-nuevos]'); process.exit(1) }
+const acciones = { productos, precios, documentos, estado }
+if (!acciones[comando]) { console.error('uso: productos | precios | documentos | estado  [--desde X] [--aplicar] [--crear-nuevos]'); process.exit(1) }
 acciones[comando]().catch((e) => { console.error('✗', limpiar(e.message)); process.exit(1) })

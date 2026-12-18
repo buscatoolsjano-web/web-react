@@ -2,6 +2,7 @@
  * Fase 14 · Entrega 4 — sync incremental STEL → React.
  *
  *   sincronizarProductos(sb, c, o)   catálogo y precios de catálogo
+ *   sincronizarPrecios(sb, c, o)     sólo los precios de catálogo (Torquetools)
  *   sincronizarDocumentos(sb, c, o)  delta de cotizaciones, pedidos y remitos
  *
  * Reglas:
@@ -196,6 +197,87 @@ export async function sincronizarProductos(sb, c, o) {
     }
     // En sólo lectura el checkpoint no avanza: no se escribió nada.
     await cerrar(sb, run, 'finished', o.soloLectura ? null : cursor, cursorId, c.llamadas(), resumen)
+    return { run, resumen }
+  } catch (e) {
+    await cerrar(sb, run, 'failed', null, null, c.llamadas(), resumen, String(e.message).slice(0, 400))
+    throw e
+  }
+}
+
+/** Un precio que se multiplica o se divide por más de esto no se aplica solo. */
+export const SALTO_MAXIMO_PRECIO = 2
+
+/**
+ * Qué hacer con cada precio de STEL frente al del ERP.
+ *
+ * El freno existe por un caso real: STEL tuvo balanceadores de 4.140 EUR
+ * cargados a 4,14. Con el sync solo, ese error llega a una cotización al otro
+ * día. Un precio en 0 en STEL es «sin cargar», nunca «gratis»: no se toca nada.
+ *
+ * @param lecturas  [{ stel_id, sku, precio }]
+ * @param vinculados Map stel_id → { sku, name, precio } del ERP
+ * @param aceptados Set de SKU que una persona ya revisó
+ */
+export function decidirPrecios(lecturas, vinculados, { aceptados = new Set() } = {}) {
+  const r = { aplicar: [], frenados: [], sinCambios: 0, sinPrecio: 0, sinEnlace: [] }
+  for (const l of lecturas) {
+    const a = Number(l.precio)
+    const p = vinculados.get(l.stel_id)
+    if (!p) { r.sinEnlace.push(l.sku); continue }
+    if (!Number.isFinite(a) || a <= 0) { r.sinPrecio++; continue }
+    const de = p.precio === null || p.precio === undefined ? null : Number(p.precio)
+    if (de !== null && Math.abs(de - a) < 0.00005) { r.sinCambios++; continue }
+    const cambio = { stel_id: l.stel_id, sku: p.sku, nombre: p.name, de, a }
+    const salto = de ? Math.max(a / de, de / a) : 1
+    if (salto > SALTO_MAXIMO_PRECIO && !aceptados.has(p.sku)) r.frenados.push(cambio)
+    else r.aplicar.push(cambio)
+  }
+  return r
+}
+
+/**
+ * Sólo los precios de catálogo, para una empresa cuyo maestro de productos no
+ * se sincroniza (Torquetools: su catálogo tiene nombres y categorías propios
+ * del ERP, y no se pisan).
+ *
+ * Lo frenado se guarda en el resumen y se vuelve a mirar en cada corrida. Si
+ * no, al avanzar el checkpoint se perdería de vista para siempre.
+ */
+export async function sincronizarPrecios(sb, c, o) {
+  const previo = await sb.from('stel_sync_state').select('last_summary').eq('company_id', o.company).eq('entity', 'products').maybeSingle()
+  if (previo.error) throw new Error(`estado del sync: ${previo.error.message}`)
+  const pendientes = previo.data?.last_summary?.preciosFrenados ?? []
+  const { run, cursor_modified_at: checkpoint } = await tomar(sb, o.company, 'products', o.owner)
+  const desde = o.desde ?? checkpoint ?? null
+  const resumen = { soloPrecios: true, desde, leidos: 0, precios: { creados: 0, actualizados: 0, sinCambios: 0, sinProducto: 0, sinPrecio: 0 }, preciosFrenados: pendientes, sinEnlace: [], errores: [] }
+  try {
+    if (!desde) throw new Error('sin checkpoint: pasar --desde <fecha> la primera vez')
+    const items = (await leerItemsModificados(c, { desde, maxPaginas: o.maxPaginas ?? 15, incluirServicios: false }))
+    const lecturas = new Map(pendientes.map((f) => [f.stel_id, { stel_id: f.stel_id, sku: f.sku, precio: f.a }]))
+    for (const i of items) {
+      const id = String(i.id)
+      if (i.deleted) lecturas.delete(id)
+      else lecturas.set(id, { stel_id: id, sku: (i['full-reference'] ?? '').trim(), precio: i['sales-price'] })
+    }
+    const vinculados = await leerProductosVinculados(sb, o.company, [...lecturas.keys()], o.listaPreciosId)
+    const d = decidirPrecios([...lecturas.values()], vinculados, { aceptados: o.aceptados })
+    resumen.leidos = items.length
+    resumen.preciosFrenados = d.frenados
+    resumen.sinEnlace = d.sinEnlace.slice(0, 100)
+    Object.assign(resumen.precios, { sinCambios: d.sinCambios, sinProducto: d.sinEnlace.length, sinPrecio: d.sinPrecio })
+    if (o.soloLectura) resumen.cambiosPrevistos = d.aplicar
+    for (const p of d.aplicar) {
+      if (!o.soloLectura) {
+        const r = await sb.rpc('stel_sync_precio', { p_run: run, p: { stel_id: p.stel_id, price_list_id: o.listaPreciosId, amount: p.a } })
+        if (r.error) { resumen.errores.push({ sku: p.sku, error: r.error.message }); continue }
+      }
+      if (p.de === null) resumen.precios.creados++
+      else resumen.precios.actualizados++
+    }
+    // Con un precio que no entró, el checkpoint no avanza: mañana se reintenta.
+    if (resumen.errores.length) throw new Error(`${resumen.errores.length} precio(s) no se pudieron guardar: ${resumen.errores[0].sku} — ${resumen.errores[0].error}`)
+    const ultimo = items.at(-1)
+    await cerrar(sb, run, 'finished', o.soloLectura ? null : (ultimo?.['utc-last-modification-date'] ?? desde), ultimo ? String(ultimo.id) : null, c.llamadas(), resumen)
     return { run, resumen }
   } catch (e) {
     await cerrar(sb, run, 'failed', null, null, c.llamadas(), resumen, String(e.message).slice(0, 400))

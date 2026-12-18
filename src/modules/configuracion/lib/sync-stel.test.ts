@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { desdeHace, fechaCorta, presentarEstadoSync, ETIQUETA_ENTIDAD, type SyncStel } from './sync-stel'
+import { desdeHace, fechaCorta, preciosFrenados, presentarEstadoSync, ETIQUETA_ENTIDAD, type SyncStel } from './sync-stel'
 
 const base: SyncStel = {
   entidad: 'products',
@@ -32,6 +32,21 @@ describe('presentarEstadoSync', () => {
   it('distingue en curso de sin correr', () => {
     expect(presentarEstadoSync({ ...base, estado: 'running' }).etiqueta).toBe('En curso')
     expect(presentarEstadoSync({ ...base, estado: 'idle' }).etiqueta).toBe('Sin correr')
+  })
+})
+
+describe('preciosFrenados', () => {
+  const frenado = { stel_id: '1', sku: 'PRO1', nombre: 'TECNA', de: 4140, a: 4.14 }
+
+  it('con precios frenados no dice «Al día»', () => {
+    const s = { ...base, resumen: { preciosFrenados: [frenado] } }
+    expect(preciosFrenados(s)).toHaveLength(1)
+    expect(presentarEstadoSync(s)).toMatchObject({ etiqueta: 'Revisar precios', tono: 'alerta' })
+  })
+
+  it('un resumen viejo o raro no rompe la pantalla', () => {
+    expect(preciosFrenados(base)).toEqual([])
+    expect(preciosFrenados({ ...base, resumen: { preciosFrenados: [null, { sku: 'x' }] } })).toEqual([])
   })
 })
 

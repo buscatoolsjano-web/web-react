@@ -319,6 +319,13 @@ describe('Numeración: estado del sync con STEL (Fase 14 E4)', () => {
     expect(screen.getByText(/sin punto de control todavía/)).toBeInTheDocument()
   })
 
+  it('muestra los precios frenados con el antes y el después', () => {
+    estado.sync = [{ entidad: 'products', estado: 'finished', inicio: null, fin: null, checkpoint: null, ultimoVisto: null, llamadas: 1, error: null, bloqueado: false, resumen: { preciosFrenados: [{ stel_id: '1', sku: 'PRO06062', nombre: 'TECNA X-HEAVY.180', de: 4140, a: 4.14 }] } }]
+    render(<NumeracionPage />)
+    expect(screen.getByText('Revisar precios')).toBeInTheDocument()
+    expect(screen.getByText(/PRO06062 · TECNA X-HEAVY\.180: 4\.?140,00 → 4,14/)).toBeInTheDocument()
+  })
+
   it('no muestra nada que se parezca a una clave de API', () => {
     estado.sync = [{ entidad: 'products', estado: 'finished', inicio: null, fin: null, checkpoint: null, ultimoVisto: null, llamadas: 0, error: null, bloqueado: false, resumen: {} }]
     render(<NumeracionPage />)
