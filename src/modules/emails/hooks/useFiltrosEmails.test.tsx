@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { guardarCuenta } from '../lib/cuentas'
 import { useFiltrosEmails } from './useEmails'
 
+// Sin el cliente de verdad: en el CI no hay .env y al importarlo falla.
+vi.mock('@/services/supabase/client', () => ({ supabase: {} }))
 vi.mock('@/features/empresa/useEmpresa', () => ({
   useEmpresa: () => ({ activa: { companyId: 'empresa-a', rol: 'admin' } }),
 }))
