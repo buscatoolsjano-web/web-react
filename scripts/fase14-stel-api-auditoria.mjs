@@ -168,13 +168,49 @@ function recortarDoc(d) {
   }
 }
 
-export async function leerStel(c, { desde = DESDE, conMaestro = true, loteReferencias = 40 } = {}) {
+/**
+ * Documentos de un tipo que STEL tocó después de `corte`, sin importar su fecha.
+ *
+ * El listado normal filtra por la FECHA del documento: una cotización de
+ * octubre que alguien corrige en diciembre no volvía a leerse nunca, y el ERP
+ * se quedaba con el importe viejo. Acá se ordena por última modificación y se
+ * corta al pasar `corte`: un día normal es una sola página por tipo.
+ *
+ * Sólo entran los que el ERP ya tiene (`conocidos`, ids de STEL) y los creados
+ * en la ventana con fecha anterior. Uno viejo que el ERP nunca tuvo no se
+ * importa por haber sido tocado: vuelve en `ajenos`, para que se vea.
+ */
+export async function leerDocsModificados(c, ruta, { corte, conocidos, yaLeidos = new Set(), limite = 200, maxPaginas = 10 }) {
+  const desdeMs = Date.parse(corte)
+  if (!Number.isFinite(desdeMs)) throw new Error(`corte inválido: ${corte}`)
+  const docs = []
+  const ajenos = []
+  for (let p = 0; p < maxPaginas; p++) {
+    const pagina = await c.get(ruta, { sort: 'utc-last-modification-date:desc', limit: limite, start: p * limite })
+    for (const d of pagina) {
+      if (Date.parse(d['utc-last-modification-date']) < desdeMs) return { docs, ajenos }
+      if (yaLeidos.has(d.id) || d.deleted) continue
+      if (conocidos.has(String(d.id)) || Date.parse(d['creation-date']) >= desdeMs) { yaLeidos.add(d.id); docs.push(d) } else ajenos.push(d['full-reference'])
+    }
+    if (pagina.length < limite) return { docs, ajenos }
+  }
+  throw new Error(`STEL ${ruta}: más de ${maxPaginas} páginas de modificados; correr con --desde más cercano`)
+}
+
+/** `modificados`: { corte, conocidos: { quote, order, delivery } } suma los tocados después de esa fecha. */
+export async function leerStel(c, { desde = DESDE, conMaestro = true, loteReferencias = 40, modificados = null } = {}) {
   const t0 = Date.now()
   const docs = {}
+  const modificadosAjenos = []
   for (const t of TIPOS) {
     // Orden estable por fecha de creación (`id` no es un campo de orden admitido).
     const lista = await c.todos(t.stel, { 'start-date': fechaStel(`${desde}T00:00:00Z`), sort: 'creation-date:asc' }, { limite: 200, maxPaginas: 10 })
     docs[t.tipo] = lista.map(recortarDoc)
+    if (modificados) {
+      const m = await leerDocsModificados(c, t.stel, { corte: modificados.corte, conocidos: modificados.conocidos[t.tipo], yaLeidos: new Set(lista.map((d) => d.id)) })
+      docs[t.tipo].push(...m.docs.map(recortarDoc))
+      modificadosAjenos.push(...m.ajenos)
+    }
   }
 
   // Padres fuera del período: se piden por id (sólo si son pocos).
@@ -258,7 +294,7 @@ export async function leerStel(c, { desde = DESDE, conMaestro = true, loteRefere
   // U-B-2: tamaño y actividad del maestro de productos en STEL.
   const maestro = conMaestro ? await medirMaestro(c) : { omitido: true }
 
-  return { leidoEn: new Date(t0).toISOString(), docs, padresExternos, estados: estados.map((e) => ({ id: e.id, name: e.name, type: e.type, deleted: e.deleted })), clientes, productos, usados: { products: usados.products.size, services: usados.services.size }, maestro, duracionMs: Date.now() - t0 }
+  return { leidoEn: new Date(t0).toISOString(), docs, modificadosAjenos, padresExternos, estados: estados.map((e) => ({ id: e.id, name: e.name, type: e.type, deleted: e.deleted })), clientes, productos, usados: { products: usados.products.size, services: usados.services.size }, maestro, duracionMs: Date.now() - t0 }
 }
 
 /** Cuenta con búsqueda binaria sobre `start` (limit=1): ~16 llamadas en vez de ~75 páginas. */
@@ -316,9 +352,9 @@ export async function leerReactEmpresa(sb, slug) {
   const BT = emp.id
   const deBT = (q) => q.eq('company_id', BT)
   const docs = {
-    quote: await traerTodo(sb, 'sales_quotes', 'id, number, original_number, suspected_normalized_number, number_outlier, customer_id, quote_date, currency_code, exchange_rate, status, title, subtotal, tax_amount, total, discount_pct, perception_pct, external_source, external_id, external_ref, imported_at, legacy_source, series_code, created_by, needs_review, review_reason', deBT),
-    order: await traerTodo(sb, 'sales_orders', 'id, number, original_number, suspected_normalized_number, number_outlier, customer_id, order_date, quote_id, origin, currency_code, exchange_rate, commercial_status, fulfillment_status, title, subtotal, tax_amount, total, discount_pct, perception_pct, external_source, external_id, imported_at, legacy_source, series_code, created_by, needs_review, review_reason', deBT),
-    delivery: await traerTodo(sb, 'deliveries', 'id, number, original_number, suspected_normalized_number, number_outlier, customer_id, delivery_date, order_id, source_quote_id, status, currency_code, exchange_rate, title, subtotal, tax_amount, total, external_source, external_id, imported_at, legacy_source, series_code, created_by, needs_review, review_reason', deBT),
+    quote: await traerTodo(sb, 'sales_quotes', 'id, updated_by, number, original_number, suspected_normalized_number, number_outlier, customer_id, quote_date, currency_code, exchange_rate, status, title, subtotal, tax_amount, total, discount_pct, perception_pct, external_source, external_id, external_ref, imported_at, legacy_source, series_code, created_by, needs_review, review_reason', deBT),
+    order: await traerTodo(sb, 'sales_orders', 'id, updated_by, number, original_number, suspected_normalized_number, number_outlier, customer_id, order_date, quote_id, origin, currency_code, exchange_rate, commercial_status, fulfillment_status, title, subtotal, tax_amount, total, discount_pct, perception_pct, external_source, external_id, imported_at, legacy_source, series_code, created_by, needs_review, review_reason', deBT),
+    delivery: await traerTodo(sb, 'deliveries', 'id, updated_by, number, original_number, suspected_normalized_number, number_outlier, customer_id, delivery_date, order_id, source_quote_id, status, currency_code, exchange_rate, title, subtotal, tax_amount, total, external_source, external_id, imported_at, legacy_source, series_code, created_by, needs_review, review_reason', deBT),
   }
   const lineas = {
     quote: await traerTodo(sb, 'sales_quote_lines', 'id, quote_id, line_no, product_id, sku_snapshot, name_snapshot, quantity, unit_price, discount_pct, tax_treatment, tax_rate_snapshot, line_type', deBT),

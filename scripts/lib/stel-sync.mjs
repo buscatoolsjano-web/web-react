@@ -203,8 +203,51 @@ export async function sincronizarProductos(sb, c, o) {
   }
 }
 
+/** Documentos enlazados a STEL que alguien editó en el ERP: ésos no se pisan. */
+async function editadosEnElErp(sb, react) {
+  const ids = new Set(Object.values(react.docs).flat().filter((d) => d.updated_by).map((d) => d.id))
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error } = await sb.from('team_activity').select('id, entidad_id').eq('company_id', react.BT)
+      .in('entidad', ['cotizacion', 'pedido', 'nota_entrega']).eq('accion', 'edito').not('entidad_id', 'is', null).order('id').range(desde, desde + 999)
+    if (error) throw new Error(`actividad: ${error.message}`)
+    for (const a of data) ids.add(a.entidad_id)
+    if (data.length < 1000) return ids
+  }
+}
+
+/** Qué cosas del ERP apuntan a un renglón: con una sola, no se borra solo. */
+const USOS_DE_RENGLON = {
+  quote: [['sales_order_lines', 'quote_line_id'], ['purchase_order_lines', 'sales_quote_line_id'], ['customer_purchase_order_lines', 'quote_line_id'], ['purchase_order_discrepancies', 'quote_line_id']],
+  order: [['delivery_lines', 'order_line_id'], ['purchase_order_lines', 'sales_order_line_id'], ['sales_invoice_lines', 'order_line_id']],
+  delivery: [['delivery_serials', 'delivery_line_id'], ['sales_invoice_lines', 'delivery_line_id']],
+}
+
+/**
+ * Renglones que STEL sacó y se pueden sacar también del ERP: los de documentos
+ * que nadie editó acá, sin nada que apunte a ellos. Si STEL devuelve un
+ * documento SIN renglones no se toca: se parece más a una lectura rota.
+ */
+async function renglonesBorrables(sb, pendientes, editados) {
+  const ok = pendientes.filter((p) => p.stel_lineas > 0 && !editados.has(p.react_id))
+  const enUso = new Set()
+  for (const [tipo, usos] of Object.entries(USOS_DE_RENGLON)) {
+    const ids = ok.filter((p) => p.tipo === tipo).map((p) => p.react_linea_id)
+    for (let i = 0; i < ids.length; i += 100) {
+      for (const [tabla, columna] of usos) {
+        const { data, error } = await sb.from(tabla).select(columna).in(columna, ids.slice(i, i + 100))
+        if (error) throw new Error(`${tabla}: ${error.message}`)
+        for (const x of data) enUso.add(x[columna])
+      }
+    }
+  }
+  return ok.map((p) => p.react_linea_id).filter((id) => !enUso.has(id))
+}
+
 /**
  * Delta de documentos: reutiliza la reconciliación de E2 sobre una ventana.
+ *
+ * La ventana son los documentos con fecha desde el checkpoint MÁS los que STEL
+ * modificó desde entonces, sean de cuando sean.
  * Idempotente, sin efectos de stock y sin consumir secuencias: todo pasa por las
  * mismas RPC, que sólo escriben documentos históricos importados.
  */
@@ -215,9 +258,20 @@ export async function sincronizarDocumentos(sb, c, o) {
   const resumen = { desde, documentos: 0, cambios: 0, insertados: 0, actualizados: 0, bloqueados: 0, pendientesBorrado: 0, errores: [] }
   try {
     if (!desde) throw new Error('sin checkpoint: pasar --desde <YYYY-MM-DD>')
-    const stel = await o.leerStel(c, { desde, conMaestro: false, loteReferencias: 80 })
     const react = await o.leerReact(sb, o.empresaSlug)
-    const { plan } = planificarE2(stel, react, { categoriaRevisionId: o.categoriaRevisionId, listaBaseId: o.listaPreciosId, monedaBase: o.monedaBase, aprobados: { borrados: [] } })
+    // Un día de más: lo que se toca en STEL mientras corre el sync queda antes
+    // del checkpoint nuevo. Releer de más no cuesta nada, es idempotente.
+    const corte = new Date(Date.parse(`${desde}T00:00:00Z`) - 864e5).toISOString()
+    const conocidos = Object.fromEntries(Object.entries(react.docs).map(([tipo, docs]) => [tipo, new Set(docs.filter((d) => d.external_source === 'stel').map((d) => d.external_id))]))
+    const stel = await o.leerStel(c, { desde, conMaestro: false, loteReferencias: 80, modificados: { corte, conocidos } })
+    const editados = await editadosEnElErp(sb, react)
+    const opciones = (borrados) => ({ categoriaRevisionId: o.categoriaRevisionId, listaBaseId: o.listaPreciosId, monedaBase: o.monedaBase, editadosEnErp: editados, aprobados: { borrados } })
+    // Dos vueltas: la primera dice qué renglones sobran; la segunda ya sabe
+    // cuáles se pueden borrar y deja afuera los documentos que quedarían a medias.
+    const borrables = await renglonesBorrables(sb, planificarE2(stel, react, opciones([])).plan.pendientesBorrado, editados)
+    const { plan } = planificarE2(stel, react, { ...opciones(borrables), soloCompletos: true })
+    resumen.renglonesBorrados = plan.documentos.reduce((n, d) => n + d.lineas.borrar.length, 0)
+    resumen.modificadosQueNoEstanEnElErp = (stel.modificadosAjenos ?? []).slice(0, TOPE_DETALLE_BLOQUEADOS)
     resumen.documentos = plan.documentos.length
     resumen.insertados = plan.documentos.filter((d) => d.operacion === 'insert').length
     resumen.actualizados = plan.documentos.filter((d) => d.operacion === 'update').length

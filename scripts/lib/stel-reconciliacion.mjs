@@ -89,6 +89,11 @@ export function estadoReact(tipo, nombre) {
  *   clientes:          [{ customer_id, stel_account_id, tax_id }] identidad fuerte
  *   clientesPorNombre: [{ customer_id, stel_account_id }] match por nombre que
  *                      una persona confirmó, para cuando STEL NO tiene CUIT
+ *
+ * `o.editadosEnErp` (ids): documentos que alguien editó en el ERP. Si STEL dice
+ * otra cosa no se pisan: quedan bloqueados para que una persona decida.
+ * `o.soloCompletos`: no corregir a medias un documento al que le sobran
+ * renglones sin aprobar (quedaría el total nuevo con los renglones viejos).
  */
 export function planificarE2(stel, react, o = {}) {
   const reco = reconciliar(stel, react)
@@ -298,7 +303,12 @@ export function planificarE2(stel, react, o = {}) {
       }
       const monedaStel = monedaReal(s, monedaBase)
       if (!r.currency_code && monedaStel) poner('currency_code', null, monedaStel)
-      else if (r.currency_code && monedaStel && r.currency_code !== monedaStel) bloqueados.push({ tipo, numero: f.numero, motivo: 'MONEDA_DISTINTA_REVISAR', react: r.currency_code, stel: monedaStel })
+      else if (r.currency_code && monedaStel && r.currency_code !== monedaStel) {
+        // El documento ENTERO, no sólo la moneda: escribir los importes nuevos
+        // con la moneda vieja convertía 848 dólares en 848 pesos (RT0000001494).
+        bloqueados.push({ tipo, numero: f.numero, motivo: 'MONEDA_DISTINTA_REVISAR', react: r.currency_code, stel: monedaStel })
+        continue
+      }
       for (const [campo, clave] of [['subtotal', 'subtotal-amount'], ['tax_amount', 'tax-total-amount'], ['total', 'total-amount']]) {
         if (!igual(num(r[campo]), num(s[clave]))) poner(campo, num(r[campo]), num(s[clave]))
       }
@@ -369,12 +379,15 @@ export function planificarE2(stel, react, o = {}) {
         if (!igual(num(x.discount_pct), ls.descuento ?? 0, 0.0001)) campos.discount_pct = { old: num(x.discount_pct), new: ls.descuento ?? 0 }
         if (Object.keys(campos).length) lineas.actualizar.push({ id: x.id, posicion: i + 1, sku: ls.sku, campos })
       }
+      let sinAprobar = 0
       for (const d of f.lineas?.diferencias ?? []) {
         if (d.motivo !== 'LINEA_SOLO_EN_REACT') continue
         if (aprobados.has(d.reactLinea)) lineas.borrar.push({ id: d.reactLinea, aprobado: true })
-        else pendientesBorrado.push({ tipo, numero: f.numero, react_linea_id: d.reactLinea, sku: d.sku, stel_modificado: f.stel.modificacion, stel_lineas: f.lineas.stel, react_lineas: f.lineas.react })
+        else if (++sinAprobar) pendientesBorrado.push({ tipo, numero: f.numero, react_id: r.id, react_linea_id: d.reactLinea, sku: d.sku, stel_modificado: f.stel.modificacion, stel_lineas: f.lineas.stel, react_lineas: f.lineas.react })
       }
       const hay = Object.keys(cab).length + lineas.insertar.length + lineas.actualizar.length + lineas.borrar.length
+      if ((hay || sinAprobar) && o.editadosEnErp?.has(r.id)) { bloqueados.push({ tipo, numero: f.numero, motivo: 'EDITADO_EN_EL_ERP_Y_EN_STEL' }); continue }
+      if (sinAprobar && o.soloCompletos) { bloqueados.push({ tipo, numero: f.numero, motivo: 'RENGLONES_DE_MAS_REVISAR', renglones: sinAprobar }); continue }
       if (!hay) continue
       documentos.push({
         tipo, numero: f.numero, stel_id: String(s.id), estado_stel: f.stel.estado, operacion: 'update', react_id: r.id, cabecera: cab, lineas,
