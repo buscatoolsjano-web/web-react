@@ -342,18 +342,56 @@ export function mapearEstado(tipo, nombre) {
 }
 
 // ── Comparación ─────────────────────────────────────────────────────────────
+/** Clases de cliente que cuentan como reconocido. */
+export const CLIENTE_OK = ['POR_CUIT_OK', 'POR_CODIGO_OK', 'POR_NOMBRE_OK']
+
+/** Índices de los clientes de UNA empresa, para `emparejarCliente`. */
+export function indexarClientes(clientes) {
+  const indice = { porCuit: new Map(), porNombre: new Map(), porCodigo: new Map() }
+  const sumar = (mapa, clave, c) => mapa.set(clave, [...(mapa.get(clave) ?? []), c])
+  for (const c of clientes) {
+    const cuit = normCuit(c.tax_id)
+    if (cuit) sumar(indice.porCuit, cuit, c)
+    for (const n of nombresDe(c)) sumar(indice.porNombre, n, c)
+    if (c.legacy_ref && !c.deleted_at) sumar(indice.porCodigo, c.legacy_ref, c)
+  }
+  return indice
+}
+const nombresDe = (c) => new Set([c.legal_name, c.trade_name, c.legacy_name].map(normNombre).filter(Boolean))
+
+/**
+ * Qué cliente del ERP es una cuenta de STEL: por CUIT, si no por código, si no
+ * por nombre.
+ *
+ * EL CÓDIGO SOLO NO ALCANZA. `customers.legacy_ref` guarda el código de STEL
+ * (CLI00527), pero el ERP numera sus clientes nuevos con la misma serie: el
+ * CLI01228 de un lado y el del otro pueden ser dos empresas distintas. Por eso
+ * además tiene que coincidir la razón social, y no puede haber dos CUIT que se
+ * contradigan. Con las dos cosas es identidad firme, y resuelve lo que el
+ * nombre solo no puede: dos cuentas que se llaman casi igual.
+ */
+export function emparejarCliente(cs, indice) {
+  const cuit = normCuit(cs['tax-identification-number'])
+  const porCuit = indice.porCuit.get(cuit) ?? []
+  if (porCuit.length === 1) return { clase: 'POR_CUIT', candidato: porCuit[0] }
+
+  const razonSocial = normNombre(cs['legal-name']) || normNombre(cs.name)
+  const porCodigo = (indice.porCodigo.get(cs['full-reference']) ?? []).filter((c) => {
+    const suCuit = normCuit(c.tax_id)
+    return razonSocial.length > 1 && nombresDe(c).has(razonSocial) && !(cuit && suCuit && cuit !== suCuit)
+  })
+  if (porCodigo.length === 1) return { clase: 'POR_CODIGO', candidato: porCodigo[0] }
+  if (porCuit.length > 1) return { clase: 'AMBIGUO', candidato: null }
+
+  const porNombre = [...new Map([cs['legal-name'], cs.name].flatMap((n) => indice.porNombre.get(normNombre(n)) ?? []).map((c) => [c.id, c])).values()]
+  if (porNombre.length === 1) return { clase: 'POR_NOMBRE', candidato: porNombre[0] }
+  return { clase: porNombre.length > 1 ? 'AMBIGUO' : 'SIN_MATCH', candidato: null }
+}
+
 export function reconciliar(stel, react) {
   const estadoPorId = new Map(stel.estados.map((e) => [e.id, e.name]))
   const clienteStel = new Map(stel.clientes.map((c) => [c.id, c]))
-  const clientesReactPorCuit = new Map()
-  const clientesReactPorNombre = new Map()
-  for (const c of react.clientes) {
-    const cuit = normCuit(c.tax_id)
-    if (cuit) clientesReactPorCuit.set(cuit, [...(clientesReactPorCuit.get(cuit) ?? []), c])
-    for (const n of new Set([c.legal_name, c.trade_name, c.legacy_name].map(normNombre).filter(Boolean))) {
-      clientesReactPorNombre.set(n, [...(clientesReactPorNombre.get(n) ?? []), c])
-    }
-  }
+  const indiceClientes = indexarClientes(react.clientes)
   const clienteReactPorId = new Map(react.clientes.map((c) => [c.id, c]))
 
   // Productos
@@ -466,7 +504,7 @@ export function reconciliar(stel, react) {
   }
 
   // Clientes por documento.
-  const resumenClientes = { POR_CUIT_OK: 0, POR_NOMBRE_OK: 0, VINCULO_DISTINTO: 0, AMBIGUO: 0, SIN_MATCH: 0, CLIENTE_STEL_NO_LEIDO: 0 }
+  const resumenClientes = { POR_CUIT_OK: 0, POR_CODIGO_OK: 0, POR_NOMBRE_OK: 0, VINCULO_DISTINTO: 0, AMBIGUO: 0, SIN_MATCH: 0, CLIENTE_STEL_NO_LEIDO: 0 }
   const detalleClientes = new Map()
   for (const t of TIPOS) {
     for (const f of resultado.documentos[t.tipo]) {
@@ -476,17 +514,13 @@ export function reconciliar(stel, react) {
       let candidato = null
       if (!cs) clase = 'CLIENTE_STEL_NO_LEIDO'
       else {
-        const porCuit = clientesReactPorCuit.get(normCuit(cs['tax-identification-number'])) ?? []
-        const porNombre = [...new Map([...(clientesReactPorNombre.get(normNombre(cs['legal-name'])) ?? []), ...(clientesReactPorNombre.get(normNombre(cs.name)) ?? [])].map((c) => [c.id, c])).values()]
-        if (porCuit.length === 1) { candidato = porCuit[0]; clase = 'POR_CUIT' } else if (porCuit.length > 1) clase = 'AMBIGUO'
-        else if (porNombre.length === 1) { candidato = porNombre[0]; clase = 'POR_NOMBRE' } else if (porNombre.length > 1) clase = 'AMBIGUO'
-        else clase = 'SIN_MATCH'
+        ({ clase, candidato } = emparejarCliente(cs, indiceClientes))
         if (candidato && f.react) clase = f.react.customerId === candidato.id ? `${clase}_OK` : 'VINCULO_DISTINTO'
         else if (candidato && !f.react) clase = `${clase}_OK`
       }
       resumenClientes[clase] = (resumenClientes[clase] ?? 0) + 1
       f.cliente = { clase, stelClienteId: f.stel.accountId, reactCustomerIdPropuesto: candidato?.id ?? null }
-      if (cs && clase !== 'POR_CUIT_OK' && clase !== 'POR_NOMBRE_OK') {
+      if (cs && !CLIENTE_OK.includes(clase)) {
         detalleClientes.set(cs.id, { stelId: cs.id, stelRef: cs['full-reference'], razonSocial: cs['legal-name'], cuit: normCuit(cs['tax-identification-number']), clase, reactActual: f.react ? clienteReactPorId.get(f.react.customerId)?.legal_name ?? null : null, candidato: candidato?.legal_name ?? null })
       }
     }
@@ -568,7 +602,7 @@ export function reconciliar(stel, react) {
       LINE_ORDER_ONLY: cuenta((f) => f.ordenLineasDistinto && !f.lineas?.difieren),
       STEL_TOTALES_INTERNOS: cuenta((f) => f.totales?.stelInterno.length > 0),
       CURRENCY_MISMATCH: cuenta((f) => f.moneda && f.moneda.clase !== 'MATCH'),
-      CUSTOMER_MISMATCH: cuenta((f) => f.cliente && !['POR_CUIT_OK', 'POR_NOMBRE_OK'].includes(f.cliente.clase)),
+      CUSTOMER_MISMATCH: cuenta((f) => f.cliente && !CLIENTE_OK.includes(f.cliente.clase)),
       RELATION_MISMATCH: t.tipo === 'quote' ? null : cuenta((f) => f.relacion && ['FALTA_VINCULO_EN_REACT', 'VINCULO_DISTINTO_EN_REACT', 'REACT_TIENE_VINCULO_QUE_STEL_NO'].includes(f.relacion.estado)),
       STATUS_DIFFERENT: cuenta((f) => f.estadoMapeado && f.react && f.estadoMapeado !== f.react.estado),
     }

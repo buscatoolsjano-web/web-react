@@ -18,7 +18,7 @@
  *   · nada toca secuencias, autoridad, stock ni bitácora de usuario.
  */
 import { createHash } from 'node:crypto'
-import { reconciliar, similitud } from '../fase14-stel-api-auditoria.mjs'
+import { CLIENTE_OK, reconciliar, similitud } from '../fase14-stel-api-auditoria.mjs'
 
 export const CATEGORIA_REVISION = { nombre: 'Pendiente de clasificación STEL', slug: 'pendiente-clasificacion-stel' }
 const TIPOS = {
@@ -166,10 +166,10 @@ export function planificarE2(stel, react, o = {}) {
     destinoProducto.set(itemId, { stel_id: stelId })
   }
 
-  // ── Clientes: sólo CUIT, o nombre confirmado por documentos ya vinculados ─
+  // ── Clientes: CUIT, código de STEL, o nombre confirmado por documentos ya vinculados ─
   const clientesPorCuenta = new Map()
   for (const t of Object.keys(TIPOS)) for (const f of reco.documentos[t]) {
-    if (f.clase === 'MATCHED' && ['POR_CUIT_OK', 'POR_NOMBRE_OK'].includes(f.cliente?.clase)) {
+    if (f.clase === 'MATCHED' && CLIENTE_OK.includes(f.cliente?.clase)) {
       const set = clientesPorCuenta.get(f.stel.accountId) ?? new Set()
       set.add(f.react.customerId)
       clientesPorCuenta.set(f.stel.accountId, set)
@@ -182,7 +182,7 @@ export function planificarE2(stel, react, o = {}) {
     if (confirmadoManual) return { id: confirmadoManual }
     const c = f.cliente
     if (!c?.reactCustomerIdPropuesto) return { id: null, motivo: `CLIENTE_${c?.clase ?? 'SIN_MATCH'}` }
-    if (c.clase === 'POR_CUIT_OK') return { id: c.reactCustomerIdPropuesto }
+    if (c.clase === 'POR_CUIT_OK' || c.clase === 'POR_CODIGO_OK') return { id: c.reactCustomerIdPropuesto }
     const confirmados = clientesPorCuenta.get(f.stel.accountId)
     if (confirmados?.size === 1 && confirmados.has(c.reactCustomerIdPropuesto)) return { id: c.reactCustomerIdPropuesto }
     return { id: null, motivo: 'CLIENTE_SOLO_POR_NOMBRE_SIN_CONFIRMAR' }
