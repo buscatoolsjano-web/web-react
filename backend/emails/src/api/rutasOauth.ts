@@ -49,6 +49,8 @@ export interface VinculoArgs {
   refreshToken: string
   scope: string
   connectedBy: string
+  /** A nombre de `connectedBy` (privada), no de la empresa. */
+  propia?: boolean
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -99,10 +101,20 @@ export interface Respuesta {
 }
 
 /** `GET /oauth/google/start`: devuelve `{ url }` para que el frontend redirija. */
-export async function resolverStart(deps: DepsOauth, jwt: string, company: string | null): Promise<Respuesta> {
+export async function resolverStart(
+  deps: DepsOauth,
+  jwt: string,
+  company: string | null,
+  propia = false,
+): Promise<Respuesta> {
   if (!company || !UUID.test(company)) return { status: 400, body: { error: 'company_invalida' } }
-  const uid = deps.autorizador.uidSiAdmin ? await deps.autorizador.uidSiAdmin(jwt, company) : null
-  if (!uid) return { status: 403, body: { error: 'no_admin' } }
+  // La de la empresa la conecta un admin; la propia, cualquiera con Emails.
+  const uid = deps.autorizador.uidPuedeConectar
+    ? await deps.autorizador.uidPuedeConectar(jwt, company, propia)
+    : !propia && deps.autorizador.uidSiAdmin
+      ? await deps.autorizador.uidSiAdmin(jwt, company)
+      : null
+  if (!uid) return { status: 403, body: { error: propia ? 'sin_emails' : 'no_admin' } }
 
   const estado: EstadoOAuth = {
     company,
@@ -110,6 +122,7 @@ export async function resolverStart(deps: DepsOauth, jwt: string, company: strin
     retorno: `${deps.appUrl.replace(/\/+$/, '')}/emails`,
     nonce: deps.nonce ? deps.nonce() : randomUUID(),
     iat: deps.ahora ? deps.ahora() : Date.now(),
+    ...(propia ? { propia: true } : {}),
   }
   const url = urlConsentimiento({
     clientId: deps.clientId,
@@ -142,6 +155,7 @@ export async function resolverCallback(deps: DepsOauth, query: URLSearchParams):
       refreshToken,
       scope: SCOPES_OAUTH.join(' '),
       connectedBy: ver.estado.usuario,
+      propia: ver.estado.propia === true,
     })
 
     // Cero espera: ponerle el watch a la casilla en el acto, así Gmail empieza a
@@ -159,6 +173,10 @@ export async function resolverCallback(deps: DepsOauth, query: URLSearchParams):
     // Vuelve a la app (retorno viene firmado, lo fijó el servidor en /start).
     return { location: `${ver.estado.retorno}?correo_conectado=${encodeURIComponent(email)}` }
   } catch (e) {
-    return err(`fallo:${(e as Error).message.slice(0, 40)}`)
+    const msg = (e as Error).message
+    // Los dos rechazos de la base que la persona puede entender y resolver.
+    if (/otra persona/i.test(msg)) return err('casilla_ajena')
+    if (/otra empresa/i.test(msg)) return err('casilla_otra_empresa')
+    return err(`fallo:${msg.slice(0, 40)}`)
   }
 }

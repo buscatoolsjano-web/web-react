@@ -78,6 +78,26 @@ describe('resolverStart', () => {
   it('company inválida: 400', async () => {
     expect((await resolverStart(depsBase(), 'jwt', 'no-uuid')).status).toBe(400)
   })
+  it('la propia: pregunta con propia=true y lo firma en el state', async () => {
+    const pedidos: boolean[] = []
+    const deps = depsBase({
+      autorizador: { async uidPuedeConectar(_j: string, _c: string, propia: boolean) { pedidos.push(propia); return UID } } as unknown as Autorizador,
+    })
+    const r = await resolverStart(deps, 'jwt', COMPANY, true)
+    expect(r.status).toBe(200)
+    expect(pedidos).toEqual([true])
+    const state = new URL((r.body as { url: string }).url).searchParams.get('state')!
+    const cuerpo = JSON.parse(Buffer.from(state.split('.')[0]!, 'base64url').toString('utf8')) as { propia?: boolean }
+    expect(cuerpo.propia).toBe(true)
+  })
+  it('la propia sin acceso a Emails: 403 sin_emails', async () => {
+    const deps = depsBase({ autorizador: { async uidPuedeConectar() { return null } } as unknown as Autorizador })
+    const r = await resolverStart(deps, 'jwt', COMPANY, true)
+    expect(r).toEqual({ status: 403, body: { error: 'sin_emails' } })
+  })
+  it('sin uidPuedeConectar, la propia no cae en uidSiAdmin', async () => {
+    expect((await resolverStart(depsBase(), 'jwt', COMPANY, true)).status).toBe(403)
+  })
 })
 
 describe('resolverCallback', () => {
@@ -93,7 +113,26 @@ describe('resolverCallback', () => {
     const q = new URLSearchParams({ code: 'c', state: stateValido() })
     const r = await resolverCallback(deps, q)
     expect(r.location).toBe('https://app.buscatools.com/emails?correo_conectado=nuevo%40casilla.com')
-    expect(vinculado).toMatchObject({ company: COMPANY, email: 'nuevo@casilla.com', connectedBy: UID })
+    expect(vinculado).toMatchObject({ company: COMPANY, email: 'nuevo@casilla.com', connectedBy: UID, propia: false })
+  })
+
+  it('la casilla ya es de la empresa u otra persona: vuelve con casilla_ajena', async () => {
+    const deps = depsBase({
+      pedir: (async () => new Response(JSON.stringify({ refresh_token: 'r', id_token: idTokenCon('info@empresa.com') }), { status: 200 })) as unknown as typeof fetch,
+      store: { async vincular() { throw new Error('rpc email_vincular_oauth: HTTP 400 Esa casilla ya esta conectada como de la empresa o de otra persona') } },
+    })
+    const r = await resolverCallback(deps, new URLSearchParams({ code: 'c', state: stateValido({ propia: true }) }))
+    expect(r.location).toBe('https://app.buscatools.com/emails?correo_error=casilla_ajena')
+  })
+
+  it('un state de «la propia» vincula como propia', async () => {
+    let vinculado: unknown = null
+    const deps = depsBase({
+      pedir: (async () => new Response(JSON.stringify({ refresh_token: 'r', id_token: idTokenCon('yo@gmail.com') }), { status: 200 })) as unknown as typeof fetch,
+      store: { async vincular(d) { vinculado = d; return 'acc-2' } },
+    })
+    await resolverCallback(deps, new URLSearchParams({ code: 'c', state: stateValido({ propia: true }) }))
+    expect(vinculado).toMatchObject({ email: 'yo@gmail.com', connectedBy: UID, propia: true })
   })
 
   it('cero espera: al conectar le pone el watch a la casilla', async () => {

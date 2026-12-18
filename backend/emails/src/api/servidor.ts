@@ -436,7 +436,7 @@ async function manejarOauthStart(
   const jwt = bearer(req)
   if (!jwt) return json(ctx, req, res, 401, { error: 'sin_token' })
   try {
-    const r = await resolverStart(ctx.oauth, jwt, params.get('company'))
+    const r = await resolverStart(ctx.oauth, jwt, params.get('company'), params.get('propia') === '1')
     return json(ctx, req, res, r.status, r.body)
   } catch (e) {
     log('error', 'api.oauth_start.fallo', { motivo: (e as Error).message?.slice(0, 200) })

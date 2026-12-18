@@ -2146,6 +2146,7 @@ export type Database = {
           last_full_sync_at: string | null
           last_history_id: string | null
           last_synced_at: string | null
+          owner_user_id: string | null
           provider: string
           sync_error: string | null
           sync_error_at: string | null
@@ -2166,6 +2167,7 @@ export type Database = {
           last_full_sync_at?: string | null
           last_history_id?: string | null
           last_synced_at?: string | null
+          owner_user_id?: string | null
           provider?: string
           sync_error?: string | null
           sync_error_at?: string | null
@@ -2186,6 +2188,7 @@ export type Database = {
           last_full_sync_at?: string | null
           last_history_id?: string | null
           last_synced_at?: string | null
+          owner_user_id?: string | null
           provider?: string
           sync_error?: string | null
           sync_error_at?: string | null

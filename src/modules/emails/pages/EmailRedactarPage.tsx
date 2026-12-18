@@ -9,6 +9,9 @@ import { useEmpresa } from '@/features/empresa/useEmpresa'
 import { Composer } from '../components/Composer'
 import { SinAccesoEmails } from '../components/SinAccesoEmails'
 import { useCuentas } from '../hooks/useEmails'
+import { Field } from '@/components/forms/Field'
+import { Select } from '@/components/forms/controls'
+import { cuentaParaRedactar, etiquetaCuenta, ordenarCuentas } from '../lib/cuentas'
 import { useParamsUrl } from '../hooks/useParamsUrl'
 import { puedeUsarEmails } from '../lib/permisos'
 import { esperarHiloIndexado } from '../services/redactar'
@@ -18,7 +21,9 @@ import styles from '../components/Emails.module.css'
 /**
  * Un mail nuevo, o cualquier borrador recuperado de Gmail (`?borrador=`).
  *
- * El From no se elige acá: es la cuenta. Con una sola cuenta no hay selector.
+ * El From es la casilla: la de la pestaña desde la que viniste (`?cuenta=`),
+ * o la tuya si la tenés. Con más de una, en un mail nuevo se puede cambiar
+ * («Desde»); un borrador sale de la casilla donde se guardó.
  */
 export function EmailRedactarPage() {
   const { activa } = useEmpresa()
@@ -30,7 +35,8 @@ function Redactar() {
   const [params, cambiarUrl] = useParamsUrl()
   const navigate = useNavigate()
   const cuentas = useCuentas()
-  const cuenta = (cuentas.data ?? []).find((c) => c.id === params.get('cuenta')) ?? cuentas.data?.[0] ?? null
+  const lista = useMemo(() => ordenarCuentas(cuentas.data ?? []), [cuentas.data])
+  const cuenta = cuentaParaRedactar(lista, params.get('cuenta'))
   const [enviadoA, setEnviadoA] = useState<string | null>(null)
   const [tardando, setTardando] = useState(false)
 
@@ -86,7 +92,24 @@ function Redactar() {
           ) : null}
         </div>
       ) : (
-        <Composer opciones={opciones} titulo={titulo} mostrarTitulo={false} onCerrar={() => void navigate('/emails')} onEnviado={setEnviadoA} />
+        <>
+          {lista.length > 1 && !inicial.borrador ? (
+            <Field label="Desde">
+              <Select
+                value={cuenta.id}
+                onChange={(e) => cambiarUrl({ cuenta: e.target.value, borrador: null, envio: null })}
+              >
+                {lista.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.propia ? `${c.direccion} (${etiquetaCuenta(c, lista)})` : c.direccion}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
+          {/* La key: cambiar de casilla arranca el mail de cero desde esa. */}
+          <Composer key={cuenta.id} opciones={opciones} titulo={titulo} mostrarTitulo={false} onCerrar={() => void navigate('/emails')} onEnviado={setEnviadoA} />
+        </>
       )}
     </div>
   )

@@ -40,6 +40,25 @@ describe('AlmacenOauthFirmado', () => {
     expect(body['p_firma']).toBe(esperado)
   })
 
+  it('la propia agrega «|propia» al mensaje firmado y manda p_propia', async () => {
+    const { f, llamadas } = fakeFetch('acc-propia')
+    const store = new AlmacenOauthFirmado('https://db.example', 'anon-key', CLAVE, f, () => 1_700_000_000_000)
+    await store.vincular({
+      company: 'bbcb2cee-aeaa-43c9-a7a0-da0fb2b2f59c',
+      email: 'yo@gmail.com',
+      display: null,
+      refreshToken: 'r',
+      scope: 's',
+      connectedBy: 'ef829295-3992-40c8-b85b-49a6d1713d5a',
+      propia: true,
+    })
+    const { body } = llamadas[0]!
+    expect(body['p_propia']).toBe(true)
+    expect(body['p_firma']).toBe(
+      hmac('email_vincular_oauth|1700000000000|bbcb2cee-aeaa-43c9-a7a0-da0fb2b2f59c|yo@gmail.com|ef829295-3992-40c8-b85b-49a6d1713d5a|s|propia'),
+    )
+  })
+
   it('leerRefresh firma y devuelve el token; vacío => null', async () => {
     const { f, llamadas } = fakeFetch('el-refresh')
     const store = new AlmacenOauthFirmado('https://db.example', 'anon-key', CLAVE, f, () => 1_700_000_000_000)

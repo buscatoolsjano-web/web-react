@@ -1,8 +1,9 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEmpresa } from '@/features/empresa/useEmpresa'
 import { escribirFiltros, hayFiltrosActivos, leerFiltros } from '../lib/filtros'
+import { guardarCuenta, leerCuentaGuardada } from '../lib/cuentas'
 import { ErrorContenido } from '../lib/errores'
 import {
   asignar,
@@ -66,24 +67,37 @@ function useCompany(): string | null {
 
 export function useFiltrosEmails() {
   const [params, setParams] = useSearchParams()
-  const filtros = useMemo(() => leerFiltros(params), [params])
+  const companyId = useCompany()
+  // La casilla («Todas · info@ · Mi Gmail») se recuerda: si la URL no dice
+  // cuál, es la última que elegiste en esta empresa.
+  const leer = useCallback(
+    (p: URLSearchParams) => {
+      const f = leerFiltros(p)
+      return p.has('cuenta') ? f : { ...f, cuenta: leerCuentaGuardada(companyId) }
+    },
+    [companyId],
+  )
+  const filtros = useMemo(() => leer(params), [leer, params])
 
   const aplicar = useCallback(
     (cambios: Partial<FiltrosEmails>) => {
-      const siguiente = { ...leerFiltros(params), ...cambios }
+      if (cambios.cuenta !== undefined) guardarCuenta(companyId, cambios.cuenta)
+      const siguiente = { ...leer(params), ...cambios }
       // Filtrar desde la página 9 dejaría la lista vacía sin explicación.
       if (cambios.pagina === undefined) siguiente.pagina = 1
       setParams(escribirFiltros(siguiente), { replace: true })
     },
-    [params, setParams],
+    [companyId, leer, params, setParams],
   )
-  // «Limpiar filtros» no te muda de carpeta: seguís donde estabas, sin recortes.
+  // «Limpiar filtros» no te muda de carpeta ni de casilla: seguís donde
+  // estabas, sin recortes.
   const limpiar = useCallback(() => {
     const p = new URLSearchParams()
-    const { carpeta } = leerFiltros(params)
+    const { carpeta, cuenta } = leer(params)
     if (carpeta !== FILTROS_INICIALES.carpeta) p.set('carpeta', carpeta)
+    if (cuenta) p.set('cuenta', cuenta)
     setParams(p, { replace: true })
-  }, [params, setParams])
+  }, [leer, params, setParams])
 
   return { filtros, aplicar, limpiar, hayFiltros: hayFiltrosActivos(filtros) }
 }
@@ -130,6 +144,30 @@ export function useBandeja(filtros: FiltrosEmails, activo = true) {
     // Realtime mantiene la lista al día: no hace falta volver a pedirla sola.
     staleTime: 5 * 60_000,
   })
+}
+
+/**
+ * Precarga las otras pestañas de casilla («Todas · info@ · Mi Gmail») con la
+ * misma carpeta y la primera página, así el cambio es instantáneo: la lista ya
+ * está en la caché cuando se toca la pestaña. Corre después de la principal.
+ */
+export function usePrecargarCasillas(filtros: FiltrosEmails, cuentas: readonly string[], activo: boolean) {
+  const companyId = useCompany()
+  const qc = useQueryClient()
+  const lista = cuentas.join(',')
+  useEffect(() => {
+    if (!activo || !companyId || !lista) return
+    const opciones: Array<string | null> = [null, ...lista.split(',')]
+    for (const cuenta of opciones) {
+      if (cuenta === filtros.cuenta) continue
+      const otra = { ...filtros, cuenta, pagina: 1 }
+      void qc.prefetchQuery({
+        queryKey: [...claves.bandeja(companyId), otra],
+        queryFn: () => listarBandeja(companyId, otra),
+        staleTime: 5 * 60_000,
+      })
+    }
+  }, [activo, companyId, filtros, lista, qc])
 }
 
 export function useHiloIndice(id: string | undefined) {

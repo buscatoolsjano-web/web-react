@@ -146,6 +146,12 @@ export interface CuentaEmail {
   errorSync: string | null
   errorSyncEn: string | null
   ultimaSync: string | null
+  /**
+   * Es el Gmail de quien mira (tiene dueño). Las de otros no llegan nunca: la
+   * RLS (`app.cuentas_email_visibles`) las esconde, así que «con dueño» acá
+   * siempre quiere decir «mía».
+   */
+  propia: boolean
 }
 
 /** El hilo en el índice, para la página de detalle. */

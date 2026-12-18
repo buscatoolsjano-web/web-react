@@ -26,6 +26,8 @@ export interface DatosVinculo {
   refreshToken: string
   scope: string
   connectedBy: string
+  /** A nombre de `connectedBy` (privada). Va firmado: `…|scope|propia`. */
+  propia?: boolean
 }
 
 export class AlmacenOauthFirmado {
@@ -67,7 +69,8 @@ export class AlmacenOauthFirmado {
   async vincular(d: DatosVinculo): Promise<string> {
     const ts = this.ahora()
     const email = d.email.trim().toLowerCase()
-    const mensaje = ['email_vincular_oauth', ts, d.company, email, d.connectedBy, d.scope].join('|')
+    const mensaje =
+      ['email_vincular_oauth', ts, d.company, email, d.connectedBy, d.scope].join('|') + (d.propia ? '|propia' : '')
     const r = await this.rpc('email_vincular_oauth', {
       p_company: d.company,
       p_email: email,
@@ -77,6 +80,7 @@ export class AlmacenOauthFirmado {
       p_connected_by: d.connectedBy,
       p_ts: ts,
       p_firma: firmar(this.clave, mensaje),
+      ...(d.propia ? { p_propia: true } : {}),
     })
     return r as string
   }

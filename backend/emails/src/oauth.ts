@@ -28,6 +28,8 @@ export interface EstadoOAuth {
   nonce: string
   /** Epoch ms de emisión, para caducar el `state`. */
   iat: number
+  /** La casilla queda a nombre de `usuario` (privada) en vez de ser de la empresa. */
+  propia?: boolean
 }
 
 function b64url(buf: Buffer): string {
@@ -77,7 +79,8 @@ export function verificarEstado(
       typeof crudo.usuario !== 'string' ||
       typeof crudo.retorno !== 'string' ||
       typeof crudo.nonce !== 'string' ||
-      typeof crudo.iat !== 'number'
+      typeof crudo.iat !== 'number' ||
+      (crudo.propia !== undefined && typeof crudo.propia !== 'boolean')
     ) {
       return { ok: false, motivo: 'invalido' }
     }

@@ -81,7 +81,8 @@ export function escribirFiltros(f: FiltrosEmails): URLSearchParams {
 
 /**
  * La carpeta NO cuenta como filtro: es dónde estás parado, no qué recortaste.
- * Si contara, «Limpiar filtros» te sacaría de Enviados sin avisar.
+ * Si contara, «Limpiar filtros» te sacaría de Enviados sin avisar. La casilla
+ * tampoco (2026-12-18): «info@ · Mi Gmail» son pestañas, no un recorte.
  */
 export function hayFiltrosActivos(f: FiltrosEmails): boolean {
   return (
@@ -92,8 +93,7 @@ export function hayFiltrosActivos(f: FiltrosEmails): boolean {
     f.cliente !== null ||
     f.soloConAdjuntos ||
     f.soloSinResponder ||
-    f.etiqueta !== null ||
-    f.cuenta !== null
+    f.etiqueta !== null
   )
 }
 

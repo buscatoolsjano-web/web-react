@@ -79,6 +79,10 @@ describe('filtros en la URL', () => {
 
   // La carpeta es dónde estás parado, no un recorte: si contara como filtro,
   // «Limpiar filtros» te sacaría de Enviados sin avisar.
+  it('la casilla NO cuenta como filtro activo (es una pestaña)', () => {
+    expect(hayFiltrosActivos({ ...FILTROS_INICIALES, cuenta: '11111111-1111-1111-1111-111111111111' })).toBe(false)
+  })
+
   it('la carpeta NO cuenta como filtro activo', () => {
     expect(hayFiltrosActivos({ ...FILTROS_INICIALES, carpeta: 'eliminados' })).toBe(false)
   })

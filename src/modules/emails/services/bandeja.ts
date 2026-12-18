@@ -29,7 +29,7 @@ function fallo(que: string, error: { message: string }): never {
 export async function listarCuentas(companyId: string): Promise<CuentaEmail[]> {
   const { data, error } = await supabase
     .from('email_accounts')
-    .select('id, email_address, display_name, sync_error, sync_error_at, last_synced_at')
+    .select('id, email_address, display_name, sync_error, sync_error_at, last_synced_at, owner_user_id')
     .eq('company_id', companyId)
     .eq('active', true)
     .order('email_address')
@@ -41,6 +41,7 @@ export async function listarCuentas(companyId: string): Promise<CuentaEmail[]> {
     errorSync: c.sync_error,
     errorSyncEn: c.sync_error_at,
     ultimaSync: c.last_synced_at,
+    propia: c.owner_user_id !== null,
   }))
 }
 

@@ -727,3 +727,55 @@
     border-left: 0;
   }
 }
+
+/* ── Las casillas: «Todas · info@ · Mi Gmail» (2026-12-18) ─────────────────
+   Arriba de las carpetas: cambiar de casilla es cambiar de bandeja, y la
+   lista de cada una ya está precargada. Botones con aria-pressed, no un
+   tablist: las carpetas de abajo son las pestañas de verdad. */
+.casillas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.casilla {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-soft);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.casilla:hover {
+  color: var(--color-text);
+}
+
+.casilla:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+}
+
+.casilla[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+  font-weight: var(--weight-semibold);
+}
+
+.casillaConectar {
+  border-style: dashed;
+}
+
+.casillaConectar:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}

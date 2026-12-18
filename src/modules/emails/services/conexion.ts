@@ -1,5 +1,7 @@
 import { supabase } from '@/services/supabase/client'
 import { pedir } from './contenido'
+import { ErrorContenido } from '../lib/errores'
+import { textoErrorConexion } from '../lib/cuentas'
 
 /**
  * Conectar y desconectar casillas de Gmail por "Iniciar sesión con Google".
@@ -11,8 +13,17 @@ import { pedir } from './contenido'
  * `desconectarCasilla` corre la RPC `email_desvincular_oauth` (sólo admin, por
  * la RLS/definer): marca la cuenta inactiva y revoca la credencial.
  */
-export async function iniciarConexionGmail(companyId: string): Promise<void> {
-  const r = await pedir('/oauth/google/start', { company: companyId })
+export async function iniciarConexionGmail(companyId: string, propia = false): Promise<void> {
+  // `propia`: el Gmail de quien conecta, a su nombre y privado (cualquiera con
+  // Emails). Sin eso, la casilla de la empresa (sólo admin).
+  let r: Response
+  try {
+    r = await pedir('/oauth/google/start', propia ? { company: companyId, propia: '1' } : { company: companyId })
+  } catch (e) {
+    const codigo = e instanceof ErrorContenido ? (e.detalle as { error?: unknown } | null)?.error : null
+    if (typeof codigo === 'string') throw new Error(textoErrorConexion(codigo), { cause: e })
+    throw e
+  }
   const { url } = (await r.json()) as { url?: string }
   if (!url) throw new Error('No se pudo iniciar la conexión con Google.')
   window.location.href = url

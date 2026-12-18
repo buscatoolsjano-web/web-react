@@ -27,6 +27,7 @@ import {
   useEtiquetarHilo,
   useEtiquetas,
   useFiltrosEmails,
+  usePrecargarCasillas,
 } from '../hooks/useEmails'
 import { useRealtimeEmails } from '../hooks/useRealtimeEmails'
 import { iniciarConexionGmail } from '../services/conexion'
@@ -35,6 +36,7 @@ import { puedeUsarEmails } from '../lib/permisos'
 import type { CarpetaBandeja, EtiquetaEmail, FilaBandeja } from '../types'
 import styles from '../components/Emails.module.css'
 import { perdioElAcceso } from '../lib/estadoCuenta'
+import { cuentaParaRedactar, etiquetaCuenta, ordenarCuentas, textoErrorConexion } from '../lib/cuentas'
 
 const HILO = { singular: 'hilo', plural: 'hilos' }
 
@@ -62,17 +64,6 @@ const VACIA: Record<CarpetaBandeja, string> = {
   borradores: 'No tenés borradores sin terminar',
   archivados: 'No hay correo archivado',
   eliminados: 'No eliminaste ningún hilo',
-}
-
-/** Traduce el código que trae el callback de conexión a algo legible. */
-function textoErrorConexion(codigo: string): string {
-  if (codigo === 'access_denied') return 'Cancelaste el permiso en Google. Si querés conectarla, volvé a intentarlo.'
-  if (codigo === 'no_admin') return 'Sólo un administrador de la empresa puede conectar una casilla.'
-  if (codigo === 'sin_refresh_token')
-    return 'Google no otorgó el acceso continuo. Volvé a intentarlo y aceptá todos los permisos.'
-  if (codigo === 'sin_email') return 'No se pudo leer la dirección de la casilla. Probá de nuevo.'
-  if (codigo.startsWith('state_')) return 'El pedido venció o no es válido. Volvé a iniciar la conexión.'
-  return 'No se pudo completar la conexión. Volvé a intentarlo.'
 }
 
 /**
@@ -103,12 +94,13 @@ function Bandeja() {
   const [confirmarDesconexion, setConfirmarDesconexion] = useState(false)
   const desconectar = useDesconectarCasilla()
 
-  const conectar = () => {
+  /** `propia`: el Gmail de quien mira (privado); si no, la casilla de la empresa (admin). */
+  const conectar = (propia: boolean) => {
     if (!companyId) return
     setConectando(true)
     setErrorConectar(null)
     // Redirige a Google si sale bien; si falla antes, se muestra el error.
-    iniciarConexionGmail(companyId).catch((e) => {
+    iniciarConexionGmail(companyId, propia).catch((e) => {
       setErrorConectar((e as Error).message)
       setConectando(false)
     })
@@ -121,10 +113,24 @@ function Bandeja() {
     setSearchParams(p, { replace: true })
   }
 
-  const { filtros, aplicar, limpiar, hayFiltros } = useFiltrosEmails()
+  const { filtros: pedidos, aplicar, limpiar, hayFiltros } = useFiltrosEmails()
   const cuentas = useCuentas()
+  // Las casillas como pestañas (2026-12-18): «Todas · info@ · Mi Gmail».
+  const lista = useMemo(() => ordenarCuentas(cuentas.data ?? []), [cuentas.data])
+  const elegida = lista.find((c) => c.id === pedidos.cuenta) ?? null
+  // Una casilla recordada que ya no está (se desconectó) vuelve a «Todas».
+  const filtros = useMemo(
+    () => (cuentas.data && pedidos.cuenta && !elegida ? { ...pedidos, cuenta: null } : pedidos),
+    [cuentas.data, pedidos, elegida],
+  )
+  const miCuenta = lista.find((c) => c.propia) ?? null
   const asignables = useAsignables()
   const bandeja = useBandeja(filtros)
+  usePrecargarCasillas(
+    filtros,
+    useMemo(() => (lista.length > 1 ? lista.map((c) => c.id) : []), [lista]),
+    !bandeja.isPending,
+  )
   const { canal, reconectar } = useRealtimeEmails()
   const pestanas = useId()
   const eliminar = useEliminarHilo()
@@ -159,6 +165,9 @@ function Bandeja() {
   const total = bandeja.data?.total ?? 0
   const sinLeer = bandeja.data?.totalSinLeer ?? 0
   const unaCuenta = cuentas.data?.length === 1 ? cuentas.data[0] : null
+  // La que se ve: la de la pestaña, o la única que hay.
+  const cuentaActual = elegida ?? unaCuenta ?? null
+  const paraRedactar = cuentaParaRedactar(lista, filtros.cuenta)
   const filas = bandeja.data?.filas ?? []
   const actualizando = bandeja.isFetching && !bandeja.isPending
 
@@ -189,7 +198,7 @@ function Bandeja() {
         subtitle={
           bandeja.isPending
             ? 'Cargando…'
-            : `${total} ${total === 1 ? HILO.singular : HILO.plural} · ${sinLeer} sin leer${unaCuenta ? ` · ${unaCuenta.direccion}` : ''}`
+            : `${total} ${total === 1 ? HILO.singular : HILO.plural} · ${sinLeer} sin leer${cuentaActual ? ` · ${cuentaActual.direccion}` : ''}`
         }
         actions={
           <>
@@ -217,9 +226,9 @@ function Bandeja() {
             <LinkButton to="/emails/borradores" icon={<Icon name="edit" size={16} />}>
               Borradores
             </LinkButton>
-            {/* Cerrar la sesión de la casilla (Fase 225): la desconecta para
-                poder enganchar otra. Sólo admin, y sólo si hay una conectada. */}
-            {esAdmin && unaCuenta ? (
+            {/* Cerrar la sesión de la casilla que se está viendo (Fase 225):
+                la tuya la cerrás vos; la de la empresa, un admin. */}
+            {cuentaActual && (cuentaActual.propia || esAdmin) ? (
               <Button
                 variant="ghost"
                 icon={<Icon name="log-out" size={16} />}
@@ -229,22 +238,20 @@ function Bandeja() {
                 Cerrar sesión
               </Button>
             ) : null}
-            {/* Una casilla más (2026-12-16): antes el botón de conectar sólo
-                salía con la empresa sin casillas, así que no había forma de
-                sumar el Gmail propio al lado de info@. Si la casilla ya estaba
-                creada a nombre de alguien, al conectarla sigue siendo suya. */}
+            {/* Otra casilla de la EMPRESA (compartida), sólo admin. El Gmail de
+                cada uno se conecta desde «+ Conectar mi Gmail», arriba. */}
             {esAdmin && cuentas.data && cuentas.data.length > 0 ? (
               <Button
                 variant="ghost"
                 icon={<Icon name="mail" size={16} />}
-                onClick={conectar}
+                onClick={() => conectar(false)}
                 loading={conectando}
               >
-                {conectando ? 'Abriendo Google…' : 'Conectar otro Gmail'}
+                Conectar casilla de la empresa
               </Button>
             ) : null}
             <LinkButton
-              to="/emails/redactar"
+              to={paraRedactar ? `/emails/redactar?cuenta=${paraRedactar.id}` : '/emails/redactar'}
               variant="primary"
               icon={<Icon name="plus" size={16} />}
             >
@@ -278,7 +285,7 @@ function Bandeja() {
             role="alert"
             title={`${c.direccion} perdió el acceso a Gmail`}
             action={
-              <Button size="sm" onClick={conectar} loading={conectando}>
+              <Button size="sm" onClick={() => conectar(c.propia)} loading={conectando}>
                 Reconectar
               </Button>
             }
@@ -286,7 +293,7 @@ function Bandeja() {
             <p>
               {c.errorSyncEn ? `Desde el ${new Date(c.errorSyncEn).toLocaleString('es-AR')}. ` : ''}
               No se reciben mails nuevos y lo que se mande desde el ERP no sale. Hay que volver a dar
-              el permiso en Google (lo hace un administrador).
+              el permiso en Google{c.propia ? ' (tocá «Reconectar»).' : ' (lo hace un administrador).'}
             </p>
           </Alert>
         ) : (
@@ -349,6 +356,37 @@ function Bandeja() {
         </Alert>
       ) : null}
 
+      {lista.length > 0 && (lista.length > 1 || !miCuenta) ? (
+        <div className={styles.casillas} role="group" aria-label="Casilla de correo">
+          {lista.length > 1
+            ? [null, ...lista].map((c) => (
+                <button
+                  key={c?.id ?? 'todas'}
+                  type="button"
+                  className={styles.casilla}
+                  aria-pressed={(c?.id ?? null) === filtros.cuenta}
+                  title={c ? c.direccion : 'Todas las casillas juntas'}
+                  onClick={() => aplicar({ cuenta: c?.id ?? null })}
+                >
+                  {c ? etiquetaCuenta(c, lista) : 'Todas'}
+                </button>
+              ))
+            : null}
+          {!miCuenta ? (
+            <button
+              type="button"
+              className={`${styles.casilla} ${styles.casillaConectar}`}
+              onClick={() => conectar(true)}
+              disabled={conectando}
+              title="Suma tu Gmail al lado de la casilla de la empresa. Es privado: sólo lo ves vos."
+            >
+              <Icon name="plus" size={16} />
+              {conectando ? 'Abriendo Google…' : 'Conectar mi Gmail'}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       <Tabs
         id={pestanas}
         items={CARPETAS}
@@ -361,7 +399,6 @@ function Bandeja() {
         <FiltrosEmails
           filtros={filtros}
           hayFiltros={hayFiltros}
-          cuentas={cuentas.data ?? []}
           asignables={asignables.data ?? []}
           etiquetas={etiquetas.data ?? []}
           onAplicar={aplicar}
@@ -396,20 +433,30 @@ function Bandeja() {
               title="Sin cuenta de correo"
               description={
                 esAdmin
-                  ? 'Conectá una casilla de Gmail para ver y responder el correo de esta empresa desde acá.'
-                  : 'Esta empresa no tiene ninguna casilla conectada. Pedile a un administrador que conecte una.'
+                  ? 'Conectá la casilla de la empresa (por ejemplo info@) para ver y responder el correo desde acá, o tu Gmail, que es privado.'
+                  : 'Esta empresa no tiene ninguna casilla conectada. Podés conectar tu Gmail (es privado: sólo lo ves vos); la de la empresa la conecta un administrador.'
               }
               action={
-                esAdmin ? (
+                <>
+                  {esAdmin ? (
+                    <Button
+                      variant="primary"
+                      icon={<Icon name="mail" size={16} />}
+                      onClick={() => conectar(false)}
+                      loading={conectando}
+                    >
+                      Conectar casilla de la empresa
+                    </Button>
+                  ) : null}
                   <Button
-                    variant="primary"
-                    icon={<Icon name="mail" size={16} />}
-                    onClick={conectar}
+                    variant={esAdmin ? 'secondary' : 'primary'}
+                    icon={<Icon name="plus" size={16} />}
+                    onClick={() => conectar(true)}
                     loading={conectando}
                   >
-                    {conectando ? 'Abriendo Google…' : 'Conectar casilla de Gmail'}
+                    {conectando ? 'Abriendo Google…' : 'Conectar mi Gmail'}
                   </Button>
-                ) : undefined
+                </>
               }
             />
           </>
@@ -462,15 +509,15 @@ function Bandeja() {
       <ConfirmDialog
         open={confirmarDesconexion}
         tone="danger"
-        title={unaCuenta ? `¿Cerrar la sesión de ${unaCuenta.direccion}?` : '¿Cerrar la sesión del correo?'}
+        title={cuentaActual ? `¿Cerrar la sesión de ${cuentaActual.direccion}?` : '¿Cerrar la sesión del correo?'}
         description="Se desconecta la casilla y deja de sincronizarse acá. El correo no se borra de Gmail; para volver a verlo tenés que conectarla de nuevo. Después podés conectar otra."
         confirmLabel="Cerrar sesión"
         cancelLabel="Volver"
         busy={desconectar.isPending}
         onCancel={() => setConfirmarDesconexion(false)}
         onConfirm={() =>
-          unaCuenta &&
-          desconectar.mutate(unaCuenta.id, { onSuccess: () => setConfirmarDesconexion(false) })
+          cuentaActual &&
+          desconectar.mutate(cuentaActual.id, { onSuccess: () => setConfirmarDesconexion(false) })
         }
       />
     </div>

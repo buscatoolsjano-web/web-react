@@ -2,13 +2,12 @@ import { useEffect, useState } from 'react'
 import { FilterBar } from '@/components/filters/FilterBar'
 import { Field } from '@/components/forms/Field'
 import { Checkbox, Input, Select } from '@/components/forms/controls'
-import { ESTADOS_TRABAJO, type CuentaEmail, type EstadoTrabajo, type EtiquetaEmail, type FiltrosEmails as Filtros, type UsuarioAsignable } from '../types'
+import { ESTADOS_TRABAJO, type EstadoTrabajo, type EtiquetaEmail, type FiltrosEmails as Filtros, type UsuarioAsignable } from '../types'
 import { ETIQUETA_ESTADO } from '../lib/formato'
 
 export interface FiltrosEmailsProps {
   filtros: Filtros
   hayFiltros: boolean
-  cuentas: CuentaEmail[]
   asignables: UsuarioAsignable[]
   /** Las etiquetas del ERP. Sin ninguna creada, el filtro no se dibuja. */
   etiquetas: EtiquetaEmail[]
@@ -26,7 +25,7 @@ export interface FiltrosEmailsProps {
  * Fase 13 · E5: sobre el `FilterBar` común; en mobile la búsqueda queda a la
  * vista y el resto se pliega.
  */
-export function FiltrosEmails({ filtros, hayFiltros, cuentas, asignables, etiquetas, onAplicar, onLimpiar }: FiltrosEmailsProps) {
+export function FiltrosEmails({ filtros, hayFiltros, asignables, etiquetas, onAplicar, onLimpiar }: FiltrosEmailsProps) {
   const [texto, setTexto] = useState(filtros.q)
   const [qPrevia, setQPrevia] = useState(filtros.q)
   if (qPrevia !== filtros.q) {
@@ -41,7 +40,6 @@ export function FiltrosEmails({ filtros, hayFiltros, cuentas, asignables, etique
   }, [texto, filtros.q, onAplicar])
 
   const activos =
-    (filtros.cuenta ? 1 : 0) +
     (filtros.estado ? 1 : 0) +
     (filtros.asignado ? 1 : 0) +
     (filtros.cliente ? 1 : 0) +
@@ -68,20 +66,6 @@ export function FiltrosEmails({ filtros, hayFiltros, cuentas, asignables, etique
         </Field>
       }
     >
-      {/* Con una sola cuenta el selector no aporta nada: no se muestra. */}
-      {cuentas.length > 1 ? (
-        <Field label="Cuenta de correo" hideLabel>
-          <Select value={filtros.cuenta ?? ''} onChange={(e) => onAplicar({ cuenta: e.target.value || null })}>
-            <option value="">Todas las cuentas</option>
-            {cuentas.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.direccion}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      ) : null}
-
       {/* Fase 28 · E8: etiquetas del ERP, no las de Gmail. Sin ninguna
           creada no se dibuja: un filtro con una sola opción no es un filtro. */}
       {etiquetas.length > 0 ? (

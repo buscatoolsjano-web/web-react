@@ -93,6 +93,11 @@ export interface Autorizador {
    * `AutorizadorSupabase` sí lo implementa y la ruta de start lo exige.
    */
   uidSiAdmin?(jwt: string, companyId: string): Promise<string | null>
+  /**
+   * Como `uidSiAdmin`, pero para conectar una casilla: la de la empresa la
+   * conecta un admin; la PROPIA (`propia`), cualquiera con acceso a Emails.
+   */
+  uidPuedeConectar?(jwt: string, companyId: string, propia: boolean): Promise<string | null>
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -201,12 +206,20 @@ export class AutorizadorSupabase implements Autorizador {
   }
 
   async uidSiAdmin(jwt: string, companyId: string): Promise<string | null> {
+    return this.uidPorRpc(jwt, 'email_uid_si_admin', { p_company: companyId })
+  }
+
+  async uidPuedeConectar(jwt: string, companyId: string, propia: boolean): Promise<string | null> {
+    return this.uidPorRpc(jwt, 'email_uid_puede_conectar', { p_company: companyId, p_propia: propia })
+  }
+
+  private async uidPorRpc(jwt: string, rpc: string, cuerpo: Record<string, unknown>): Promise<string | null> {
     let r: Response
     try {
-      r = await this.pedir(`${this.url}/rest/v1/rpc/email_uid_si_admin`, {
+      r = await this.pedir(`${this.url}/rest/v1/rpc/${rpc}`, {
         method: 'POST',
         headers: { apikey: this.clavePublica, Authorization: `Bearer ${jwt}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ p_company: companyId }),
+        body: JSON.stringify(cuerpo),
       })
     } catch (e) {
       throw new IndiceNoDisponible((e as Error).message)
