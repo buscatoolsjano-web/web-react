@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { CuentaEmail } from '../types'
 import {
   cuentaParaRedactar,
-  etiquetaCuenta,
+  duenoCuenta,
   guardarCuenta,
   leerCuentaGuardada,
   ordenarCuentas,
@@ -29,18 +29,10 @@ describe('ordenarCuentas', () => {
   })
 })
 
-describe('etiquetaCuenta', () => {
-  it('la propia es «Mi Gmail»; la compartida, «info@»', () => {
-    expect(etiquetaCuenta(MIA, [INFO, MIA])).toBe('Mi Gmail')
-    expect(etiquetaCuenta(INFO, [INFO, MIA])).toBe('info@')
-  })
-  it('dos propias: cada una con su dirección', () => {
-    const otra = cuenta('33333333-3333-3333-3333-333333333333', 'jano@otra.com', true)
-    expect(etiquetaCuenta(MIA, [MIA, otra])).toBe('buscatools.jano@gmail.com')
-  })
-  it('dos compartidas que empiezan igual: dirección entera', () => {
-    const info2 = cuenta('44444444-4444-4444-4444-444444444444', 'info@torquetools.com')
-    expect(etiquetaCuenta(INFO, [INFO, info2])).toBe('info@buscatools.com.ar')
+describe('duenoCuenta', () => {
+  it('distingue la propia de la compartida', () => {
+    expect(duenoCuenta(MIA)).toMatch(/^Tu Gmail/)
+    expect(duenoCuenta(INFO)).toMatch(/^De la empresa/)
   })
 })
 

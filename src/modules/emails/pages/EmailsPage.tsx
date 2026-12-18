@@ -36,7 +36,7 @@ import { puedeUsarEmails } from '../lib/permisos'
 import type { CarpetaBandeja, EtiquetaEmail, FilaBandeja } from '../types'
 import styles from '../components/Emails.module.css'
 import { perdioElAcceso } from '../lib/estadoCuenta'
-import { cuentaParaRedactar, etiquetaCuenta, ordenarCuentas, textoErrorConexion } from '../lib/cuentas'
+import { cuentaParaRedactar, duenoCuenta, ordenarCuentas, textoErrorConexion } from '../lib/cuentas'
 
 const HILO = { singular: 'hilo', plural: 'hilos' }
 
@@ -365,10 +365,13 @@ function Bandeja() {
                   type="button"
                   className={styles.pestanaCasilla}
                   aria-pressed={(c?.id ?? null) === filtros.cuenta}
-                  title={c ? c.direccion : 'Todas las casillas juntas'}
                   onClick={() => aplicar({ cuenta: c?.id ?? null })}
                 >
-                  {c ? etiquetaCuenta(c, lista) : 'Todas'}
+                  <Icon name={!c ? 'inbox' : c.propia ? 'mail' : 'building'} size={20} />
+                  <span className={styles.casillaTexto}>
+                    <span className={styles.casillaDireccion}>{c ? c.direccion : 'Todas las casillas'}</span>
+                    <span className={styles.casillaDueno}>{c ? duenoCuenta(c) : 'Los mails de todas, juntos'}</span>
+                  </span>
                 </button>
               ))
             : null}
@@ -378,10 +381,12 @@ function Bandeja() {
               className={`${styles.pestanaCasilla} ${styles.casillaConectar}`}
               onClick={() => conectar(true)}
               disabled={conectando}
-              title="Suma tu Gmail al lado de la casilla de la empresa. Es privado: sólo lo ves vos."
             >
-              <Icon name="plus" size={16} />
-              {conectando ? 'Abriendo Google…' : 'Conectar mi Gmail'}
+              <Icon name="plus" size={20} />
+              <span className={styles.casillaTexto}>
+                <span className={styles.casillaDireccion}>{conectando ? 'Abriendo Google…' : 'Conectar mi Gmail'}</span>
+                <span className={styles.casillaDueno}>Privado: sólo lo ves vos</span>
+              </span>
             </button>
           ) : null}
         </div>
@@ -492,6 +497,7 @@ function Bandeja() {
           <ListadoEmails
             filas={filas}
             buzones={buzones}
+            mostrarCasilla={lista.length > 1 && filtros.cuenta === null}
             asignables={asignables.data ?? []}
             etiquetas={etiquetas.data ?? []}
             onAsignar={alAsignar}

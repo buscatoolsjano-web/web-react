@@ -24,6 +24,8 @@ export interface ListadoEmailsProps {
   filas: FilaBandeja[]
   /** accountId → dirección del buzón, para no mostrarse a sí mismo como participante. */
   buzones: ReadonlyMap<string, string>
+  /** Decir en cada fila a qué casilla llegó (viendo varias juntas). */
+  mostrarCasilla?: boolean
   /** Sacar el hilo de la bandeja, o devolverlo. Sin esto no se dibuja el botón. */
   onEliminar?: ((fila: FilaBandeja, eliminar: boolean) => void) | undefined
   /** Asignar sin abrir el hilo. Sin usuarios asignables no se dibuja. */
@@ -65,6 +67,7 @@ export interface ListadoEmailsProps {
 export function ListadoEmails({
   filas,
   buzones,
+  mostrarCasilla = false,
   onEliminar,
   asignables,
   onAsignar,
@@ -207,6 +210,7 @@ export function ListadoEmails({
                       {e.nombre}
                     </Badge>
                   ))}
+                  {mostrarCasilla && propia ? <span>Casilla: {propia}</span> : null}
                   {f.asignadoNombre ? <span>Asignado: {f.asignadoNombre}</span> : null}
                   {f.clienteNombre ? <span>Cliente: {f.clienteNombre}</span> : null}
                 </span>

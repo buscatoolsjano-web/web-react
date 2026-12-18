@@ -728,37 +728,58 @@
   }
 }
 
-/* ── Las casillas: «Todas · info@ · Mi Gmail» (2026-12-18) ─────────────────
-   Arriba de las carpetas: cambiar de casilla es cambiar de bandeja, y la
-   lista de cada una ya está precargada. Botones con aria-pressed, no un
-   tablist: las carpetas de abajo son las pestañas de verdad. */
+/* ── Las casillas: cuál se está viendo (2026-12-18) ────────────────────────
+   Una tarjeta por casilla, con la dirección entera y de quién es. Botones con
+   aria-pressed, no un tablist: las carpetas de abajo son las pestañas. */
 .casillas {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-2);
 }
 
 .pestanaCasilla {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: var(--space-2);
-  flex: none;
-  min-height: 32px;
-  padding: 0 var(--space-3);
+  gap: var(--space-3);
+  max-width: 100%;
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  background: transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: var(--color-text-soft);
   font: inherit;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
+  text-align: left;
   cursor: pointer;
 }
 
-.pestanaCasilla:hover {
+.pestanaCasilla svg {
+  flex: none;
+}
+
+.casillaTexto {
+  display: grid;
+  min-width: 0;
+}
+
+.casillaDireccion,
+.casillaDueno {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.casillaDireccion {
   color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.casillaDueno {
+  font-size: var(--text-xs);
+}
+
+.pestanaCasilla:hover {
+  border-color: var(--color-text-soft);
 }
 
 .pestanaCasilla:focus-visible {
@@ -769,8 +790,12 @@
 .pestanaCasilla[aria-pressed='true'] {
   border-color: var(--color-primary);
   background: var(--color-primary-soft);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.pestanaCasilla[aria-pressed='true'],
+.pestanaCasilla[aria-pressed='true'] .casillaDireccion {
   color: var(--color-primary-text);
-  font-weight: var(--weight-semibold);
 }
 
 .casillaConectar {
@@ -780,4 +805,10 @@
 .casillaConectar:disabled {
   cursor: progress;
   opacity: 0.7;
+}
+
+@media (max-width: 640px) {
+  .pestanaCasilla {
+    width: 100%;
+  }
 }

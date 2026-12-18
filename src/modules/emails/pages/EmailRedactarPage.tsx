@@ -11,7 +11,7 @@ import { SinAccesoEmails } from '../components/SinAccesoEmails'
 import { useCuentas } from '../hooks/useEmails'
 import { Field } from '@/components/forms/Field'
 import { Select } from '@/components/forms/controls'
-import { cuentaParaRedactar, etiquetaCuenta, ordenarCuentas } from '../lib/cuentas'
+import { cuentaParaRedactar, ordenarCuentas } from '../lib/cuentas'
 import { useParamsUrl } from '../hooks/useParamsUrl'
 import { puedeUsarEmails } from '../lib/permisos'
 import { esperarHiloIndexado } from '../services/redactar'
@@ -101,7 +101,7 @@ function Redactar() {
               >
                 {lista.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.propia ? `${c.direccion} (${etiquetaCuenta(c, lista)})` : c.direccion}
+                    {c.direccion} {c.propia ? '(tu Gmail)' : '(de la empresa)'}
                   </option>
                 ))}
               </Select>

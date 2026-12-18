@@ -5,7 +5,7 @@ import type { CuentaEmail } from '../types'
  *
  * Cada uno tiene la casilla de la empresa (compartida) y puede sumar su Gmail
  * (privada). Arriba de la bandeja se cambia de una a otra al instante; esto
- * decide el orden, el nombre de cada pestaña y cuál se recuerda.
+ * decide el orden, qué dice cada pestaña y cuál se recuerda.
  */
 
 /** Las compartidas primero (lo de la empresa), después las propias. */
@@ -16,17 +16,11 @@ export function ordenarCuentas(cuentas: readonly CuentaEmail[]): CuentaEmail[] {
 }
 
 /**
- * El nombre de la pestaña.
- *
- * - La propia, si es una sola: «Mi Gmail» (la dirección va en el title).
- * - Una compartida: la parte de antes de la arroba, «info@», salvo que otra
- *   casilla visible empiece igual; ahí va la dirección entera.
+ * De quién es la casilla, para decirlo al lado de la dirección. La dirección va
+ * siempre entera (pedido del usuario): «info@» y «Mi Gmail» dejaban dudas.
  */
-export function etiquetaCuenta(c: CuentaEmail, todas: readonly CuentaEmail[]): string {
-  if (c.propia) return todas.filter((x) => x.propia).length === 1 ? 'Mi Gmail' : c.direccion
-  const local = c.direccion.split('@')[0] ?? c.direccion
-  const repetida = todas.some((x) => x.id !== c.id && x.direccion.split('@')[0] === local)
-  return repetida ? c.direccion : `${local}@`
+export function duenoCuenta(c: CuentaEmail): string {
+  return c.propia ? 'Tu Gmail · sólo lo ves vos' : 'De la empresa · la ve el equipo'
 }
 
 /**
