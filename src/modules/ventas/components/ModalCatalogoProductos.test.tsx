@@ -30,6 +30,10 @@ vi.mock('@/hooks/useMediaQuery', () => ({
  *
  * Se declara lo que esta pantalla usa y nada más.
  */
+// La moneda de la tarifa (2026-12) sale de `useTarifas`, que también llega al
+// cliente. Sin datos, no descarta ningún precio.
+vi.mock('../hooks/useMonedaDeTarifa', () => ({ useMonedaDeTarifa: () => null }))
+
 vi.mock('@/modules/catalogo/hooks/useProductos', () => ({
   useDisponibilidad: () => ({ data: undefined }),
   useSimilares: () => ({ data: { productos: [], fuentes: new Map() }, isPending: false }),
