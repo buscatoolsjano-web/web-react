@@ -41,15 +41,18 @@ describe('BuscadorCliente en un documento nuevo', () => {
   it('busca y muestra resultados sin necesidad de tocar «Cambiar»', async () => {
     montar({ valor: null })
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'gitano' } })
-    expect(await screen.findByRole('button', { name: 'El Gitano' })).toBeInTheDocument()
     // Antes del arreglo la consulta ni se disparaba: la lista quedaba vacía
-    // para siempre. Después del debounce llega el texto tipeado.
+    // para siempre. Después del debounce llega el texto tipeado. Se espera
+    // PRIMERO eso: las sugerencias iniciales traen el mismo nombre y se
+    // desmontan al llegar la búsqueda.
     await waitFor(() => expect(estado.llamadas).toContain('gitano'))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'El Gitano' })).toBeInTheDocument())
   })
 
   it('elegir un resultado devuelve su id', async () => {
     const { onElegir } = montar({ valor: null })
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'gitano' } })
+    await waitFor(() => expect(estado.llamadas).toContain('gitano'))
     fireEvent.click(await screen.findByRole('button', { name: 'El Gitano' }))
     expect(onElegir).toHaveBeenCalledWith('k9')
   })

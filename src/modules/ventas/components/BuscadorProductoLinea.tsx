@@ -10,6 +10,8 @@ import type { UltimoPrecio } from '@/modules/clientes/types'
 import { FILTROS_MODAL } from '../hooks/useCatalogoParaDocumento'
 import { formatearImporte } from '../lib/formato'
 import { precioParaLineaNueva } from '../lib/ultimoPrecio'
+import { precioEnMoneda } from '../lib/moneda'
+import { useMonedaDeTarifa } from '../hooks/useMonedaDeTarifa'
 import type { PrecioPropuesto } from './ModalCatalogoProductos'
 import { filtrarAlInstante } from '../lib/filtroInstantaneo'
 import styles from './BuscadorProductoLinea.module.css'
@@ -38,6 +40,8 @@ export interface BuscadorProductoLineaProps {
   claseInput: string | undefined
   /** Escribir libre: actualiza el nombre de la línea. */
   onTexto: (texto: string) => void
+  /** Recibir el cursor al aparecer: la línea se acaba de agregar. */
+  enfocar?: boolean | undefined
   /** Elegir un producto de la lista: rellena la línea. */
   onElegir: (producto: ProductoListado, precio: PrecioPropuesto) => void
 }
@@ -50,11 +54,14 @@ export function BuscadorProductoLinea({
   moneda,
   historicos,
   claseInput,
+  enfocar = false,
   onTexto,
   onElegir,
 }: BuscadorProductoLineaProps) {
   const { activa } = useEmpresa()
   const companyId = activa?.companyId ?? null
+  const monedaDeTarifa = useMonedaDeTarifa(listaPrecioId)
+  const deTarifa = (p: ProductoListado) => precioEnMoneda(p.precio, monedaDeTarifa, moneda)
   // Un distribuidor busca igual: `consultarProductos` ya lee el catálogo de su
   // proveedor y el precio que trae es el PVP sugerido (2026-11-30).
   const esInterno = activa?.esInterno ?? false
@@ -128,7 +135,7 @@ export function BuscadorProductoLinea({
   }, [hayLista])
 
   const elegir = (p: ProductoListado) => {
-    onElegir(p, precioParaLineaNueva(historicos.get(p.id), p.precio))
+    onElegir(p, precioParaLineaNueva(historicos.get(p.id), deTarifa(p)))
     setAbierto(false)
   }
 
@@ -164,6 +171,7 @@ export function BuscadorProductoLinea({
         aria-controls={hayLista ? idLista : undefined}
         aria-autocomplete="list"
         autoComplete="off"
+        autoFocus={enfocar}
         onChange={(e) => {
           onTexto(e.target.value)
           setAbierto(true)
@@ -197,7 +205,8 @@ export function BuscadorProductoLinea({
               style={{ top: pos.top, left: pos.left, minWidth: pos.width }}
             >
               {productos.map((p, i) => {
-                const precio = precioParaLineaNueva(historicos.get(p.id), p.precio)
+                const precio = precioParaLineaNueva(historicos.get(p.id), deTarifa(p))
+                const sinPrecio = deTarifa(p) === null && !precio.deHistorico
                 return (
                   <li key={p.id} role="option" aria-selected={i === activoSeguro}>
                     <button
@@ -214,7 +223,7 @@ export function BuscadorProductoLinea({
                       <span className={styles.sku}>{p.sku}</span>
                       <span className={styles.nombre}>{p.nombre}</span>
                       <span className={styles.precio}>
-                        {p.precio === null ? 'sin precio' : formatearImporte(precio.precio, moneda)}
+                        {sinPrecio ? (p.precio === null ? 'sin precio' : `sin precio en ${moneda}`) : formatearImporte(precio.precio, moneda)}
                       </span>
                     </button>
                   </li>

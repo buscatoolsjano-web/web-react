@@ -19,6 +19,22 @@ export const MONEDAS_DOCUMENTO = ['USD', 'ARS', 'EUR', 'CLP', 'UYU', 'PYG', 'BOB
 
 export const CODIGO_MONEDA_REQUERIDA = 'DOCUMENT_CURRENCY_REQUIRED'
 
+/**
+ * El precio de la tarifa, sólo si está en la moneda del documento.
+ *
+ * Sin esto, un producto de 100 USD entraba en una cotización en pesos como
+ * 100 pesos. Devuelve `null` (sin precio) en vez de convertir. Mientras no se
+ * sabe alguna de las dos monedas, no se descarta nada.
+ */
+export function precioEnMoneda(
+  precio: number | null,
+  monedaDelPrecio: string | null,
+  monedaDocumento: string | null,
+): number | null {
+  if (!monedaDelPrecio || !monedaDocumento) return precio
+  return monedaDelPrecio === monedaDocumento ? precio : null
+}
+
 /** Devuelve la moneda o corta con el código estable. Nunca completa un valor. */
 export function exigirMoneda(moneda: string | null | undefined): string {
   const m = (moneda ?? '').trim()

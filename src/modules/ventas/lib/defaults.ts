@@ -17,7 +17,7 @@ import type { Borrador, CampoCabecera } from './borrador'
  *
  *   1. lo que eligió la persona;
  *   2. el default del cliente;
- *   3. lo que ya traía el borrador nuevo (la forma de pago habitual).
+ *   3. la moneda base de la empresa, sólo para la moneda.
  *
  * Y una salvedad que importa: **un valor inválido no se conserva por haber
  * sido manual**. Si la tarifa elegida no existe en la empresa o quedó en otra
@@ -49,6 +49,11 @@ export interface OpcionesValidas {
   tarifas: readonly { id: string; nombre: string; moneda: string }[]
   /** Los usuarios que pueden vender en la empresa. */
   vendedores: readonly { id: string; nombre: string }[]
+  /**
+   * La moneda de la lista por defecto de la empresa. Si viene, es la que toma
+   * un documento cuyo cliente no tiene una cargada.
+   */
+  monedaBase?: string | undefined
 }
 
 export interface ResultadoDefaults {
@@ -87,9 +92,21 @@ export function aplicarDefaults(
   const avisos: string[] = []
 
   // ── 1 · Moneda. Va primero porque decide qué tarifas son válidas.
-  if (!tocados.has('moneda') && d.moneda && cabecera.moneda !== d.moneda) {
-    cabecera.moneda = d.moneda
-    aplicados.push('moneda')
+  //       Con precios ya cargados la moneda NO se cambia sola: 100 USD
+  //       pasarían a leerse 100 pesos. Se dice y lo decide la persona.
+  const monedaActual = cabecera.moneda || opciones.monedaBase || ''
+  const hayPrecios = b.lineas.some((l) => l.tipoLinea !== 'chapter' && l.precioUnitario > 0)
+  if (!tocados.has('moneda') && defaults !== null) {
+    const sugerida = d.moneda || opciones.monedaBase || cabecera.moneda
+    if (hayPrecios && monedaActual !== '' && sugerida !== monedaActual) {
+      cabecera.moneda = monedaActual
+      if (d.moneda) {
+        avisos.push(`Este cliente suele operar en ${d.moneda}. El documento sigue en ${monedaActual} porque ya tiene precios cargados.`)
+      }
+    } else if (cabecera.moneda !== sugerida) {
+      cabecera.moneda = sugerida
+      aplicados.push('moneda')
+    }
   }
 
   // ── 2 · Vendedor. El default viejo de un cliente puede apuntar a alguien
@@ -156,6 +173,9 @@ export function aplicarDefaults(
   if (!tocados.has('formaPago') && d.formaPago && cabecera.formaPago !== d.formaPago) {
     cabecera.formaPago = d.formaPago
     aplicados.push('formaPago')
+  } else if (!tocados.has('formaPago') && defaults !== null && !d.formaPago) {
+    // Venía del cliente anterior: no es la de éste.
+    cabecera.formaPago = ''
   }
 
   return { borrador: { ...b, cabecera }, aplicados, avisos }

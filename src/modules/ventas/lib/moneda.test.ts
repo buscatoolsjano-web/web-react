@@ -4,6 +4,19 @@ import { CODIGO_MONEDA_REQUERIDA, MONEDAS_DOCUMENTO, exigirMoneda } from './mone
 // El servicio importa el cliente de Supabase; la regla de precio no lo usa.
 vi.mock('@/services/supabase/client', () => ({ supabase: {} }))
 const { precioSugerido } = await import('../services/productosParaLinea')
+const { precioEnMoneda } = await import('./moneda')
+
+describe('precioEnMoneda', () => {
+  it('un precio en dólares no entra como pesos', () => {
+    expect(precioEnMoneda(100, 'USD', 'ARS')).toBeNull()
+    expect(precioEnMoneda(100, 'USD', 'USD')).toBe(100)
+  })
+
+  it('mientras no se sabe la moneda, no descarta el precio', () => {
+    expect(precioEnMoneda(100, null, 'ARS')).toBe(100)
+    expect(precioEnMoneda(100, 'USD', null)).toBe(100)
+  })
+})
 
 describe('moneda del documento (Fase 14 E3)', () => {
   it('sin moneda corta con el código estable; nunca completa USD', () => {

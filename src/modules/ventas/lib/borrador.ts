@@ -215,6 +215,21 @@ export function borradorNuevo(hoy: string, formaPago = ''): Borrador {
   }
 }
 
+/**
+ * Sin las líneas que quedaron en blanco.
+ *
+ * Con «Enter agrega otra línea» es normal terminar con una vacía al final, y
+ * no tiene que salir impresa. Con un precio o un texto ya no está vacía.
+ */
+export function sinLineasVacias(b: Borrador): Borrador {
+  const conAlgo = (l: LineaBorrador) =>
+    l.tipoLinea === 'chapter' ||
+    l.productId !== null ||
+    Number(l.precioUnitario) !== 0 ||
+    [l.sku, l.nombre, l.descripcion].some((t) => (t ?? '').trim() !== '')
+  return { ...b, lineas: b.lineas.filter(conAlgo) }
+}
+
 /** Lo que falta para poder crear. Vacío: se puede guardar. */
 export function faltaParaCrear(b: Borrador): string[] {
   const falta: string[] = []

@@ -24,6 +24,8 @@ import {
 import type { UltimoPrecio } from '@/modules/clientes/types'
 import { formatearImporte } from '../lib/formato'
 import { mismoPrecio, precioParaLineaNueva } from '../lib/ultimoPrecio'
+import { precioEnMoneda } from '../lib/moneda'
+import { useMonedaDeTarifa } from '../hooks/useMonedaDeTarifa'
 import {
   FILTROS_MODAL,
   POR_PAGINA,
@@ -141,7 +143,12 @@ export function ModalCatalogoProductos({
 
   const facetas = useFacetasParaDocumento(filtros)
   const { data, isPending, isFetching, error } = useCatalogoParaDocumento(filtros, listaPrecioId)
-  const productos = useMemo(() => data?.productos ?? [], [data])
+  // Un precio en otra moneda no es un precio para este documento.
+  const monedaDeTarifa = useMonedaDeTarifa(listaPrecioId)
+  const productos = useMemo(
+    () => (data?.productos ?? []).map((p) => ({ ...p, precio: precioEnMoneda(p.precio, monedaDeTarifa, moneda) })),
+    [data, monedaDeTarifa, moneda],
+  )
   const total = data?.total ?? 0
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA))
 

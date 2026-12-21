@@ -6,6 +6,7 @@ import type { CabeceraBorrador, CampoCabecera } from '../lib/borrador'
 import type { OpcionContacto, OpcionVendedor } from '../services/opciones'
 import type { FormaDePago } from '@/modules/configuracion/services/maestros'
 import { BuscadorCliente } from './BuscadorCliente'
+import { CampoMoneda } from './CampoMoneda'
 import { SelectorFormaDePago } from '@/features/formasDePago/SelectorFormaDePago'
 import { VendedoresDelDocumento } from './VendedoresDelDocumento'
 import { ContactosDelDocumento } from './ContactosDelDocumento'
@@ -73,6 +74,10 @@ export interface EditorCabeceraProps {
    */
   onCambiarContactos: (principal: string, secundarios: string[]) => void
   onCambiarCliente: (customerId: string) => void
+  /** Si viene, la moneda se elige acá y no en «Más información». */
+  onCambiarMoneda?: ((moneda: string) => void) | undefined
+  /** Con qué título sale si no se escribe ninguno. Si viene, deja de ser obligatorio. */
+  tituloSugerido?: string | undefined
   /** Sólo la cotización: hasta cuándo vale el precio (`valid_until`). */
   conValidez?: boolean | undefined
 }
@@ -111,6 +116,8 @@ export function EditorCabecera({
   onCambiarCliente,
   onCambiarVendedores,
   onCambiarContactos,
+  onCambiarMoneda,
+  tituloSugerido,
   conValidez = false,
 }: EditorCabeceraProps) {
   const hayReferencia = series !== undefined || numero !== undefined
@@ -189,10 +196,21 @@ export function EditorCabecera({
               ) : null}
               {campoFecha}
 
-              {/* Obligatorio desde la Fase 27 · E1: es el renglón que sale
-                  impreso debajo de «COTIZACIÓN DE VENTA». */}
-              <Field label="Título" required className={styles.ancho}>
-                <Input value={valores.titulo} onChange={(e) => onCambiar('titulo', e.target.value)} />
+              {onCambiarMoneda ? <CampoMoneda valor={valores.moneda} onCambiar={onCambiarMoneda} /> : null}
+
+              {/* El renglón que sale impreso debajo de «COTIZACIÓN DE VENTA».
+                  Obligatorio (Fase 27 · E1), salvo que la pantalla proponga uno. */}
+              <Field
+                label="Título"
+                required={tituloSugerido === undefined}
+                optional={tituloSugerido !== undefined}
+                className={styles.ancho}
+              >
+                <Input
+                  value={valores.titulo}
+                  placeholder={tituloSugerido || undefined}
+                  onChange={(e) => onCambiar('titulo', e.target.value)}
+                />
               </Field>
 
               <Field label="Forma de pago" optional className={styles.ancho}>

@@ -223,7 +223,7 @@ const completarMinimo = async () => {
   // es el primero.
   fireEvent.click(screen.getAllByRole('button', { name: 'elegir cliente' })[0]!)
   fireEvent.change(screen.getByLabelText('Moneda'), { target: { value: 'USD' } })
-  fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'ZZ Trabajo de prueba' } })
+  fireEvent.change(screen.getAllByLabelText(/^Título/)[0]!, { target: { value: 'ZZ Trabajo de prueba' } })
   await act(async () => {})
 }
 
@@ -240,16 +240,48 @@ beforeEach(() => {
 })
 
 describe('Nueva cotización · borrador', () => {
-  it('nace sin moneda y sin número, y no se puede crear hasta elegir cliente y moneda', () => {
+  it('nace con la moneda base y lo único que exige es el cliente', async () => {
     montar()
     expect(screen.getByRole('heading', { level: 1, name: 'Nueva cotización' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Moneda')).toHaveValue('')
+    expect(screen.getByLabelText('Moneda')).toHaveValue('USD')
+    expect(screen.getByLabelText(/Forma de pago/)).toHaveValue('')
     const crear = screen.getByRole('button', { name: 'Crear cotización' })
     expect(crear).toBeDisabled()
     expect(screen.getByText(/Elegí un cliente\./)).toBeInTheDocument()
-    expect(screen.getByText(/Elegí la moneda del documento\./)).toBeInTheDocument()
+    expect(screen.queryByText(/Elegí la moneda|Escribí el título/)).toBeNull()
     fireEvent.click(crear)
     expect(espias.crear).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'elegir cliente' })[0]!)
+    await act(async () => {})
+    fireEvent.click(crear)
+    await waitFor(() => expect(espias.crear).toHaveBeenCalledTimes(1))
+    expect(espias.crear.mock.calls[0]![1]).toMatchObject({
+      customer_id: 'cliente-1',
+      currency_code: 'USD',
+      title: 'Cotización para ZZ Cliente Uno',
+      payment_terms: null,
+    })
+  })
+
+  it('cambiar la moneda con precios cargados avisa que no se convierten', () => {
+    montar()
+    fireEvent.click(screen.getByRole('button', { name: 'Nueva línea' }))
+    fireEvent.change(screen.getAllByLabelText('Precio unitario')[0]!, { target: { value: '50' } })
+    fireEvent.change(screen.getByLabelText('Moneda'), { target: { value: 'ARS' } })
+    expect(screen.getByText(/Revisá los precios: estaban en USD/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Moneda'), { target: { value: 'USD' } })
+    expect(screen.queryByText(/Revisá los precios/)).toBeNull()
+  })
+
+  it('«Nueva línea» deja el cursor en el producto, y Enter en la cantidad agrega otra', () => {
+    montar()
+    fireEvent.click(screen.getByRole('button', { name: 'Nueva línea' }))
+    expect(screen.getAllByRole('combobox', { name: 'Producto' })[0]).toHaveFocus()
+    fireEvent.keyDown(screen.getAllByLabelText('Cantidad')[0]!, { key: 'Enter' })
+    const productos = screen.getAllByRole('combobox', { name: 'Producto' })
+    expect(productos).toHaveLength(2)
+    expect(productos[1]).toHaveFocus()
   })
 
   it('cargar la cotización entera NO escribe nada hasta apretar Crear', async () => {
@@ -268,6 +300,8 @@ describe('Nueva cotización · borrador', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Nueva línea' }))
     fireEvent.change(screen.getAllByLabelText('Cantidad')[0]!, { target: { value: '2' } })
     fireEvent.change(screen.getAllByLabelText('Precio unitario')[0]!, { target: { value: '50' } })
+    // La que queda en blanco al final no se guarda.
+    fireEvent.click(screen.getByRole('button', { name: 'Nueva línea' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Crear cotización' }))
 
@@ -387,8 +421,8 @@ describe('Nueva cotización · defaults del cliente', () => {
   // es el primero.
   fireEvent.click(screen.getAllByRole('button', { name: 'elegir cliente' })[0]!)
 
-    await waitFor(() => expect(screen.getByLabelText('Moneda')).toHaveValue('USD'))
-    expect(idDelAgentePrincipal()).toBe('u1')
+    await waitFor(() => expect(idDelAgentePrincipal()).toBe('u1'))
+    expect(screen.getByLabelText('Moneda')).toHaveValue('USD')
     expect(screen.getByLabelText(/Tarifa/)).toHaveValue('mayorista')
     expect(screen.getByLabelText(/Forma de pago/)).toHaveValue('60 días')
     expect(espias.defaults).toHaveBeenCalledTimes(1)
@@ -403,7 +437,7 @@ describe('Nueva cotización · defaults del cliente', () => {
   fireEvent.click(screen.getAllByRole('button', { name: 'elegir cliente' })[0]!)
 
     await waitFor(() => expect(espias.defaults).toHaveBeenCalled())
-    expect(screen.getByLabelText('Moneda')).toHaveValue('')
+    expect(screen.getByLabelText('Moneda')).toHaveValue('USD')
     expect(idDelAgentePrincipal()).toBe('')
     expect(screen.getByLabelText(/Tarifa/)).toHaveValue('')
     expect(screen.queryByText(/Sobre los datos del cliente/)).toBeNull()
@@ -460,21 +494,15 @@ describe('Nueva cotización · defaults del cliente', () => {
     expect(screen.getByLabelText(/Forma de pago/)).toHaveValue('Contra entrega')
   })
 
-  it('la tarifa del cliente espera a la moneda y entra cuando se elige', async () => {
+  it('un cliente con tarifa y sin moneda toma la base, y su tarifa entra', async () => {
     estado.defaults = { vendedorId: null, tarifaId: 'mayorista', formaPago: null, moneda: null }
     montar()
     // Fase 27 · E2: hay DOS selectores de cliente —el del panel y el de la
   // hoja— porque se pidió poder elegirlo desde el documento. El del panel
   // es el primero.
   fireEvent.click(screen.getAllByRole('button', { name: 'elegir cliente' })[0]!)
-    // Acá no hay nada que esperar: con la moneda sin definir, el default de
-    // tarifa NO entra. Se drenan los efectos y recién después se afirma, que
-    // es la única forma honesta de comprobar que algo no pasó.
-    await act(async () => {})
-    expect(screen.getByLabelText(/Tarifa/)).toHaveValue('')
-
-    fireEvent.change(screen.getByLabelText('Moneda'), { target: { value: 'USD' } })
-    expect(screen.getByLabelText(/Tarifa/)).toHaveValue('mayorista')
+    await waitFor(() => expect(screen.getByLabelText(/Tarifa/)).toHaveValue('mayorista'))
+    expect(screen.getByLabelText('Moneda')).toHaveValue('USD')
   })
 
   it('lo sugerido se guarda como cualquier otro valor: el documento lo congela', async () => {
@@ -499,7 +527,7 @@ describe('Nueva cotización · defaults del cliente', () => {
       void cab
       return Promise.resolve({ id: 'q-nueva', numero: 'COTI02630', total: 121, lineas: 1 })
     })
-    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'ZZ Trabajo de prueba' } })
+    fireEvent.change(screen.getAllByLabelText(/^Título/)[0]!, { target: { value: 'ZZ Trabajo de prueba' } })
     fireEvent.click(screen.getByRole('button', { name: 'Crear cotización' }))
     await waitFor(() => expect(espias.crear).toHaveBeenCalledTimes(1))
 
@@ -564,7 +592,7 @@ describe('Nueva cotización · defaults que llegan antes de que React confirme',
     // de cliente. Ése era el bug. El título es lo otro que falta desde la
     // Fase 27 · E1, y se completa para que lo único que pueda bloquear sea
     // justamente lo que este test mira.
-    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'ZZ Trabajo de prueba' } })
+    fireEvent.change(screen.getAllByLabelText(/^Título/)[0]!, { target: { value: 'ZZ Trabajo de prueba' } })
     expect(screen.getByRole('button', { name: 'Crear cotización' })).toBeEnabled()
   })
 
@@ -592,7 +620,7 @@ describe('Nueva cotización · defaults que llegan antes de que React confirme',
   // hoja— porque se pidió poder elegirlo desde el documento. El del panel
   // es el primero.
   fireEvent.click(screen.getAllByRole('button', { name: 'elegir cliente' })[0]!)
-    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'ZZ Trabajo de prueba' } })
+    fireEvent.change(screen.getAllByLabelText(/^Título/)[0]!, { target: { value: 'ZZ Trabajo de prueba' } })
     fireEvent.click(screen.getByRole('button', { name: 'Crear cotización' }))
     await waitFor(() => expect(espias.crear).toHaveBeenCalledTimes(1))
 
@@ -646,7 +674,7 @@ describe('Nueva cotización · cambio de cliente rápido', () => {
     expect(screen.getByLabelText(/Tarifa/)).toHaveValue('mayorista')
     expect(screen.getByLabelText(/Forma de pago/)).toHaveValue('60 días')
 
-    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'ZZ Trabajo de prueba' } })
+    fireEvent.change(screen.getAllByLabelText(/^Título/)[0]!, { target: { value: 'ZZ Trabajo de prueba' } })
     fireEvent.click(screen.getByRole('button', { name: 'Crear cotización' }))
     await waitFor(() => expect(espias.crear).toHaveBeenCalledTimes(1))
     expect(espias.crear.mock.calls[0]![1]).toMatchObject({ customer_id: 'cliente-2' })
@@ -864,7 +892,7 @@ describe('Nueva cotización · selector de serie (Fase 19 · E3)', () => {
 
     fireEvent.change(screen.getByLabelText('Moneda'), { target: { value: 'USD' } })
     fireEvent.change(screen.getByLabelText('Serie del documento'), { target: { value: 'COT-ERP' } })
-    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'ZZ Trabajo de prueba' } })
+    fireEvent.change(screen.getAllByLabelText(/^Título/)[0]!, { target: { value: 'ZZ Trabajo de prueba' } })
     fireEvent.click(screen.getByRole('button', { name: 'Crear cotización' }))
     await waitFor(() => expect(espias.crear).toHaveBeenCalledTimes(1))
 

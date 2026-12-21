@@ -1,7 +1,7 @@
 import { Field } from '@/components/forms/Field'
 import { Input, Select, Textarea } from '@/components/forms/controls'
 import { Button } from '@/components/ui/Button'
-import { MONEDAS_DOCUMENTO as MONEDAS } from '../lib/moneda'
+import { CampoMoneda } from './CampoMoneda'
 import type { CabeceraBorrador, CampoCabecera } from '../lib/borrador'
 import type { OpcionDireccion, OpcionTarifa } from '../services/opciones'
 import styles from './CabeceraCotizacion.module.css'
@@ -20,6 +20,8 @@ export interface EditorMasInformacionProps {
   cargandoDirecciones?: boolean | undefined
   onCambiar: (campo: CampoCabecera, valor: string) => void
   onCambiarMoneda: (moneda: string) => void
+  /** La moneda ya está en la cabecera: no se repite acá. */
+  sinMoneda?: boolean | undefined
 }
 
 /** La percepción del legacy es 2,5 %, pero la alícuota se guarda, no se fija. */
@@ -54,6 +56,7 @@ export function EditorMasInformacion({
   cargandoDirecciones = false,
   onCambiar,
   onCambiarMoneda,
+  sinMoneda = false,
 }: EditorMasInformacionProps) {
   const numeroInput = { type: 'number', step: 'any', min: '0' } as const
   // Sólo se ofrecen las tarifas de la moneda del documento: una de otra moneda
@@ -78,19 +81,7 @@ export function EditorMasInformacion({
         <div className={styles.grilla}>
           {/* Sin ayuda fija (Fase 84): «si no hace falta aclarar nada, no
               pongas nada, así todo queda alineado». */}
-          <Field label="Moneda">
-            <Select value={valores.moneda} required onChange={(e) => onCambiarMoneda(e.target.value)}>
-              {/* Fase 14 · E3: sin moneda por defecto. En un documento que ya la
-                  tiene esta opción no aparece; en el alta es lo primero que hay
-                  que elegir y se dice así. */}
-              {valores.moneda === '' ? <option value="">Elegí la moneda</option> : null}
-              {MONEDAS.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </Select>
-          </Field>
+          {sinMoneda ? null : <CampoMoneda valor={valores.moneda} onCambiar={onCambiarMoneda} />}
 
           <Field label="Tipo de cambio" optional>
             <Input

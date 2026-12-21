@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { aplicarDefaults, type DefaultsComerciales, type CampoSugerible } from './defaults'
-import { borradorNuevo, cambiarCampo } from './borrador'
+import { agregarLinea, borradorNuevo, cambiarCampo } from './borrador'
 
 /**
  * Los defaults del cliente sobre el alta (Fase 17 · E2).
@@ -50,9 +50,8 @@ describe('cliente con defaults completos', () => {
     expect(r.avisos).toEqual([])
   })
 
-  it('el default del cliente le gana a la forma de pago habitual del sistema', () => {
+  it('la forma de pago del cliente reemplaza a la que había', () => {
     const b = base()
-    expect(b.cabecera.formaPago).toBe('30 DIAS F/F con ECHEQ')
     const r = aplicarDefaults(b, defaults({ formaPago: '60 días' }), sinTocar, OPCIONES)
     expect(r.borrador.cabecera.formaPago).toBe('60 días')
   })
@@ -60,7 +59,7 @@ describe('cliente con defaults completos', () => {
 
 describe('cliente sin defaults', () => {
   it('no cambia nada y no se queja', () => {
-    const b = base()
+    const b = borradorNuevo('2026-09-18')
     const r = aplicarDefaults(b, defaults(), sinTocar, OPCIONES)
     expect(r.borrador.cabecera).toEqual(b.cabecera)
     expect(r.aplicados).toEqual([])
@@ -70,6 +69,38 @@ describe('cliente sin defaults', () => {
   it('un cliente sin nada tampoco inventa una moneda', () => {
     const r = aplicarDefaults(base(), null, sinTocar, OPCIONES)
     expect(r.borrador.cabecera.moneda).toBe('')
+  })
+})
+
+describe('lo que sale de la empresa y no del cliente', () => {
+  const conBase = { ...OPCIONES, monedaBase: 'USD' }
+  const conPrecio = (moneda: string) =>
+    agregarLinea(cambiarCampo(borradorNuevo('2026-12-18'), 'moneda', moneda), {
+      tipoLinea: 'item', productId: 'p1', sku: 'A', nombre: 'A', descripcion: null, cantidad: 1,
+      precioUnitario: 100, descuentoPct: 0, tratamientoImpuesto: 'vat_21', tasaImpuesto: 21,
+    })
+
+  it('un cliente sin moneda toma la de la lista base', () => {
+    expect(aplicarDefaults(base(), defaults(), sinTocar, conBase).borrador.cabecera.moneda).toBe('USD')
+  })
+
+  it('la moneda del cliente le gana a la base', () => {
+    expect(aplicarDefaults(base(), defaults({ moneda: 'ARS' }), sinTocar, conBase).borrador.cabecera.moneda).toBe('ARS')
+  })
+
+  it('con precios cargados la moneda no cambia sola: 100 USD no pasan a ser 100 pesos', () => {
+    for (const b of [conPrecio(''), conPrecio('USD')]) {
+      const r = aplicarDefaults(b, defaults({ moneda: 'ARS' }), sinTocar, conBase)
+      expect(r.borrador.cabecera.moneda).toBe('USD')
+      expect(r.avisos[0]).toMatch(/suele operar en ARS.*sigue en USD/)
+    }
+  })
+
+  it('la forma de pago del cliente anterior no queda para el que no tiene', () => {
+    expect(aplicarDefaults(base(), defaults(), sinTocar, conBase).borrador.cabecera.formaPago).toBe('')
+    expect(aplicarDefaults(base(), defaults(), tocado('formaPago'), conBase).borrador.cabecera.formaPago).toBe(
+      '30 DIAS F/F con ECHEQ',
+    )
   })
 })
 

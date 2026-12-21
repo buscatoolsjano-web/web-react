@@ -77,8 +77,6 @@ const hoyLocal = () =>
     new Date(),
   )
 
-const FORMA_PAGO_HABITUAL = '30 DIAS F/F con ECHEQ'
-
 const CAMPO_BORRADOR: Record<CampoLinea, Parameters<typeof cambiarLineaBorrador>[2]> = {
   sku_snapshot: 'sku',
   name_snapshot: 'nombre',
@@ -121,7 +119,7 @@ export function PedidoNuevoPage() {
   const [parametros] = useSearchParams()
   const clienteDeLaUrl = parametros.get('cliente')
   const inicial = useMemo(() => {
-    const vacio = borradorNuevo(hoyLocal(), FORMA_PAGO_HABITUAL)
+    const vacio = borradorNuevo(hoyLocal())
     return clienteDeLaUrl ? cambiarCliente(vacio, clienteDeLaUrl).borrador : vacio
     // Sólo al montar: cambiar de cliente después no vuelve a mirar la URL.
     // eslint-disable-next-line react-hooks/exhaustive-deps

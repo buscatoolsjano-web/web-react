@@ -54,6 +54,7 @@ import {
   cambiarMoneda,
   comoLineasDocumento,
   faltaParaCrear,
+  sinLineasVacias,
   hayCambios,
   moverLinea,
   reordenarLinea,
@@ -61,6 +62,7 @@ import {
   type Borrador,
   type CampoCabecera,
 } from '../lib/borrador'
+import { tituloSugerido } from '../lib/tituloSugerido'
 import { aplicarDefaults, type DefaultsComerciales } from '../lib/defaults'
 import { cadenaVacia } from '../lib/cadena'
 import { borrarBorradorGuardado, guardarBorrador, leerBorradorGuardado } from '../lib/borradorGuardado'
@@ -83,9 +85,6 @@ const hoyLocal = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(
     new Date(),
   )
-
-/** Lo que el legacy ponía en todas las cotizaciones; se puede cambiar. */
-const FORMA_PAGO_HABITUAL = '30 DIAS F/F con ECHEQ'
 
 /** Los campos de `EditorLineas` mapeados al borrador. */
 const CAMPO_BORRADOR: Record<CampoLinea, Parameters<typeof cambiarLineaBorrador>[2]> = {
@@ -113,7 +112,9 @@ const CAMPO_BORRADOR: Record<CampoLinea, Parameters<typeof cambiarLineaBorrador>
  * Tres cosas que el alta no tenía y la edición sí: contacto, vendedor y tarifa.
  * La tarifa además alimenta el precio sugerido de cada línea nueva.
  *
- * Sin moneda por defecto: se elige. Sin número hasta el final: lo da el
+ * Lo único que exige es el cliente (2026-12-18): la moneda sale del cliente o
+ * de la lista base de la empresa, y el título se propone con lo que se cotiza.
+ * Las dos cosas se ven y se cambian. Sin número hasta el final: lo da el
  * servidor. Y si la numeración la administra STEL, no se puede crear y se dice
  * por qué.
  */
@@ -139,7 +140,7 @@ export function CotizacionNuevaPage() {
     // Nace con validez (2026-11): sin fecha no hay forma de saber qué
     // cotización venció, y un precio viejo se puede reclamar para siempre.
     const vacio = cambiarCampo(
-      borradorNuevo(hoyLocal(), FORMA_PAGO_HABITUAL),
+      borradorNuevo(hoyLocal()),
       'validaHasta',
       sumarDias(hoyLocal(), DIAS_DE_VALIDEZ),
     )
@@ -265,6 +266,8 @@ export function CotizacionNuevaPage() {
   const [tocados, setTocados] = useState<ReadonlySet<CampoCabecera>>(new Set())
   const [defaults, setDefaults] = useState<DefaultsComerciales | null>(null)
   const [avisosCliente, setAvisosCliente] = useState<string[]>([])
+  /** En qué moneda se cargaron los precios, si después se cambió la del documento. */
+  const [monedaDePrecios, setMonedaDePrecios] = useState<string | null>(null)
   // Si se cambia de cliente dos veces seguidas, la respuesta que llega tarde
   // no tiene que pisar a la del cliente que quedó elegido.
   const pedidoDeDefaults = useRef(0)
@@ -321,6 +324,14 @@ export function CotizacionNuevaPage() {
   const formasDePago = useFormasDePago(escribe)
   const agregarFormaDePago = useAgregarFormaDePago()
   const vendedores = useVendedores(escribe)
+  /**
+   * La moneda que rige mientras nadie eligió otra: la de la lista por defecto,
+   * que es la primera. Se CALCULA y no se escribe en el borrador: si se
+   * escribiera, entrar y salir sin tocar nada contaría como «cambios sin
+   * guardar».
+   */
+  const monedaBase = tarifas.data?.[0]?.moneda ?? ''
+  const moneda = b.cabecera.moneda || monedaBase
   const contactos = useContactos(b.cabecera.customerId || null)
   // Misma clave que usa el buscador de cliente: sale de la caché.
   const clienteElegido = useNombreDeCliente(b.cabecera.customerId || null)
@@ -419,12 +430,18 @@ export function CotizacionNuevaPage() {
    * el precio no es el de la última vez— y el modal del catálogo, que entra
    * la línea con ese precio en vez del de la tarifa.
    */
-  const { historicos } = useUltimoPrecio(b.cabecera.customerId || null, b.cabecera.moneda)
+  const { historicos } = useUltimoPrecio(b.cabecera.customerId || null, moneda)
   // Para la vista previa: el documento se imprime con NOMBRES, no con ids.
   const nombreDelCliente = clienteElegido.data?.nombre ?? '(cliente sin elegir)'
   const nombreDelContacto =
     (contactos.data ?? []).find((c) => c.id === b.cabecera.contactoId)?.nombre ?? null
-  const falta = faltaParaCrear(b)
+  const sugerido = tituloSugerido(b.lineas, clienteElegido.data?.nombre ?? null)
+  // Lo que se ve es lo que se crea: con la moneda y el título propuestos.
+  const titulo = b.cabecera.titulo.trim() === '' ? sugerido : b.cabecera.titulo
+  const completo: Borrador = { ...b, cabecera: { ...b.cabecera, moneda, titulo } }
+  // Con el cliente elegido siempre hay un título que proponer, salvo el
+  // instante en que su nombre todavía viaja: eso no es algo que falte.
+  const falta = faltaParaCrear(titulo === '' ? cambiarCampo(completo, 'titulo', '—') : completo)
 
   const SUGERIBLES: CampoCabecera[] = ['vendedorId', 'listaPrecioId', 'formaPago', 'moneda']
 
@@ -465,6 +482,7 @@ export function CotizacionNuevaPage() {
   const opcionesValidas = () => ({
     tarifas: tarifas.data ?? [],
     vendedores: vendedores.data ?? [],
+    monedaBase,
   })
 
   /**
@@ -534,6 +552,16 @@ export function CotizacionNuevaPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [defaults, tarifas.data, vendedores.data])
 
+  // El cliente reconocido en una consulta del sitio trae sus condiciones igual
+  // que uno elegido a mano.
+  const yaPedidosDeConsulta = useRef(false)
+  useEffect(() => {
+    if (yaPedidosDeConsulta.current || !desdeConsulta.consulta || b.cabecera.customerId === '') return
+    yaPedidosDeConsulta.current = true
+    pedirDefaults(b.cabecera.customerId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [desdeConsulta.consulta])
+
   // Los defaults del cliente que vino en la URL: una sola vez, al montar. El
   // `setState` ocurre dentro del `.then()`, no en el cuerpo del efecto.
   const yaPedidos = useRef(false)
@@ -544,9 +572,12 @@ export function CotizacionNuevaPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clienteDeLaUrl, activa])
 
-  const elegirMoneda = (moneda: string) => {
+  const elegirMoneda = (elegida: string) => {
+    // Los números no se convierten: hay que decirlo, o 1,89 USD salen como 1,89 pesos.
+    if (b.lineas.some((l) => l.precioUnitario > 0)) setMonedaDePrecios((m) => m ?? moneda)
+    else setMonedaDePrecios(null)
     const actual = tarifas.data?.find((t) => t.id === b.cabecera.listaPrecioId)
-    const r = cambiarMoneda(b, moneda, actual?.moneda ?? null)
+    const r = cambiarMoneda(b, elegida, actual?.moneda ?? null)
     setAvisoTarifa(r.tarifaLimpiada)
 
     // Con la moneda ya elegida, la tarifa del cliente puede entrar —o quedar
@@ -567,6 +598,13 @@ export function CotizacionNuevaPage() {
       }
       return siguiente
     })
+
+  /** «Nueva línea»: vacía y con el cursor puesto. Las que traen producto no lo mueven. */
+  const [enfocarUltima, setEnfocarUltima] = useState(false)
+  const nuevaVacia = () => {
+    setEnfocarUltima(true)
+    nueva()
+  }
 
   const nueva = (over: Partial<Parameters<typeof agregarLinea>[1]> = {}) =>
     setB((x) =>
@@ -610,7 +648,7 @@ export function CotizacionNuevaPage() {
     return Number.isFinite(n) ? n : null
   }
   const previo = {
-    moneda: b.cabecera.moneda,
+    moneda,
     subtotal: lineasVisibles.reduce(
       (s, l) =>
         s +
@@ -654,7 +692,7 @@ export function CotizacionNuevaPage() {
         primary={
           <Button
             icon={<Icon name="check" size={16} />}
-            onClick={() => crear.mutate(aPayloadCreacion(b))}
+            onClick={() => crear.mutate(aPayloadCreacion(sinLineasVacias(completo)))}
             loading={crear.isPending}
             disabled={falta.length > 0 || stel || autoridad.cargando}
             aria-describedby={stel || falta.length > 0 ? 'motivo-crear' : undefined}
@@ -741,6 +779,14 @@ export function CotizacionNuevaPage() {
         </Alert>
       ) : null}
 
+      {monedaDePrecios && monedaDePrecios !== moneda ? (
+        <Alert tone="warning" role="status" title={`Revisá los precios: estaban en ${monedaDePrecios}`}>
+          <p>
+            Cambiar la moneda no convierte los importes ya cargados. Corregilos a {moneda} antes de crear la cotización.
+          </p>
+        </Alert>
+      ) : null}
+
       <div className={verPrevia && pantallaAncha ? editor.conPrevia : undefined}>
         <div className={editor.columnaEditor}>
           {/* Fase 27 · E1: la serie vive dentro de «1. Datos generales», al lado
@@ -752,7 +798,9 @@ export function CotizacionNuevaPage() {
               series={series.data ?? []}
               serie={serieVisible}
               onCambiarSerie={(codigo) => setB((x) => cambiarCampo(x, 'serie', codigo))}
-              valores={b.cabecera}
+              valores={{ ...b.cabecera, moneda }}
+              tituloSugerido={sugerido}
+              onCambiarMoneda={elegirMoneda}
               formasDePago={formasDePago.data ?? []}
               cargandoFormasDePago={formasDePago.isPending}
               onAgregarFormaDePago={agregarFormaDePago}
@@ -770,13 +818,12 @@ export function CotizacionNuevaPage() {
 
           {/* «Líneas» y «Más información» en pestañas, como en el detalle y
           como en STEL: apiladas ocupaban media pantalla antes de llegar a
-          las líneas. La moneda vive en «Más información», así que si falta
-          se avisa desde las líneas. */}
+          las líneas. */}
           <DocumentTabs
             id={idPestanas}
             items={[
               { key: 'lineas' as const, label: 'Líneas', count: lineasVisibles.length },
-              { key: 'masinfo' as const, label: b.cabecera.moneda ? 'Más información' : 'Más información · falta la moneda' },
+              { key: 'masinfo' as const, label: 'Más información' },
             ]}
             value={pestana}
             onChange={setPestana}
@@ -785,7 +832,8 @@ export function CotizacionNuevaPage() {
           <div className={editor.pestanaAlta} hidden={pestana !== 'masinfo'}>
           <DocSection title="Más información">
             <EditorMasInformacion
-              valores={b.cabecera}
+              sinMoneda
+              valores={{ ...b.cabecera, moneda }}
               tarifas={tarifas.data ?? []}
               avisoTarifa={avisoTarifa}
               onCambiar={cambiarCampoCabecera}
@@ -794,19 +842,6 @@ export function CotizacionNuevaPage() {
           </DocSection>
           </div>
           <div className={editor.pestanaAlta} hidden={pestana !== 'lineas'}>
-          {!b.cabecera.moneda ? (
-            <Alert
-              tone="warning"
-              role="status"
-              action={
-                <Button size="sm" variant="secondary" onClick={() => setPestana('masinfo')}>
-                  Elegir moneda
-                </Button>
-              }
-            >
-              <p>Falta la moneda del documento: se elige en «Más información».</p>
-            </Alert>
-          ) : null}
           <DocSection
             title="Líneas"
             actions={
@@ -823,7 +858,7 @@ export function CotizacionNuevaPage() {
                   variant="secondary"
                   size="sm"
                   icon={<Icon name="plus" size={16} />}
-                  onClick={() => nueva()}
+                  onClick={nuevaVacia}
                 >
                   Nueva línea
                 </Button>
@@ -839,8 +874,10 @@ export function CotizacionNuevaPage() {
           >
             <EditorLineas
               lineas={lineasVisibles}
-              moneda={b.cabecera.moneda}
+              moneda={moneda}
               editable
+              onNueva={nuevaVacia}
+              enfocarUltima={enfocarUltima}
               disponibilidad={disponibilidadLineas}
               onAlternar={(clave) => setB((x) => alternarAlternativa(x, clave))}
               historicos={historicos}
@@ -873,10 +910,10 @@ export function CotizacionNuevaPage() {
             <VistaPreviaBorrador
               tipo="cotizacion"
               fecha={b.cabecera.fecha}
-              titulo={b.cabecera.titulo}
+              titulo={titulo}
               cliente={nombreDelCliente}
               contacto={nombreDelContacto}
-              moneda={b.cabecera.moneda || null}
+              moneda={moneda || null}
               formaPago={b.cabecera.formaPago || null}
               notas={b.cabecera.notas || null}
               lineas={lineasVisibles}
@@ -917,7 +954,7 @@ export function CotizacionNuevaPage() {
                     <BuscadorNombreHoja
                       valor={nombre}
                       listaPrecioId={b.cabecera.listaPrecioId || null}
-                      moneda={b.cabecera.moneda || null}
+                      moneda={moneda || null}
                       historicos={historicos}
                       onTexto={(t) => cambiarLinea(id, 'name_snapshot', t)}
                       onElegir={(p, precio) =>
@@ -956,7 +993,7 @@ export function CotizacionNuevaPage() {
       {catalogoAbierto ? (
         <ModalCatalogoProductos
           listaPrecioId={b.cabecera.listaPrecioId || null}
-          moneda={b.cabecera.moneda || null}
+          moneda={moneda || null}
           esInterno={activa?.esInterno ?? false}
           historicos={historicos}
           onCerrar={() => setCatalogoAbierto(false)}

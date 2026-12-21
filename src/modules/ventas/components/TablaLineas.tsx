@@ -1,4 +1,5 @@
-import { useState, type DragEvent } from 'react'
+import { useRef, useState, type DragEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { Icon } from '@/components/icons/Icon'
 import { IconButton } from '@/components/ui/IconButton'
 import { cx } from '@/utils/cx'
@@ -59,6 +60,10 @@ export interface EdicionLineas {
    * escribe y, al elegir uno de la lista, rellena esa misma línea. Sin esto, el
    * nombre es un campo de texto común, como siempre.
    */
+  /** Enter en la cantidad agrega otra línea: se carga sin soltar el teclado. */
+  onNueva?: (() => void) | undefined
+  /** La última línea aparece con el cursor puesto. Sólo cuenta al montarse. */
+  enfocarUltima?: boolean | undefined
   catalogo?:
     | {
         listaPrecioId: string | null
@@ -130,6 +135,7 @@ export function TablaLineas({ lineas, moneda, tipo, edicion = null, disponibilid
   // Qué línea se está arrastrando (Fase 214). La fila donde se suelta es el
   // destino. Se guarda la clave, no el índice, porque el índice cambia al mover.
   const [arrastrando, setArrastrando] = useState<string | null>(null)
+  const tabla = useRef<HTMLTableElement>(null)
   const permitirSoltar = (e: DragEvent) => {
     if (arrastrando !== null) e.preventDefault()
   }
@@ -157,7 +163,7 @@ export function TablaLineas({ lineas, moneda, tipo, edicion = null, disponibilid
   return (
     <>
       <div className={styles.scroll}>
-        <table className={styles.tabla}>
+        <table ref={tabla} className={styles.tabla}>
           <caption className="sr-only">Líneas del documento</caption>
           {/* Anchos coherentes y compactos para las columnas de números (Fase
               190): un descuento o una cantidad no necesitan el ancho que se
@@ -340,8 +346,16 @@ export function TablaLineas({ lineas, moneda, tipo, edicion = null, disponibilid
                           moneda={moneda}
                           historicos={historicos}
                           claseInput={styles.inputTexto}
+                          enfocar={Boolean(edicion.enfocarUltima) && i === lineas.length - 1}
                           onTexto={(t) => edicion.onCambiar(l.id, 'name_snapshot', t || null)}
-                          onElegir={(p, precio) => edicion.catalogo!.onElegirProducto(l.id, p, precio)}
+                          onElegir={(p, precio) => {
+                            // Al elegir, este campo se reemplaza por el nombre
+                            // fijo y el cursor se perdería: sigue en la cantidad.
+                            flushSync(() => edicion.catalogo!.onElegirProducto(l.id, p, precio))
+                            const cantidad = tabla.current?.querySelector<HTMLInputElement>(`[data-cantidad="${l.id}"]`)
+                            cantidad?.focus()
+                            cantidad?.select()
+                          }}
                         />
                       ) : (
                         // Como la descripción (Fase 190): arranca en un renglón y
@@ -416,6 +430,12 @@ export function TablaLineas({ lineas, moneda, tipo, edicion = null, disponibilid
                         className={styles.inputNum}
                         value={l.cantidad}
                         aria-label="Cantidad"
+                        data-cantidad={l.id}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Enter' || !edicion.onNueva) return
+                          e.preventDefault()
+                          edicion.onNueva()
+                        }}
                         onChange={(e) => edicion.onCambiar(l.id, 'quantity', aNumero(e.target.value))}
                       />
                     ) : (

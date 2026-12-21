@@ -42,6 +42,10 @@ export interface EditorLineasProps {
     | undefined
   /** La tarifa del documento, de donde sale el precio propuesto al elegir. */
   listaPrecioId?: string | null | undefined
+  /** Agregar una línea vacía con Enter desde la cantidad. */
+  onNueva?: (() => void) | undefined
+  /** La última línea se acaba de agregar: que aparezca con el cursor puesto. */
+  enfocarUltima?: boolean | undefined
   /** Marcar la línea como alternativa (2026-11): sólo la cotización lo pasa. */
   onAlternar?: ((lineaId: string) => void) | undefined
   /** Stock y lo que viene en camino, por producto (2026-11, plazo). */
@@ -62,6 +66,8 @@ export function EditorLineas({
   listaPrecioId,
   disponibilidad,
   onAlternar,
+  onNueva,
+  enfocarUltima,
 }: EditorLineasProps) {
   return (
     <TablaLineas
@@ -78,6 +84,8 @@ export function EditorLineas({
               onReordenar,
               historicos,
               onAlternar,
+              onNueva,
+              enfocarUltima,
               catalogo: onElegirProducto
                 ? { listaPrecioId: listaPrecioId ?? null, onElegirProducto }
                 : undefined,
