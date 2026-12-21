@@ -353,10 +353,15 @@ export async function eliminarHilo(accountId: string, gmailThreadId: string, eli
  * segunda definición de «sin leer»— pidiendo una sola fila: el total viene
  * repetido en cada una, así que traer cincuenta para contar sería pagar la
  * bandeja entera para dibujar un número.
+ *
+ * Sólo Recibidos (2026-12), como el número de Gmail: con «Todos» contaba
+ * también unos 1.500 archivados sin leer —listas y avisos que nunca pasan por
+ * la bandeja de entrada— y el globito no bajaba nunca.
  */
 export async function contarSinLeer(companyId: string): Promise<number> {
   const { data, error } = await supabase.rpc('listar_bandeja_email', {
     p_company: companyId,
+    p_carpeta: 'recibidos',
     p_sin_leer: true,
     p_limite: 1,
     p_offset: 0,
