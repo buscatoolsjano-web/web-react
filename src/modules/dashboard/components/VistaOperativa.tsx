@@ -5,18 +5,27 @@ import { useEmpresa } from '@/features/empresa/useEmpresa'
 import { useBandeja, useCuentas } from '@/modules/emails/hooks/useEmails'
 import { puedeUsarEmails } from '@/modules/emails/lib/permisos'
 import { FILTROS_INICIALES as FILTROS_EMAILS } from '@/modules/emails/types'
-import { useActividad, usePipeline } from '@/modules/informes/hooks/useActividad'
+import { fechaBandeja } from '@/modules/emails/lib/formato'
+import { useActividad } from '@/modules/informes/hooks/useActividad'
 import { puedeVerConfiguracion } from '@/modules/configuracion/lib/permisos'
 import { useAutoridadNumeracion } from '@/modules/ventas/hooks/useAutoridadNumeracion'
 import { useDocumentos } from '@/modules/ventas/hooks/useDocumentos'
-import { FILTROS_INICIALES as FILTROS_VENTAS } from '@/modules/ventas/types'
+import { FILTROS_INICIALES as FILTROS_VENTAS, type DocumentoListado } from '@/modules/ventas/types'
 import type { DocTypeVentas } from '@/modules/ventas/lib/autoridad'
-import { cotizacionesAbiertas, textoAutoridadStel } from '../lib/inicio'
+import { formatearFecha, formatearImporte } from '@/modules/ventas/lib/formato'
+import { rutaDelDocumento } from '../lib/documentos'
+import {
+  FILAS_POR_PENDIENTE,
+  VENTANA_PENDIENTES,
+  haceDias,
+  mailsRecientes,
+  textoAutoridadStel,
+} from '../lib/inicio'
 import { etiquetaDeTramo } from '../lib/panel'
 import { useAtencion, usePendientePorPersona, useUltimosDocumentos } from '../hooks/useDashboard'
 import { useFaseDos } from '../hooks/useFaseDos'
 import { documentosSinAutor, separarMiFila } from '../services/pendientePorPersona'
-import { AtencionHoy, type TarjetaAtencion } from './AtencionHoy'
+import { AtencionHoy, type FilaPendiente, type TarjetaAtencion } from './AtencionHoy'
 import { MiTrabajo } from './MiTrabajo'
 import { PendientePorPersona } from './PendientePorPersona'
 import { EvolucionComercial } from './EvolucionComercial'
@@ -47,7 +56,12 @@ const EMAILS_SIN_RESPONDER = {
   ...FILTROS_EMAILS,
   carpeta: 'recibidos' as const,
   soloSinResponder: true,
-  porPagina: 1,
+  // Sólo los de clientes (2026-12): desde que cada mail se vincula solo a su
+  // cliente, «sin responder» deja afuera los avisos y las publicidades, que
+  // eran la mayoría de los 3.836. Se traen 25 y se corta por fecha en el
+  // cliente: ver `mailsRecientes`.
+  cliente: 'con' as const,
+  porPagina: 25,
 }
 
 /**
@@ -60,7 +74,23 @@ const EMAILS_SIN_RESPONDER = {
  * destino, la tarjeta y la lista no pueden discrepar: es la misma consulta y
  * la misma caché.
  */
-const PEDIDOS_PENDIENTES = { ...FILTROS_VENTAS, pendienteDeEntrega: true, porPagina: 1 }
+const PEDIDOS_PENDIENTES = { ...FILTROS_VENTAS, pendienteDeEntrega: true, porPagina: FILAS_POR_PENDIENTE }
+
+/** Lo mismo con las cotizaciones: el filtro «Para reclamar» del listado. */
+const COTIZACIONES_PARA_RECLAMAR = { ...FILTROS_VENTAS, paraReclamar: true, porPagina: FILAS_POR_PENDIENTE }
+
+/** Las que esperan hace más, primero: son las que más urge reclamar. */
+const MAS_VIEJAS_PRIMERO = { orden: 'fecha' as const, direccion: 'asc' as const }
+
+function filasDe(docs: readonly DocumentoListado[] | undefined): FilaPendiente[] {
+  return (docs ?? []).map((d) => ({
+    clave: d.id,
+    to: rutaDelDocumento(d),
+    principal: `${d.numero} · ${d.clienteNombre}`,
+    secundario: d.total === null ? d.titulo : `${formatearImporte(d.total, d.moneda)}${d.titulo ? ` · ${d.titulo}` : ''}`,
+    fecha: formatearFecha(d.fecha),
+  }))
+}
 const TIPOS_STEL: readonly DocTypeVentas[] = ['quote', 'sales_order', 'delivery']
 
 /**
@@ -97,50 +127,92 @@ export function VistaOperativa({ accesos, inicio }: VistaOperativaProps) {
   const rol = activa?.rol ?? null
 
   const actividad = useActividad(null)
-  const pipeline = usePipeline(null)
   const atencion = useAtencion()
   const autoridad = useAutoridadNumeracion()
+
+  /*
+   * PENDIENTES (2026-12): una ventana reciente en vez del histórico entero.
+   *
+   * Las fechas cambian una vez por día, así que la clave de caché también: no
+   * se piden de nuevo en cada render. Van en la primera tanda porque el bloque
+   * está arriba de todo.
+   */
+  const desdeCotizaciones = haceDias(VENTANA_PENDIENTES.cotizaciones)
+  const desdePedidos = haceDias(VENTANA_PENDIENTES.pedidos)
+  const paraReclamar = useDocumentos('cotizacion', {
+    ...COTIZACIONES_PARA_RECLAMAR,
+    ...MAS_VIEJAS_PRIMERO,
+    desde: desdeCotizaciones,
+  })
+  const porEntregar = useDocumentos('pedido', { ...PEDIDOS_PENDIENTES, ...MAS_VIEJAS_PRIMERO, desde: desdePedidos })
+
   // Lo de abajo, en una segunda tanda: ver `useFaseDos`.
-  const faseDos = useFaseDos(!actividad.isPending && !pipeline.isPending && !atencion.isPending)
+  const faseDos = useFaseDos(!actividad.isPending && !atencion.isPending && !paraReclamar.isPending)
   const cuentas = useCuentas(faseDos)
   const bandeja = useBandeja(EMAILS_SIN_RESPONDER, faseDos)
   const porPersona = usePendientePorPersona(faseDos)
   const ultimos = useUltimosDocumentos(8, faseDos)
-  const porEntregar = useDocumentos('pedido', PEDIDOS_PENDIENTES, faseDos)
 
   const verEmails = puedeUsarEmails(rol) && (cuentas.data?.length ?? 0) > 0
   const tiposStel = autoridad.cargando ? [] : TIPOS_STEL.filter((t) => autoridad.stel(t))
+  const mails = bandeja.data ? mailsRecientes(bandeja.data.filas, VENTANA_PENDIENTES.mails) : null
 
-  const abiertas = pipeline.data ? cotizacionesAbiertas(pipeline.data) : null
-  const aceptadasSinPedido = (pipeline.data?.abiertas ?? []).reduce((s, a) => s + a.aceptadas, 0)
+  // El link lleva a la MISMA consulta que da el número: mismo filtro, misma
+  // fecha y mismo orden. Si no, la tarjeta dice 18 y la lista muestra otra cosa.
+  const ordenEnUrl = 'orden=fecha&dir=asc'
 
   const tarjetas: TarjetaAtencion[] = [
     {
       clave: 'cotizaciones',
       icono: 'cart',
-      titulo: 'Cotizaciones abiertas',
-      valor: abiertas?.documentos ?? null,
-      // Fase 21 · E3: el listado ya sabe decir «abierta» con la misma regla que
-      // cuenta este número, así que el link lleva exactamente a estas 154.
-      detalle: abiertas ? `Enviadas o aceptadas sin pedido confirmado · ${aceptadasSinPedido} ya aceptadas` : null,
-      destino: '/ventas/cotizaciones?abierta=1',
-      etiquetaDestino: abiertas ? `Ver las ${abiertas.documentos} abiertas` : 'Ver abiertas',
-      cargando: pipeline.isPending,
-      error: !!pipeline.error,
-      onReintentar: () => void pipeline.refetch(),
+      titulo: 'Cotizaciones para reclamar',
+      valor: paraReclamar.data?.total ?? null,
+      detalle: `De los últimos ${VENTANA_PENDIENTES.cotizaciones} días, sin respuesta del cliente. Primero las que esperan hace más.`,
+      destino: `/ventas/cotizaciones?reclamar=1&desde=${desdeCotizaciones}&${ordenEnUrl}`,
+      etiquetaDestino: paraReclamar.data ? `Ver las ${paraReclamar.data.total}` : 'Ver todas',
+      cargando: paraReclamar.isPending,
+      error: !!paraReclamar.error,
+      onReintentar: () => void paraReclamar.refetch(),
+      filas: filasDe(paraReclamar.data?.filas),
     },
     {
       clave: 'pedidos',
       icono: 'truck',
       titulo: 'Pedidos por entregar',
       valor: porEntregar.data?.total ?? null,
-      detalle: 'Confirmados y todavía sin entregar del todo.',
-      destino: '/ventas/pedidos?pendiente=1',
-      etiquetaDestino: 'Ver pedidos pendientes',
+      detalle: `De los últimos ${VENTANA_PENDIENTES.pedidos} días, todavía sin entregar del todo.`,
+      destino: `/ventas/pedidos?pendiente=1&desde=${desdePedidos}&${ordenEnUrl}`,
+      etiquetaDestino: porEntregar.data ? `Ver los ${porEntregar.data.total}` : 'Ver todos',
       cargando: porEntregar.isPending,
       error: !!porEntregar.error,
       onReintentar: () => void porEntregar.refetch(),
+      filas: filasDe(porEntregar.data?.filas),
     },
+    ...(verEmails
+      ? [
+          {
+            clave: 'emails',
+            icono: 'mail' as const,
+            titulo: 'Mails de clientes sin responder',
+            valor: mails?.filas.length ?? null,
+            detalle: mails?.hayMas
+              ? `Hay ${mails.filas.length} o más de los últimos ${VENTANA_PENDIENTES.mails} días.`
+              : `De los últimos ${VENTANA_PENDIENTES.mails} días, de clientes vinculados.`,
+            destino: '/emails?sinresponder=1&cliente=con',
+            etiquetaDestino: 'Ver la bandeja',
+            cargando: bandeja.isPending,
+            error: !!bandeja.error,
+            onReintentar: () => void bandeja.refetch(),
+            filas: (mails?.filas ?? []).slice(0, FILAS_POR_PENDIENTE).map((m) => ({
+              clave: m.id,
+              to: `/emails/${m.id}`,
+              principal: m.clienteNombre ?? m.ultimoRemitente ?? 'Sin remitente',
+              secundario: m.asunto,
+              fecha: fechaBandeja(m.ultimoMensajeEn),
+            })),
+          },
+        ]
+      : []),
     {
       clave: 'revision',
       icono: 'alert-triangle',
@@ -157,22 +229,6 @@ export function VistaOperativa({ accesos, inicio }: VistaOperativaProps) {
       error: !!atencion.error,
       onReintentar: () => void atencion.refetch(),
     },
-    ...(verEmails
-      ? [
-          {
-            clave: 'emails',
-            icono: 'mail' as const,
-            titulo: 'Emails sin responder',
-            valor: bandeja.data?.total ?? null,
-            detalle: bandeja.data && bandeja.data.totalSinLeer > 0 ? `${bandeja.data.totalSinLeer} sin leer.` : null,
-            destino: '/emails?sinresponder=1',
-            etiquetaDestino: 'Ver la bandeja',
-            cargando: bandeja.isPending,
-            error: !!bandeja.error,
-            onReintentar: () => void bandeja.refetch(),
-          },
-        ]
-      : []),
   ]
 
   /* El mes en curso: lo usa «Lo tuyo» para titular «Hiciste en octubre».

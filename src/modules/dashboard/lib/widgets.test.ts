@@ -29,12 +29,19 @@ describe('el inicio que viene de fábrica', () => {
     expect(INICIO_POR_DEFECTO[0]?.clave).toBe('accesos')
   })
 
-  /* Sigue segundo y a lo ancho de la pantalla: lo que bajó es el ALTO, que
-     ahora acompaña al ancho en una escala de cuatro escalones (Fase 78). */
-  it('el gráfico sigue segundo y a lo ancho', () => {
-    expect(INICIO_POR_DEFECTO[1]?.clave).toBe('evolucion')
-    expect(INICIO_POR_DEFECTO[1]?.tamano).toBe('completo')
-    expect(sePuedeAchicar(INICIO_POR_DEFECTO[1]!)).toBe(true)
+  /* Los pendientes, segundos (2026-12): lo primero al entrar es lo que hay
+     que hacer hoy, como en el tablero de STEL. */
+  it('los pendientes van segundos, justo después de los accesos', () => {
+    expect(INICIO_POR_DEFECTO[0]?.clave).toBe('accesos')
+    expect(INICIO_POR_DEFECTO[1]?.clave).toBe('atencion')
+  })
+
+  /* El gráfico, justo abajo y a lo ancho de la pantalla: lo que bajó es el
+     ALTO, que acompaña al ancho en una escala de cuatro escalones (Fase 78). */
+  it('el gráfico sigue a lo ancho, justo después de los pendientes', () => {
+    expect(INICIO_POR_DEFECTO[2]?.clave).toBe('evolucion')
+    expect(INICIO_POR_DEFECTO[2]?.tamano).toBe('completo')
+    expect(sePuedeAchicar(INICIO_POR_DEFECTO[2]!)).toBe(true)
   })
 
   it('están todos los widgets, sin repetir', () => {

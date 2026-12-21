@@ -20,6 +20,20 @@ export interface TarjetaAtencion {
   cargando: boolean
   error: boolean
   onReintentar: () => void
+  /**
+   * Los primeros de la lista, para entrar directo sin pasar por el listado
+   * (2026-12). El número solo obligaba a ir a buscarlos.
+   */
+  filas?: readonly FilaPendiente[]
+}
+
+/** Un pendiente concreto: qué es, de quién y desde cuándo. */
+export interface FilaPendiente {
+  clave: string
+  to: string
+  principal: string
+  secundario: string | null
+  fecha: string | null
 }
 
 export interface AtencionHoyProps {
@@ -47,9 +61,9 @@ export function AtencionHoy({ tarjetas, atencion }: AtencionHoyProps) {
     return (
       <section className={styles.seccion} aria-labelledby={`${id}-t`}>
         <h2 id={`${id}-t`} className={styles.seccionTitulo}>
-          Atención hoy
+          Pendientes
         </h2>
-        <p className={styles.vacio}>Nada pendiente: sin cotizaciones abiertas, sin pedidos por entregar y sin documentos para revisar.</p>
+        <p className={styles.vacio}>Nada pendiente: sin cotizaciones para reclamar, sin pedidos por entregar y sin documentos para revisar.</p>
       </section>
     )
   }
@@ -57,7 +71,7 @@ export function AtencionHoy({ tarjetas, atencion }: AtencionHoyProps) {
   return (
     <section className={styles.seccion} aria-labelledby={`${id}-t`}>
       <h2 id={`${id}-t`} className={styles.seccionTitulo}>
-        Atención hoy
+        Pendientes
       </h2>
       <div className={styles.atencion}>
         {visibles.map((t) => (
@@ -77,6 +91,19 @@ export function AtencionHoy({ tarjetas, atencion }: AtencionHoyProps) {
                 <Link to={t.destino} className={styles.tarjetaEnlace}>
                   {t.etiquetaDestino} <span aria-hidden="true">→</span>
                 </Link>
+                {t.filas && t.filas.length > 0 ? (
+                  <ul className={styles.filasPendientes}>
+                    {t.filas.map((f) => (
+                      <li key={f.clave}>
+                        <Link to={f.to} className={styles.filaPendiente}>
+                          <span className={styles.filaPrincipal}>{f.principal}</span>
+                          {f.fecha ? <span className={styles.filaFecha}>{f.fecha}</span> : null}
+                          {f.secundario ? <span className={styles.filaSecundario}>{f.secundario}</span> : null}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
                 {t.clave === 'revision' && atencion ? <ListaRevision atencion={atencion} /> : null}
               </>
             )}

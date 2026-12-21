@@ -77,3 +77,43 @@ export function textoAutoridadStel(tipos: readonly ('quote' | 'sales_order' | 'd
   if (lista.length <= 1) return lista.join('')
   return `${lista.slice(0, -1).join(', ')} y ${lista.at(-1)}`
 }
+
+// ── Pendientes (2026-12) ────────────────────────────────────────────────────
+//
+// «Atención hoy» contaba TODO: 403 cotizaciones abiertas, 52 pedidos por
+// entregar y 3.836 mails sin responder, casi todo histórico de STEL que nadie
+// va a reclamar. Un número así no se trabaja: se ignora. Ahora cada pendiente
+// mira una ventana reciente y muestra los primeros, para entrar directo.
+
+/** Cuántos días mira cada pendiente. */
+export const VENTANA_PENDIENTES = { cotizaciones: 30, pedidos: 60, mails: 14 } as const
+
+/** Las filas que se muestran debajo de cada número. */
+export const FILAS_POR_PENDIENTE = 5
+
+/** `YYYY-MM-DD` de hace `dias` días, en la fecha local (como los filtros). */
+export function haceDias(dias: number, ahora: Date = new Date()): string {
+  return new Date(ahora.getTime() - dias * 86_400_000).toLocaleDateString('sv-SE')
+}
+
+/** Un mail, lo mínimo para decidir si es reciente. */
+export interface MailParaPendiente {
+  ultimoMensajeEn: string | null
+}
+
+/**
+ * Los mails de la ventana, y si puede haber más de los que se trajeron.
+ *
+ * La bandeja no filtra por fecha, pero viene ordenada de la más nueva a la más
+ * vieja: alcanza con cortar donde empiezan los viejos. Si TODOS los traídos
+ * son recientes, puede haber más atrás y el número se dice «N o más».
+ */
+export function mailsRecientes<T extends MailParaPendiente>(
+  filas: readonly T[],
+  dias: number,
+  ahora: Date = new Date(),
+): { filas: T[]; hayMas: boolean } {
+  const limite = ahora.getTime() - dias * 86_400_000
+  const recientes = filas.filter((f) => f.ultimoMensajeEn !== null && new Date(f.ultimoMensajeEn).getTime() >= limite)
+  return { filas: recientes, hayMas: filas.length > 0 && recientes.length === filas.length }
+}

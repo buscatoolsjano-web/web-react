@@ -40,7 +40,10 @@ interface Estado {
   porPersona: Consulta
   ultimos: { documentos: unknown[]; cargando: boolean; error: Error | null; parcial: boolean }
   porEntregar: { total: number; filas: unknown[] }
+  reclamar: { total: number; filas: unknown[] }
   documentos: { sent: { total: number; filas: unknown[] }; draft: { total: number; filas: unknown[] } }
+  /** Los filtros con que se pidió cada listado, para comprobar la ventana. */
+  pedidos: Array<Record<string, unknown>>
 }
 const estado = vi.hoisted<Estado>(() => ({
   rol: 'admin',
@@ -57,7 +60,9 @@ const estado = vi.hoisted<Estado>(() => ({
   },
   ultimos: { documentos: [], cargando: false, error: null, parcial: false },
   porEntregar: { total: 28, filas: [] },
+  reclamar: { total: 18, filas: [] },
   documentos: { sent: { total: 2, filas: [] }, draft: { total: 1, filas: [] } },
+  pedidos: [],
 }))
 const refetch = vi.hoisted(() => vi.fn())
 const reintentar = vi.hoisted(() => vi.fn())
@@ -122,16 +127,27 @@ vi.mock('@/modules/ventas/hooks/useAutoridadNumeracion', () => ({
 vi.mock('@/modules/ventas/hooks/useDocumentos', () => ({
   // Los pedidos por entregar se piden con los MISMOS filtros que el listado
   // de destino, así que el mock distingue por el filtro y no por el tipo.
-  useDocumentos: (_t: string, f: { estado: 'sent' | 'draft' | null; pendienteDeEntrega?: boolean }) => ({
-    data: f.pendienteDeEntrega ? estado.porEntregar : estado.documentos[f.estado ?? 'sent'],
-    isPending: false,
-    error: null,
-    isFetching: false,
-    refetch,
-  }),
+  useDocumentos: (
+    _t: string,
+    f: { estado: 'sent' | 'draft' | null; pendienteDeEntrega?: boolean; paraReclamar?: boolean },
+  ) => {
+    estado.pedidos.push(f)
+    return {
+      data: f.pendienteDeEntrega
+        ? estado.porEntregar
+        : f.paraReclamar
+          ? estado.reclamar
+          : estado.documentos[f.estado ?? 'sent'],
+      isPending: false,
+      error: null,
+      isFetching: false,
+      refetch,
+    }
+  },
 }))
 
 const { DashboardPage } = await import('./DashboardPage')
+const { haceDias } = await import('../lib/inicio')
 
 const cifra = (documentos: number, importe: number) => ({ documentos, importe, enRevision: 0 })
 
@@ -256,6 +272,8 @@ beforeEach(() => {
   }
   estado.documentos = { sent: { total: 2, filas: [] }, draft: { total: 1, filas: [] } }
   estado.porEntregar = { total: 28, filas: [] }
+  estado.reclamar = { total: 18, filas: [] }
+  estado.pedidos = []
   estado.porPersona = { isPending: false, error: null, data: POR_PERSONA() }
   refetch.mockClear()
   reintentar.mockClear()
@@ -365,35 +383,87 @@ describe('B · Situación del mes', () => {
     fireEvent.click(within(cotizado).getByRole('button', { name: 'Reintentar' }))
     expect(refetch).toHaveBeenCalled()
     // Y el resto del Dashboard sigue en pie.
-    expect(screen.getByRole('heading', { name: 'Atención hoy' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Pendientes' })).toBeInTheDocument()
   })
 })
 
-describe('C · Atención hoy', () => {
-  it('los números accionables, cada uno con su link filtrado', () => {
+/*
+ * C · Pendientes (2026-12; antes «Atención hoy»).
+ *
+ * Contaba el histórico entero —403 cotizaciones abiertas, 3.836 mails— y un
+ * número así no se trabaja. Ahora cada pendiente mira una ventana reciente,
+ * muestra los primeros y lleva a la MISMA consulta en el listado.
+ */
+describe('C · Pendientes', () => {
+  const seccion = () => screen.getByRole('heading', { name: 'Pendientes' }).closest('section')!
+
+  it('los números accionables, cada uno con su link filtrado a la misma ventana', () => {
+    estado.bandeja = {
+      isPending: false,
+      error: null,
+      data: { total: 1, totalSinLeer: 0, filas: [{ id: 'h1', clienteNombre: 'Mabe', ultimoRemitente: null, asunto: 'x', ultimoMensajeEn: new Date().toISOString() }] },
+    }
     montar()
-    // Acotado a la sección: desde la Fase 40, «Pendiente por persona» también
-    // muestra un 28 —los pedidos sin entregar, sin vendedor asignado— y un
-    // `getByText('28')` global encontraba los dos.
-    const seccion = screen.getByRole('heading', { name: 'Atención hoy' }).closest('section')!
-    expect(within(seccion).getByText('154')).toBeInTheDocument()
+    expect(within(seccion()).getByText('18')).toBeInTheDocument()
     // 28 sale del estado de cumplimiento del servidor —el mismo que filtra la
     // lista de destino—, no de lo entregado línea por línea.
-    expect(within(seccion).getByText('28')).toBeInTheDocument()
-    expect(within(seccion).getByText('219')).toBeInTheDocument()
-    // El link lleva al MISMO número que muestra la tarjeta. El listado ya sabe
-    // decir «abierta» —incluidas las 11 aceptadas sin pedido confirmado—, así
-    // que no hay que recortar el KPI para que entre en lo que sabía filtrar.
-    expect(screen.getByRole('link', { name: /Ver las 154 abiertas/ })).toHaveAttribute('href', '/ventas/cotizaciones?abierta=1')
-    expect(screen.getByRole('link', { name: /Ver pedidos pendientes/ })).toHaveAttribute('href', '/ventas/pedidos?pendiente=1')
-    /*
-     * `sinresponder=1`, no `estado=pendiente` (Fase 40). El viejo contaba 1515
-     * sobre 1516 hilos porque `pendiente` es el valor por omisión y nadie lo
-     * tocó nunca: incluía lo que mandamos nosotros, los borradores y lo
-     * archivado. El link tiene que llevar a la MISMA consulta que da el
-     * número, o la tarjeta vuelve a decir una cosa y la lista otra.
-     */
-    expect(screen.getByRole('link', { name: /Ver la bandeja/ })).toHaveAttribute('href', '/emails?sinresponder=1')
+    expect(within(seccion()).getByText('28')).toBeInTheDocument()
+    expect(within(seccion()).getByText('219')).toBeInTheDocument()
+
+    const hace30 = haceDias(30)
+    const hace60 = haceDias(60)
+    expect(within(seccion()).getByRole('link', { name: /Ver las 18/ })).toHaveAttribute(
+      'href',
+      `/ventas/cotizaciones?reclamar=1&desde=${hace30}&orden=fecha&dir=asc`,
+    )
+    expect(within(seccion()).getByRole('link', { name: /Ver los 28/ })).toHaveAttribute(
+      'href',
+      `/ventas/pedidos?pendiente=1&desde=${hace60}&orden=fecha&dir=asc`,
+    )
+    expect(within(seccion()).getByRole('link', { name: /Ver la bandeja/ })).toHaveAttribute(
+      'href',
+      '/emails?sinresponder=1&cliente=con',
+    )
+  })
+
+  it('el número y el link salen de la misma consulta: misma fecha y mismo orden', () => {
+    montar()
+    expect(estado.pedidos).toContainEqual(
+      expect.objectContaining({ paraReclamar: true, desde: haceDias(30), orden: 'fecha', direccion: 'asc' }),
+    )
+    expect(estado.pedidos).toContainEqual(
+      expect.objectContaining({ pendienteDeEntrega: true, desde: haceDias(60), orden: 'fecha', direccion: 'asc' }),
+    )
+  })
+
+  it('los primeros de cada pendiente se abren directo', () => {
+    estado.reclamar = { total: 1, filas: [DOC('cotizacion', 'COTI02300', '2026-12-01', 'USD', 1500, 'q1')] }
+    estado.porEntregar = { total: 1, filas: [DOC('pedido', 'PDV01400', '2026-11-20', 'ARS', 90000, 'p1')] }
+    montar()
+    expect(within(seccion()).getByRole('link', { name: /COTI02300 · Cliente X/ })).toHaveAttribute(
+      'href',
+      '/ventas/cotizaciones/q1',
+    )
+    expect(within(seccion()).getByRole('link', { name: /PDV01400 · Cliente X/ })).toHaveAttribute('href', '/ventas/pedidos/p1')
+  })
+
+  it('los mails: sólo los recientes, de clientes, cada uno a su hilo', () => {
+    const hace = (dias: number) => new Date(Date.now() - dias * 86_400_000).toISOString()
+    estado.bandeja = {
+      isPending: false,
+      error: null,
+      data: {
+        total: 2,
+        totalSinLeer: 0,
+        filas: [
+          { id: 'h1', clienteNombre: 'Mabe Argentina', ultimoRemitente: 'x@mabe', asunto: 'Pedido 9501', ultimoMensajeEn: hace(1) },
+          { id: 'h2', clienteNombre: 'Viejo SA', ultimoRemitente: 'y@viejo', asunto: 'De hace un mes', ultimoMensajeEn: hace(40) },
+        ],
+      },
+    }
+    montar()
+    expect(within(seccion()).getByRole('link', { name: /Mabe Argentina/ })).toHaveAttribute('href', '/emails/h1')
+    expect(within(seccion()).queryByText(/Viejo SA/)).toBeNull()
   })
 
   it('los no verificables se dicen aparte, no se suman al problema', () => {
@@ -410,30 +480,34 @@ describe('C · Atención hoy', () => {
 
   it('Mantenimiento NO aparece: 0 órdenes no es trabajo pendiente', () => {
     montar()
-    // Se mira DENTRO de Atención: «Órdenes de servicio» sigue siendo un acceso
-    // rápido del menú, y eso está bien; lo que no puede es contarse como
-    // trabajo pendiente del día.
-    const atencion = screen.getByRole('heading', { name: 'Atención hoy' }).closest('section')!
-    expect(within(atencion).queryByText(/Órdenes de servicio/)).toBeNull()
-    expect(within(atencion).queryByText(/stock crítico/i)).toBeNull()
-    expect(within(atencion).queryByText(/historial/i)).toBeNull()
+    // Se mira DENTRO de Pendientes: «Órdenes de servicio» sigue siendo un
+    // acceso rápido del menú, y eso está bien; lo que no puede es contarse
+    // como trabajo pendiente del día.
+    expect(within(seccion()).queryByText(/Órdenes de servicio/)).toBeNull()
+    expect(within(seccion()).queryByText(/stock crítico/i)).toBeNull()
+    expect(within(seccion()).queryByText(/historial/i)).toBeNull()
   })
 
-  it('sin cuenta de correo, la tarjeta de Emails no existe', () => {
+  it('sin cuenta de correo, la tarjeta de mails no existe', () => {
     estado.cuentas = []
     montar()
-    expect(screen.queryByText('Emails sin responder')).toBeNull()
+    expect(screen.queryByText('Mails de clientes sin responder')).toBeNull()
   })
 
   // Al revés que la de arriba: CON cuenta, la tarjeta está. Si no se comprueba
   // esto, renombrar la tarjeta deja a la prueba negativa pasando por vacío.
-  it('con cuenta de correo, la tarjeta de Emails está', () => {
+  it('con cuenta de correo, la tarjeta de mails está', () => {
+    estado.bandeja = {
+      isPending: false,
+      error: null,
+      data: { total: 1, totalSinLeer: 0, filas: [{ id: 'h1', clienteNombre: 'Mabe', ultimoRemitente: null, asunto: 'x', ultimoMensajeEn: new Date().toISOString() }] },
+    }
     montar()
-    expect(screen.getByText('Emails sin responder')).toBeInTheDocument()
+    expect(screen.getByText('Mails de clientes sin responder')).toBeInTheDocument()
   })
 
-  it('sin nada pendiente, lo dice en vez de mostrar cuatro ceros', () => {
-    estado.pipeline = { isPending: false, error: null, data: { abiertas: [], pendientes: [] } }
+  it('sin nada pendiente, lo dice en vez de mostrar ceros', () => {
+    estado.reclamar = { total: 0, filas: [] }
     estado.atencion = { isPending: false, error: null, data: { total: 0, conNoVerificable: 0, documentos: [] } }
     estado.bandeja = { isPending: false, error: null, data: { total: 0, totalSinLeer: 0, filas: [] } }
     estado.porEntregar = { total: 0, filas: [] }
@@ -441,6 +515,28 @@ describe('C · Atención hoy', () => {
     expect(screen.getByText(/Nada pendiente/)).toBeInTheDocument()
   })
 })
+
+/*
+ * «Nuevo» a un click desde el inicio (2026-12), como en STEL. Sólo lo que
+ * cada rol puede crear: los botones no son la puerta, pero ofrecer lo que la
+ * base después rechaza es mandar a la persona a chocar.
+ */
+describe('Nuevo desde el inicio', () => {
+  it('quien escribe ventas ve nueva cotización, nuevo pedido y nuevo cliente', () => {
+    montar()
+    expect(screen.getByRole('link', { name: /Nueva cotización/ })).toHaveAttribute('href', '/ventas/cotizaciones/nueva')
+    expect(screen.getByRole('link', { name: /Nuevo pedido/ })).toHaveAttribute('href', '/ventas/pedidos/nuevo')
+    expect(screen.getByRole('link', { name: /Nuevo cliente/ })).toHaveAttribute('href', '/clientes/nuevo')
+  })
+
+  it('un técnico no ve los de ventas', () => {
+    estado.rol = 'technician'
+    montar()
+    expect(screen.queryByRole('link', { name: /Nueva cotización/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Nuevo pedido/ })).toBeNull()
+  })
+})
+
 
 /*
  * D · La evolución, rehecha en la Fase 62.

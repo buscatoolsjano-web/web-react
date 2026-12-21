@@ -3,6 +3,9 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import doc from '@/components/document/Document.module.css'
 import { Alert } from '@/components/feedback/Alert'
 import { Button } from '@/components/ui/Button'
+import { LinkButton } from '@/components/ui/LinkButton'
+import { permisosDe } from '@/modules/clientes/lib/permisos'
+import { escribeVentas } from '@/modules/ventas/lib/permisos'
 import { Icon } from '@/components/icons/Icon'
 import { useEmpresa } from '@/features/empresa/useEmpresa'
 import { etiquetaRol } from '@/modules/configuracion/lib/usuarios'
@@ -74,23 +77,43 @@ export function DashboardPage() {
         // a lo que se vino a mirar.
         subtitleInline
         actions={
-          puedeAcomodar ? (
-            <>
-              {acomodando && seAcomodo ? (
-                <Button variant="ghost" size="sm" onClick={inicio.restaurar}>
-                  Restaurar
+          <>
+            {/* «Nuevo» a un click desde el inicio (2026-12), como en STEL: lo
+                que más se hace al entrar es empezar un documento. Sólo lo que
+                esta persona puede crear; lo que IMPIDE crear es la base. */}
+            {escribeVentas(rol) ? (
+              <>
+                <LinkButton to="/ventas/cotizaciones/nueva" variant="primary" size="sm" icon={<Icon name="plus" size={16} />}>
+                  Nueva cotización
+                </LinkButton>
+                <LinkButton to="/ventas/pedidos/nuevo" variant="secondary" size="sm" icon={<Icon name="plus" size={16} />}>
+                  Nuevo pedido
+                </LinkButton>
+              </>
+            ) : null}
+            {permisosDe(activa).crearCliente ? (
+              <LinkButton to="/clientes/nuevo" variant="secondary" size="sm" icon={<Icon name="plus" size={16} />}>
+                Nuevo cliente
+              </LinkButton>
+            ) : null}
+            {puedeAcomodar ? (
+              <>
+                {acomodando && seAcomodo ? (
+                  <Button variant="ghost" size="sm" onClick={inicio.restaurar}>
+                    Restaurar
+                  </Button>
+                ) : null}
+                <Button
+                  variant={acomodando ? 'primary' : 'ghost'}
+                  size="sm"
+                  icon={<Icon name={acomodando ? 'check' : 'sliders'} size={16} />}
+                  onClick={() => setAcomodando((x) => !x)}
+                >
+                  {acomodando ? 'Listo' : 'Acomodar'}
                 </Button>
-              ) : null}
-              <Button
-                variant={acomodando ? 'primary' : 'secondary'}
-                size="sm"
-                icon={<Icon name={acomodando ? 'check' : 'sliders'} size={16} />}
-                onClick={() => setAcomodando((x) => !x)}
-              >
-                {acomodando ? 'Listo' : 'Acomodar'}
-              </Button>
-            </>
-          ) : undefined
+              </>
+            ) : null}
+          </>
         }
       />
 

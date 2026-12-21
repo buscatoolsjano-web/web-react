@@ -81,7 +81,7 @@ export const ETIQUETA_WIDGET: Record<ClaveWidget, string> = {
   accesos: 'Accesos rápidos',
   evolucion: 'Evolución comercial',
   kpis: 'Situación del mes',
-  atencion: 'Atención hoy',
+  atencion: 'Pendientes',
   miTrabajo: 'Lo tuyo',
   equipo: 'Pendiente del resto',
   ultimos: 'Últimos documentos',
@@ -100,12 +100,17 @@ export const ETIQUETA_WIDGET: Record<ClaveWidget, string> = {
  *    pantalla, pero más bajo que el alto con el que nació: 230 px en vez de
  *    260. Eso fue «un poco más chico», y desde la Fase 78 el alto baja de a
  *    poco con cada achique en vez de saltar.
+ *
+ *  · Los pendientes subieron al segundo lugar (2026-12), como el tablero de
+ *    STEL: lo primero que se ve al entrar es lo que hay que hacer hoy, y el
+ *    gráfico queda justo abajo. Nadie había guardado un inicio propio, así
+ *    que esto no le desarma el inicio a nadie.
  */
 export const INICIO_POR_DEFECTO: readonly Widget[] = [
   { clave: 'accesos', tamano: 'completo' },
+  { clave: 'atencion', tamano: 'completo' },
   { clave: 'evolucion', tamano: 'completo' },
   { clave: 'kpis', tamano: 'completo' },
-  { clave: 'atencion', tamano: 'completo' },
   { clave: 'miTrabajo', tamano: 'completo' },
   { clave: 'equipo', tamano: 'completo' },
   { clave: 'ultimos', tamano: 'completo' },
