@@ -136,6 +136,9 @@ export function CotizacionNuevaPage() {
    */
   const [parametros] = useSearchParams()
   const clienteDeLaUrl = parametros.get('cliente')
+  // Desde un mail (2026-12): el asunto llega como título, porque ahí suele
+  // venir el número de OC.
+  const tituloDeLaUrl = parametros.get('titulo')?.trim().slice(0, 200) ?? ''
   const inicial = useMemo(() => {
     // Nace con validez (2026-11): sin fecha no hay forma de saber qué
     // cotización venció, y un precio viejo se puede reclamar para siempre.
@@ -144,7 +147,8 @@ export function CotizacionNuevaPage() {
       'validaHasta',
       sumarDias(hoyLocal(), DIAS_DE_VALIDEZ),
     )
-    return clienteDeLaUrl ? cambiarCliente(vacio, clienteDeLaUrl).borrador : vacio
+    const conTitulo = tituloDeLaUrl ? cambiarCampo(vacio, 'titulo', tituloDeLaUrl) : vacio
+    return clienteDeLaUrl ? cambiarCliente(conTitulo, clienteDeLaUrl).borrador : conTitulo
     // Sólo al montar: cambiar de cliente después no vuelve a mirar la URL.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

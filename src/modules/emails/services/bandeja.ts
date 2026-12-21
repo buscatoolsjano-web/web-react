@@ -497,3 +497,53 @@ export async function avisosDeSincronizacion(companyId: string): Promise<AvisoSy
     detalle: texto(a['detalle']),
   }))
 }
+
+/** Un mail en la ficha del cliente: lo mínimo para reconocerlo y abrirlo. */
+export interface MailDelCliente {
+  id: string
+  casilla: string
+  asunto: string | null
+  extracto: string | null
+  ultimoMensajeEn: string | null
+  ultimoRemitente: string | null
+  /** `in`: lo último lo escribió el cliente; `out`: le escribimos nosotros. */
+  ultimaDireccion: 'in' | 'out' | null
+  cantidadMensajes: number
+  tieneAdjuntos: boolean
+  estado: EstadoTrabajo
+  sinLeer: boolean
+}
+
+/**
+ * Los mails vinculados a un cliente, del más reciente al más viejo.
+ *
+ * La RLS decide las casillas: la personal de otra persona nunca aparece.
+ */
+export async function emailsDelCliente(
+  clienteId: string,
+  opciones: { limite: number; desplazamiento: number },
+): Promise<{ filas: MailDelCliente[]; total: number }> {
+  const { data, error } = await supabase.rpc('emails_del_cliente', {
+    p_customer: clienteId,
+    p_limite: opciones.limite,
+    p_offset: opciones.desplazamiento,
+  })
+  if (error) fallo('No se pudieron leer los mails del cliente', error)
+  const filas = data ?? []
+  return {
+    filas: filas.map((r) => ({
+      id: r.id,
+      casilla: r.casilla,
+      asunto: r.subject,
+      extracto: r.snippet,
+      ultimoMensajeEn: r.last_message_at,
+      ultimoRemitente: r.last_message_from,
+      ultimaDireccion: r.last_message_dir === 'in' || r.last_message_dir === 'out' ? r.last_message_dir : null,
+      cantidadMensajes: r.message_count,
+      tieneAdjuntos: r.has_attachments,
+      estado: (r.workflow_status ?? 'pendiente') as EstadoTrabajo,
+      sinLeer: r.sin_leer,
+    })),
+    total: Number(filas[0]?.total ?? 0),
+  }
+}

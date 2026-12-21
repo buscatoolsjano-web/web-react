@@ -11498,6 +11498,24 @@ export type Database = {
         Args: { p_account: string; p_thread: string }
         Returns: Json
       }
+      emails_del_cliente: {
+        Args: { p_customer: string; p_limite?: number; p_offset?: number }
+        Returns: {
+          id: string
+          account_id: string
+          casilla: string
+          subject: string | null
+          snippet: string | null
+          last_message_at: string | null
+          last_message_from: string | null
+          last_message_dir: string | null
+          message_count: number
+          has_attachments: boolean
+          workflow_status: string
+          sin_leer: boolean
+          total: number
+        }[]
+      }
       email_asignaciones_para_mi: {
         Args: { p_company: string }
         Returns: {

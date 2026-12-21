@@ -12,6 +12,7 @@ import {
   borrarEtiqueta,
   clienteVinculado,
   eliminarHilo,
+  emailsDelCliente,
   etiquetarHilo,
   guardarEtiqueta,
   listarBandeja,
@@ -491,4 +492,19 @@ export function useAccionesEnLote() {
       },
     }),
   }
+}
+
+/** Los mails de un cliente, para la pestaña de su ficha. */
+export function useEmailsDelCliente(clienteId: string | undefined, pagina: number, porPagina: number) {
+  const { activa } = useEmpresa()
+  const companyId = activa?.companyId ?? null
+  return useQuery({
+    queryKey: ['emails', companyId, 'cliente', clienteId, pagina, porPagina],
+    queryFn: () =>
+      emailsDelCliente(clienteId!, { limite: porPagina, desplazamiento: (pagina - 1) * porPagina }),
+    enabled: companyId !== null && !!clienteId,
+    placeholderData: (previa, consultaPrevia) =>
+      consultaPrevia?.queryKey[3] === clienteId ? previa : undefined,
+    staleTime: 30_000,
+  })
 }

@@ -1,11 +1,14 @@
 import { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useEmpresa } from '@/features/empresa/useEmpresa'
+import { LinkButton } from '@/components/ui/LinkButton'
+import { escribeVentas } from '@/modules/ventas/lib/permisos'
 import { Field } from '@/components/forms/Field'
 import { Input } from '@/components/forms/controls'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
-import { ETIQUETA_CLASE, presentarSugerencias } from '../lib/formato'
+import { ETIQUETA_CLASE, presentarSugerencias, rutaCotizacion } from '../lib/formato'
 import {
   useBuscarClientes,
   useClienteVinculado,
@@ -33,10 +36,16 @@ const ORIGEN: Record<string, string> = {
  * Con cliente: su nombre, un acceso a la ficha y hasta cinco contactos. No se
  * intenta meter el CRM entero acá.
  *
- * Sin cliente: las sugerencias —ninguna se aplica sola— y un buscador para
- * vincular a mano. La base rechaza un cliente de otra empresa.
+ * Con cliente, además, «Crear cotización»: abre la cotización nueva con ese
+ * cliente y el asunto como título (2026-12).
+ *
+ * Sin cliente: las sugerencias y un buscador para vincular a mano. Desde
+ * 2026-12 la base vincula sola los hilos con un único candidato
+ * (`app.vincular_hilos_email_automatico`); lo que llega acá sin cliente es lo
+ * ambiguo o lo desconocido. La base rechaza un cliente de otra empresa.
  */
 export function PanelCliente({ hilo, estado }: PanelClienteProps) {
+  const { activa } = useEmpresa()
   const clienteId = estado?.clienteId ?? null
   const cliente = useClienteVinculado(clienteId)
   const sugerencias = useSugerencias(hilo, !!estado && !clienteId)
@@ -92,6 +101,11 @@ export function PanelCliente({ hilo, estado }: PanelClienteProps) {
           ) : (
             <p className={styles.nota}>El cliente vinculado no está disponible.</p>
           )}
+          {cliente.data && escribeVentas(activa?.rol) ? (
+            <LinkButton variant="primary" size="sm" className={styles.botonInicio} to={rutaCotizacion(cliente.data.id, hilo.asunto)}>
+              Crear cotización
+            </LinkButton>
+          ) : null}
           <Button variant="ghost" size="sm" className={styles.botonInicio} loading={vincular.isPending} onClick={() => vincular.mutate(null)}>
             Desvincular cliente
           </Button>

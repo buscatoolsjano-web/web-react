@@ -52,6 +52,9 @@ import {
 } from '../hooks/useEdicionClientes'
 import { FalloDeCliente } from '../services/edicion'
 import { DatosFiscalesCliente } from '../components/DatosFiscalesCliente'
+import { PanelEmails } from '../components/PanelEmails'
+import { puedeUsarEmails } from '@/modules/emails/lib/permisos'
+import { tieneModulo } from '@/features/empresa/modulos'
 import { etiquetaCondicionIva } from '../lib/condicionIva'
 import type { ClienteDetalle } from '../types'
 import styles from './ClienteDetallePage.module.css'
@@ -64,6 +67,7 @@ type Pestana =
   | 'memoria'
   | 'precios'
   | 'historial'
+  | 'emails'
   | 'adjuntos'
   | 'trazabilidad'
 
@@ -250,6 +254,10 @@ export function ClienteDetallePage() {
       resumen.data.totales.entregas
     : undefined
 
+  // Sólo a quien usa Emails (admin y empleados) y si la empresa tiene el módulo:
+  // al resto la pestaña le volvería vacía.
+  const verEmails = puedeUsarEmails(activa?.rol) && tieneModulo(activa?.modulos, 'emails')
+
   const pestanas = [
     { key: 'informacion' as const, label: 'Datos comerciales' },
     { key: 'contactos' as const, label: 'Contactos', count: contactos.data?.length },
@@ -258,6 +266,7 @@ export function ClienteDetallePage() {
     { key: 'memoria' as const, label: 'Cómo los llama' },
     { key: 'precios' as const, label: 'Precios' },
     { key: 'historial' as const, label: 'Historial', count: documentos },
+    ...(verEmails ? [{ key: 'emails' as const, label: 'Emails' }] : []),
     { key: 'adjuntos' as const, label: 'Adjuntos' },
     { key: 'trazabilidad' as const, label: 'Trazabilidad' },
   ]
@@ -649,6 +658,8 @@ export function ClienteDetallePage() {
               }}
             />
           ) : null}
+
+          {pestana === 'emails' && verEmails ? <PanelEmails clienteId={cliente.id} /> : null}
 
           {pestana === 'adjuntos' ? (
             <PanelAdjuntos

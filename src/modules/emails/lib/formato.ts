@@ -1,5 +1,17 @@
 import type { AdjuntoContenido, ClaseSugerencia, EstadoTrabajo, SugerenciaCliente } from '../types'
 
+/**
+ * La cotización nueva con el cliente del mail y el asunto como título: el
+ * asunto de un pedido de cotización suele traer el número de OC. «RE:» y
+ * «FW:» no son parte del título.
+ */
+export function rutaCotizacion(clienteId: string, asunto: string | null): string {
+  const titulo = (asunto ?? '').replace(/^\s*((re|rv|fw|fwd|reenv)\s*:\s*)+/i, '').trim()
+  const q = new URLSearchParams({ cliente: clienteId })
+  if (titulo) q.set('titulo', titulo)
+  return `/ventas/cotizaciones/nueva?${q.toString()}`
+}
+
 export const ETIQUETA_ESTADO: Record<EstadoTrabajo, string> = {
   pendiente: 'Pendiente',
   en_proceso: 'En proceso',
