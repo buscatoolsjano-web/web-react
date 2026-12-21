@@ -13,9 +13,46 @@
  * Todo lo demás —el HTML, los datos de Supabase, las fotos, el catálogo
  * público prerenderizado— NO pasa por acá: va a la red como siempre. Así un
  * deploy nuevo se ve en la siguiente carga, igual que sin service worker.
+ *
+ * Guardar se hace DESPUÉS, de a uno (2026-12). Antes cada archivo que faltaba
+ * se escribía en el momento, todos a la vez, y además se recorría la caché
+ * entera para podar. El navegador encola las lecturas detrás de esas
+ * escrituras: tras cada deploy —todo falta— la primera pantalla tardaba
+ * 7,5 s en vez de 1 s. Ahora lo que falta va a la red sin esperar a nadie, y
+ * se guarda unos segundos más tarde, en fila, con una sola poda al final.
  */
 const CACHE = 'assets-v1'
 const MAXIMO = 600
+const ESPERA_ANTES_DE_GUARDAR = 4000
+
+/** url → copia de la respuesta, esperando a guardarse. */
+const porGuardar = new Map()
+let guardando = null
+
+function guardarLuego() {
+  if (guardando) return guardando
+  guardando = (async () => {
+    await new Promise((r) => setTimeout(r, ESPERA_ANTES_DE_GUARDAR))
+    const cache = await caches.open(CACHE)
+    while (porGuardar.size) {
+      const [url, resp] = porGuardar.entries().next().value
+      porGuardar.delete(url)
+      try {
+        await cache.put(url, resp)
+      } catch {
+        // Sin lugar o respuesta rota: se vuelve a pedir la próxima vez.
+      }
+    }
+    // Cada deploy deja archivos viejos: se borran los más antiguos cuando se
+    // pasa del tope, para no crecer sin fin.
+    const claves = await cache.keys()
+    for (const k of claves.slice(0, Math.max(0, claves.length - MAXIMO))) await cache.delete(k)
+  })().finally(() => {
+    guardando = null
+    if (porGuardar.size) guardarLuego()
+  })
+  return guardando
+}
 
 self.addEventListener('install', () => self.skipWaiting())
 
@@ -36,21 +73,12 @@ self.addEventListener('fetch', (e) => {
 
   e.respondWith(
     (async () => {
-      const cache = await caches.open(CACHE)
-      const guardada = await cache.match(req)
+      const guardada = await caches.match(req, { cacheName: CACHE })
       if (guardada) return guardada
       const resp = await fetch(req)
       if (resp.ok && resp.type === 'basic') {
-        const copia = resp.clone()
-        e.waitUntil(
-          (async () => {
-            await cache.put(req, copia)
-            // Cada deploy deja archivos viejos: se borran los más antiguos
-            // cuando se pasa del tope, para no crecer sin fin.
-            const claves = await cache.keys()
-            for (const k of claves.slice(0, Math.max(0, claves.length - MAXIMO))) await cache.delete(k)
-          })(),
-        )
+        porGuardar.set(req.url, resp.clone())
+        e.waitUntil(guardarLuego())
       }
       return resp
     })(),

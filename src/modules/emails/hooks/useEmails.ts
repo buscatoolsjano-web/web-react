@@ -253,6 +253,49 @@ export function useContenidoHilo(hilo: HiloIndice | null | undefined) {
   })
 }
 
+/**
+ * Adelantar un hilo antes del clic (2026-12).
+ *
+ * Abrir un mail eran dos viajes en fila: buscar el hilo en la base para saber
+ * su casilla y su id de Gmail, y recién después pedirle el contenido a Gmail
+ * (~1,8 s). Unos 3 s en total. La fila de la bandeja ya trae los datos del
+ * primer viaje, así que se ponen en la caché; y el contenido se empieza a
+ * pedir cuando el mouse se apoya en la fila, el foco llega o el dedo toca.
+ *
+ * Adelantar sólo LEE: no lo marca como leído —eso pasa al abrirlo— ni toca
+ * Gmail. El contenido adelantado se guarda un minuto (el del hilo abierto,
+ * `gcTime: 0`, se descarta al salir): si nunca se abre, se va solo.
+ */
+export function usePrecargarHilo() {
+  const companyId = useCompany()
+  const qc = useQueryClient()
+  return useCallback(
+    (f: FilaBandeja) => {
+      const clave = claves.hilo(companyId, f.id)
+      if (qc.getQueryData(clave) === undefined) {
+        qc.setQueryData<HiloIndice>(clave, {
+          id: f.id,
+          accountId: f.accountId,
+          gmailThreadId: f.gmailThreadId,
+          asunto: f.asunto,
+          participantes: f.participantes,
+          ultimoMensajeEn: f.ultimoMensajeEn,
+          cantidadMensajes: f.cantidadMensajes,
+          tieneAdjuntos: f.tieneAdjuntos,
+        })
+      }
+      void qc.prefetchQuery({
+        queryKey: claves.contenido(f.accountId, f.gmailThreadId),
+        queryFn: ({ signal }) => traerHilo(f.accountId, f.gmailThreadId, signal),
+        staleTime: Infinity,
+        gcTime: 60_000,
+        retry: false,
+      })
+    },
+    [companyId, qc],
+  )
+}
+
 // ── Mutaciones ────────────────────────────────────────────────────────────
 
 /** Parchea la fila en todas las páginas cacheadas de la bandeja. */

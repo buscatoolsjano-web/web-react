@@ -6,7 +6,7 @@ import { fechaBandeja, resumenParticipantes } from '../lib/formato'
 import type { EtiquetaEmail, FilaBandeja, UsuarioAsignable } from '../types'
 import { AccionesFila } from './AccionesFila'
 import { BarraSeleccion } from './BarraSeleccion'
-import { useAccionesEnLote } from '../hooks/useEmails'
+import { useAccionesEnLote, usePrecargarHilo } from '../hooks/useEmails'
 import {
   accionesPosibles,
   alternar,
@@ -83,6 +83,21 @@ export function ListadoEmails({
   const [aviso, setAviso] = useState<string | null>(null)
   const lote = useAccionesEnLote()
   const enLote = lote.marcarLeidos.isPending || lote.eliminar.isPending
+
+  // Adelantar el hilo antes del clic: apoyar el mouse un instante, llegar con
+  // el teclado o tocar con el dedo. La demora evita pedir cada fila que el
+  // mouse cruza de pasada.
+  const precargar = usePrecargarHilo()
+  const demora = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const cancelarDemora = () => {
+    if (demora.current) clearTimeout(demora.current)
+    demora.current = null
+  }
+  const precargarConDemora = (f: FilaBandeja) => {
+    cancelarDemora()
+    demora.current = setTimeout(() => precargar(f), 120)
+  }
+  useEffect(() => cancelarDemora, [])
 
   /*
    * Al cambiar de carpeta, de filtro o de página, la selección se limpia: lo
@@ -192,6 +207,10 @@ export function ListadoEmails({
               to={`/emails/${f.id}`}
               // Volver desde el hilo recupera los filtros y la página.
               state={{ desde: search }}
+              onPointerEnter={() => precargarConDemora(f)}
+              onPointerLeave={cancelarDemora}
+              onPointerDown={() => precargar(f)}
+              onFocus={() => precargar(f)}
               className={`${styles.fila} ${f.sinLeer ? styles.filaSinLeer : ''}`}
             >
               <span className={styles.remitente} title={quien}>

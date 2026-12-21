@@ -10,7 +10,10 @@ import type { FilaBandeja } from '../types'
  * —qué se dibuja y dónde— así que el lote va mockeado; el comportamiento de la
  * selección tiene su propio archivo.
  */
+const precargados = vi.hoisted(() => [] as string[])
+
 vi.mock('../hooks/useEmails', () => ({
+  usePrecargarHilo: () => (f: { id: string }) => precargados.push(f.id),
   useAccionesEnLote: () => ({
     marcarLeidos: { isPending: false, mutateAsync: () => Promise.resolve([]) },
     eliminar: { isPending: false, mutateAsync: () => Promise.resolve([]) },
@@ -170,5 +173,35 @@ describe('Bandeja de Emails (presentación)', () => {
     )
     expect(screen.getByRole('combobox', { name: /Asignar/ })).toBeDisabled()
     expect(screen.getByRole('button', { name: /Eliminar/ })).toBeDisabled()
+  })
+})
+
+describe('adelantar el hilo antes del clic', () => {
+  it('apoyar el mouse un instante, tocar o llegar con el teclado lo adelanta; cruzar de pasada no', () => {
+    vi.useFakeTimers()
+    try {
+      precargados.length = 0
+      render(
+        <MemoryRouter>
+          <ListadoEmails filas={[fila(), fila({ id: 'h2', asunto: 'Otro' })]} buzones={new Map()} />
+        </MemoryRouter>,
+      )
+      const [primera, segunda] = screen.getAllByRole('link')
+
+      fireEvent.pointerEnter(primera!)
+      fireEvent.pointerLeave(primera!)
+      vi.advanceTimersByTime(500)
+      expect(precargados).toEqual([])
+
+      fireEvent.pointerEnter(primera!)
+      vi.advanceTimersByTime(200)
+      expect(precargados).toEqual(['h1'])
+
+      fireEvent.pointerDown(segunda!)
+      fireEvent.focus(segunda!)
+      expect(precargados).toEqual(['h1', 'h2', 'h2'])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

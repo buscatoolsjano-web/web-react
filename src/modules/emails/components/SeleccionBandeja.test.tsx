@@ -20,6 +20,7 @@ const lote = vi.hoisted(() => ({
 }))
 
 vi.mock('../hooks/useEmails', () => ({
+  usePrecargarHilo: () => () => {},
   useAccionesEnLote: () => ({
     marcarLeidos: {
       isPending: lote.trabajando,
