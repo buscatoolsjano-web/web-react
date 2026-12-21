@@ -147,6 +147,21 @@ type FilaCruda = Record<string, unknown> & {
 }
 
 /** Las columnas dinámicas llegan sin tipo; esto las estrecha sin castear. */
+/**
+ * Lo tipeado, como lo guarda `busqueda`: en minúsculas, sin tildes y en
+ * palabras. Afuera los comodines de `ilike`, para que un «%» o un «_» se
+ * busquen como letras y no como «cualquier cosa».
+ */
+export function palabrasDeBusqueda(texto: string): string[] {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[%_*,()\\]/g, ' ')
+    .split(/\s+/)
+    .filter((p) => p !== '')
+}
+
 function aTexto(v: unknown): string {
   return typeof v === 'string' ? v : ''
 }
@@ -203,12 +218,18 @@ export async function listarDocumentos(
     .select(columnasListado(tipo), { count: 'exact' })
     .eq('company_id', companyId)
 
-  const texto = filtros.q.trim()
-  if (texto !== '') {
-    // Busca en los dos números: el `number` y el original del legacy. El
-    // escape de la coma importa — PostgREST la usa como separador de `or`.
-    const patron = `%${texto.replace(/[,()]/g, '')}%`
-    q = q.or(`number.ilike.${patron},original_number.ilike.${patron}`)
+  /*
+   * El buscador (auditoría STEL, punto 5): número, título, cliente y OC.
+   *
+   * `busqueda` es una columna CALCULADA por la base —como `abierta`— que
+   * junta todo eso en minúsculas y sin tildes; para la nota de entrega suma
+   * el pedido de origen, que es donde viaja la OC. Cada palabra tiene que
+   * aparecer, en cualquier orden: «mabe puntas» encuentra «OC 9501383773
+   * Puntas y tubos Mabe».
+   */
+  for (const palabra of palabrasDeBusqueda(filtros.q)) {
+    const campo: string = 'busqueda'
+    q = q.ilike(campo, `%${palabra}%`)
   }
   if (filtros.clienteId) q = q.eq('customer_id', filtros.clienteId)
   if (filtros.estado) q = q.eq(c.campoEstado, filtros.estado)

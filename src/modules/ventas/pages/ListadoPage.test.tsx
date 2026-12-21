@@ -239,7 +239,7 @@ describe('Listado de Ventas: estados', () => {
   it('mobile: filtros plegados detrás de «Filtros», la búsqueda queda a la vista', () => {
     estado.movil = true
     montar()
-    expect(screen.getByRole('searchbox', { name: 'Buscar por número de documento' })).toBeVisible()
+    expect(screen.getByRole('searchbox', { name: 'Buscar por número, cliente, título u OC' })).toBeVisible()
     const plegar = screen.getByRole('button', { name: /Filtros/ })
     expect(plegar).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByRole('button', { name: /filtrar por cliente/i, hidden: true }).closest('[hidden]')).not.toBeNull()

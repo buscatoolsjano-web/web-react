@@ -66,8 +66,13 @@ export function FiltrosDocumentos({
       hasFilters={hayFiltros}
       onClear={onLimpiar}
       search={
-        <Field label="Buscar por número de documento" hideLabel>
-          <Input type="search" placeholder="Buscar por número…" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <Field label="Buscar por número, cliente, título u OC" hideLabel>
+          <Input
+            type="search"
+            placeholder="Buscar por número, cliente, título u OC…"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+          />
         </Field>
       }
     >
