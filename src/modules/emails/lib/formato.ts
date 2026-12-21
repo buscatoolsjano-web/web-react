@@ -3,13 +3,30 @@ import type { AdjuntoContenido, ClaseSugerencia, EstadoTrabajo, SugerenciaClient
 /**
  * La cotización nueva con el cliente del mail y el asunto como título: el
  * asunto de un pedido de cotización suele traer el número de OC. «RE:» y
- * «FW:» no son parte del título.
+ * «FW:» no son parte del título. Si se sabe quién escribió, va como contacto.
  */
-export function rutaCotizacion(clienteId: string, asunto: string | null): string {
+export function rutaCotizacion(clienteId: string, asunto: string | null, contactoId?: string | null): string {
   const titulo = (asunto ?? '').replace(/^\s*((re|rv|fw|fwd|reenv)\s*:\s*)+/i, '').trim()
   const q = new URLSearchParams({ cliente: clienteId })
   if (titulo) q.set('titulo', titulo)
+  if (contactoId) q.set('contacto', contactoId)
   return `/ventas/cotizaciones/nueva?${q.toString()}`
+}
+
+/**
+ * El contacto del cliente que escribió el mail.
+ *
+ * Primero el que guardó el vínculo (la base lo elige por la dirección). Si no
+ * hay, el primer contacto cuya dirección figure entre los participantes.
+ */
+export function contactoDelMail(
+  vinculado: string | null | undefined,
+  contactos: ReadonlyArray<{ id: string; email: string | null }>,
+  participantes: readonly string[],
+): string | null {
+  if (vinculado) return vinculado
+  const dirs = new Set(participantes.map((p) => p.trim().toLowerCase()))
+  return contactos.find((c) => c.email && dirs.has(c.email.trim().toLowerCase()))?.id ?? null
 }
 
 export const ETIQUETA_ESTADO: Record<EstadoTrabajo, string> = {

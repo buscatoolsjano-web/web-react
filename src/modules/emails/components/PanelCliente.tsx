@@ -8,7 +8,7 @@ import { Input } from '@/components/forms/controls'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
-import { ETIQUETA_CLASE, presentarSugerencias, rutaCotizacion } from '../lib/formato'
+import { ETIQUETA_CLASE, contactoDelMail, presentarSugerencias, rutaCotizacion } from '../lib/formato'
 import {
   useBuscarClientes,
   useClienteVinculado,
@@ -102,7 +102,16 @@ export function PanelCliente({ hilo, estado }: PanelClienteProps) {
             <p className={styles.nota}>El cliente vinculado no está disponible.</p>
           )}
           {cliente.data && escribeVentas(activa?.rol) ? (
-            <LinkButton variant="primary" size="sm" className={styles.botonInicio} to={rutaCotizacion(cliente.data.id, hilo.asunto)}>
+            <LinkButton
+              variant="primary"
+              size="sm"
+              className={styles.botonInicio}
+              to={rutaCotizacion(
+                cliente.data.id,
+                hilo.asunto,
+                contactoDelMail(estado?.contactoId, cliente.data.contactos, hilo.participantes),
+              )}
+            >
               Crear cotización
             </LinkButton>
           ) : null}
