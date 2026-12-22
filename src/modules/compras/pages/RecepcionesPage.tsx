@@ -204,8 +204,8 @@ export function RecepcionesPage() {
         hasFilters={hayFiltros}
         onClear={limpiar}
         search={
-          <Field label="Buscar por número" hideLabel>
-            <Input type="search" placeholder="Número de nota de entrega: NTEP000…" value={texto} onChange={(e) => setTexto(e.target.value)} />
+          <Field label="Buscar por número, proveedor, documento o pedido" hideLabel>
+            <Input type="search" placeholder="Número, proveedor, documento o pedido…" value={texto} onChange={(e) => setTexto(e.target.value)} />
           </Field>
         }
       >

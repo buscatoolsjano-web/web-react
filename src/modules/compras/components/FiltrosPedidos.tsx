@@ -79,8 +79,8 @@ export function FiltrosPedidos({ filtros, hayFiltros, onAplicar, onLimpiar }: Fi
       hasFilters={hayFiltros}
       onClear={onLimpiar}
       search={
-        <Field label="Buscar por número" hideLabel>
-          <Input type="search" placeholder="Número de pedido: PC000…" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <Field label="Buscar por número, proveedor o notas" hideLabel>
+          <Input type="search" placeholder="Número, proveedor o notas…" value={texto} onChange={(e) => setTexto(e.target.value)} />
         </Field>
       }
     >

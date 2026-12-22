@@ -206,7 +206,7 @@ export function FacturasPage() {
         onClear={limpiar}
         search={
           <Field label="Buscar factura" hideLabel>
-            <Input type="search" placeholder="Número del proveedor o referencia FP…" value={texto} onChange={(e) => setTexto(e.target.value)} />
+            <Input type="search" placeholder="Número del proveedor, FP, proveedor o notas…" value={texto} onChange={(e) => setTexto(e.target.value)} />
           </Field>
         }
       >

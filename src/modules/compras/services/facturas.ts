@@ -1,3 +1,4 @@
+import { palabrasDeBusqueda } from '@/modules/ventas/services/documentos'
 import { supabase } from '@/services/supabase/client'
 import { borrarConMotivo } from '@/services/borrado'
 import { tasaDe } from '../lib/tratamientos'
@@ -164,12 +165,12 @@ export async function listarFacturas(
     .select(COLUMNAS_LISTADO, { count: 'exact' })
     .eq('company_id', companyId)
 
-  // La coma y los paréntesis rompen la sintaxis de PostgREST.
-  const texto = filtros.q.trim().replace(/[,()*]/g, '')
-  if (texto !== '') {
-    // Se busca por las dos cosas: la referencia interna y el número real del
-    // proveedor, que es el que la gente tiene en el papel.
-    q = q.or(`number.ilike.%${texto}%,supplier_number.ilike.%${texto}%`)
+  // El buscador: referencia FP, número del proveedor, proveedor y notas, en la
+  // columna calculada `busqueda` (ver la migración 20261221050000). Cada
+  // palabra tiene que aparecer, sin importar mayúsculas ni tildes.
+  for (const palabra of palabrasDeBusqueda(filtros.q)) {
+    const campo: string = 'busqueda'
+    q = q.ilike(campo, `%${palabra}%`)
   }
   if (filtros.proveedorId) q = q.eq('supplier_id', filtros.proveedorId)
   if (filtros.estado) q = q.eq('status', filtros.estado)

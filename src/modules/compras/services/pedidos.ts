@@ -1,3 +1,4 @@
+import { palabrasDeBusqueda } from '@/modules/ventas/services/documentos'
 import { supabase } from '@/services/supabase/client'
 import { borrarConMotivo, mensajeDeBorrado } from '@/services/borrado'
 import type { DatosPedidoCompra } from '../lib/validacion'
@@ -79,10 +80,13 @@ export async function listarPedidos(
     .select(COLUMNAS_LISTADO, { count: 'exact' })
     .eq('company_id', companyId)
 
-  // La coma y los paréntesis rompen la sintaxis de PostgREST: el texto entra
-  // dentro de un `or`.
-  const texto = filtros.q.trim().replace(/[,()*]/g, '')
-  if (texto !== '') q = q.ilike('number', `%${texto}%`)
+  // El buscador: número, proveedor, notas y lo demás que junta la columna
+  // calculada `busqueda` (ver la migración 20261221050000). Cada palabra tiene
+  // que aparecer, en cualquier orden, sin importar mayúsculas ni tildes.
+  for (const palabra of palabrasDeBusqueda(filtros.q)) {
+    const campo: string = 'busqueda'
+    q = q.ilike(campo, `%${palabra}%`)
+  }
   if (filtros.proveedorId) q = q.eq('supplier_id', filtros.proveedorId)
   if (filtros.estado) q = q.eq('status', filtros.estado)
   if (filtros.estadoRecepcion) q = q.eq('receipt_status', filtros.estadoRecepcion)
