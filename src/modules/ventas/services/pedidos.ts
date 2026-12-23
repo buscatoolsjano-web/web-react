@@ -138,7 +138,7 @@ export async function guardarPedido(
   }
 }
 
-const MOTIVOS_PEDIDO: Record<string, string> = {
+export const MOTIVOS_PEDIDO: Record<string, string> = {
   CONFLICTO_DE_EDICION: 'Otra persona guardó cambios mientras editabas. Recargá para ver la versión actual.',
   PEDIDO_INEXISTENTE: 'El pedido ya no existe.',
   ESTADO_NO_EDITABLE: 'El pedido está cancelado y no se puede modificar.',

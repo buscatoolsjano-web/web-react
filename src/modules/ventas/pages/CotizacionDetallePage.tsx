@@ -55,6 +55,7 @@ import { PanelAbastecimiento } from '../components/PanelAbastecimiento'
 import { PanelTrazabilidad } from '../components/PanelTrazabilidad'
 import { ModalCatalogoProductos } from '../components/ModalCatalogoProductos'
 import { usePrecargarCatalogoDeDocumento } from '../hooks/useCatalogoParaDocumento'
+import { ModalPedidoYEntrega } from '../components/ModalPedidoYEntrega'
 import { ModalContactos } from '../components/ModalContactos'
 import { TablaLineas } from '../components/TablaLineas'
 import { TotalesDocumento } from '../components/TotalesDocumento'
@@ -129,6 +130,7 @@ import {
   convertirCotizacionEnPedido,
   convertirCotizacionEnPedidoEnSerie,
 } from '../services/pedidos'
+import { cotizacionAEntrega, type OpcionesPedidoYEntrega } from '../services/cotizacionAEntrega'
 import { obtenerDocumento } from '../services/documentos'
 import type { DocumentoDetalle } from '../types'
 import editor from './EditorCotizacion.module.css'
@@ -282,6 +284,13 @@ function Detalle() {
   const stelPedido = hayQueElegirSerie
     ? !(seriesPedido.data ?? []).some((x) => x.autoridad === 'ERP')
     : autoridad.stel('sales_order')
+  // Las de nota de entrega, para el atajo «Pedido y nota de entrega» (2026-12-23).
+  const seriesEntrega = useSeries('entrega', esInterno && escribe)
+  const stelEntrega =
+    (seriesEntrega.data ?? []).length > 1
+      ? !(seriesEntrega.data ?? []).some((x) => x.autoridad === 'ERP')
+      : autoridad.stel('delivery')
+  const [haciendoEntrega, setHaciendoEntrega] = useState(false)
   // Cuál se elige. Arranca SIEMPRE en la de por defecto: a `PDV-ERP` se llega
   // eligiéndola, nunca sola.
   const [eligiendoSerie, setEligiendoSerie] = useState(false)
@@ -350,6 +359,21 @@ function Detalle() {
       void navegar(`/ventas/pedidos/${pedido.id}`)
     },
     onError: (e: Error) => setUltimoError(mensajeErrorVentas(e)),
+  })
+
+  /**
+   * Cotización → pedido confirmado → nota de entrega, todo o nada.
+   * El error se muestra adentro del diálogo, que queda abierto.
+   */
+  const entregar = useMutation({
+    mutationFn: (opciones: OpcionesPedidoYEntrega) =>
+      cotizacionAEntrega(id!, doc?.actualizadoEn ?? null, opciones),
+    onSuccess: ({ entregaId }) => {
+      setUltimoError(null)
+      setHaciendoEntrega(false)
+      void queryClient.invalidateQueries({ queryKey: ['ventas', activa?.companyId] })
+      void navegar(`/ventas/entregas/${entregaId}`)
+    },
   })
 
   /** El ÚNICO camino de escritura del editor. */
@@ -631,6 +655,33 @@ function Detalle() {
         aria-describedby={stelPedido && !yaTienePedido ? describePorBloqueo : undefined}
       >
         {convertir.isPending ? 'Generando…' : yaTienePedido ? 'Ya tiene pedido' : 'Generar pedido'}
+      </Button>
+    ) : null
+
+  /**
+   * El atajo para cuando se entrega todo: pedido y nota de entrega juntos.
+   * Sólo se ofrece si se puede usar; los motivos de bloqueo ya los cuenta
+   * «Generar pedido». Va en «Más»: suelto en la barra mandaba el circuito a un
+   * segundo renglón.
+   */
+  const botonPedidoYEntrega =
+    botonGenerarPedido &&
+    !yaTienePedido &&
+    // Con la cotización numerada por STEL la base no deja generar el pedido.
+    !stelCotizacion &&
+    !stelPedido &&
+    !stelEntrega &&
+    !autoridad.cargando ? (
+      <Button
+        variant="secondary"
+        icon={<Icon name="truck" size={16} />}
+        disabled={convertir.isPending}
+        onClick={() => {
+          entregar.reset()
+          setHaciendoEntrega(true)
+        }}
+      >
+        Pedido y nota de entrega
       </Button>
     ) : null
 
@@ -957,8 +1008,9 @@ function Detalle() {
           more={
             // «Marcar rechazada» se mudó al seguimiento (2026-11), arriba de las
             // líneas, como «Marcar perdida…» y con su motivo.
-            acciones.hayMas || enviarPorMail || puedeRevisar ? (
+            acciones.hayMas || botonPedidoYEntrega || enviarPorMail || puedeRevisar ? (
               <MoreMenu>
+                {botonPedidoYEntrega}
                 {enviarPorMail}
                 {puedeRevisar ? <BotonNuevaRevision doc={doc} onHecho={() => void refrescar()} /> : null}
                 {acciones.mas}
@@ -1285,6 +1337,19 @@ function Detalle() {
       />
 
       {acciones.capas}
+
+      {haciendoEntrega ? (
+        <ModalPedidoYEntrega
+          lineas={doc.lineas}
+          disponibilidad={disponibilidadLineas}
+          seriesPedido={seriesPedido.data ?? []}
+          seriesEntrega={seriesEntrega.data ?? []}
+          guardando={entregar.isPending}
+          error={entregar.error ? mensajeErrorVentas(entregar.error) : null}
+          onConfirmar={(opciones) => entregar.mutate(opciones)}
+          onCerrar={() => setHaciendoEntrega(false)}
+        />
+      ) : null}
 
       {/* Fase 19 · E4: en qué serie sale el pedido. Preguntar no emite nada;
           lo que emite es confirmar, y con una serie de STEL no se puede. */}

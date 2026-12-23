@@ -75,6 +75,9 @@ const espias = vi.hoisted(() => ({
   convertirEnSerie: vi.fn((_quoteId: string, _esperado: string | null, _serie: string) =>
     Promise.resolve({ id: 'o-erp', numero: 'PDV-ERP00001', total: 484, lineas: 1 }),
   ),
+  aEntrega: vi.fn((_quoteId: string, _esperado: string | null, _opciones: unknown) =>
+    Promise.resolve({ pedidoId: 'o1', pedido: 'PDV1', entregaId: 'e1', entrega: 'RT1' }),
+  ),
 }))
 
 /* Los contactos del documento se guardan con su propia RPC (Fase 40). Acá
@@ -166,6 +169,7 @@ vi.mock('../services/pedidos', async (real) => ({
   convertirCotizacionEnPedido: espias.convertir,
   convertirCotizacionEnPedidoEnSerie: espias.convertirEnSerie,
 }))
+vi.mock('../services/cotizacionAEntrega', () => ({ cotizacionAEntrega: espias.aEntrega }))
 // El panel usa además `CLASES` y `TIPOS_ACEPTADOS`, que son datos, no
 // escrituras: se dejan los de producción y se mockea sólo lo que toca la red.
 vi.mock('../services/adjuntos', async (real) => ({
@@ -273,6 +277,7 @@ const montar = (ruta = '/ventas/cotizaciones/q1', extra?: React.ReactNode) => {
         ),
       },
       { path: '/ventas/pedidos/:id', element: <p>detalle del pedido</p> },
+      { path: '/ventas/entregas/:id', element: <p>detalle de la entrega</p> },
     ],
     { initialEntries: [ruta] },
   )
@@ -298,6 +303,7 @@ beforeEach(() => {
   espias.guardar.mockClear()
   espias.convertir.mockClear()
   espias.convertirEnSerie.mockClear()
+  espias.aEntrega.mockClear()
 })
 
 /**
@@ -583,6 +589,53 @@ describe('Cotización · acciones', () => {
       ]
       montar()
       expect(screen.getByRole('button', { name: 'Generar pedido' })).toBeDisabled()
+    })
+  })
+
+  describe('pedido y nota de entrega en un solo paso', () => {
+    it('no crea nada al abrir; al confirmar crea los dos y va a la nota', async () => {
+      montar()
+      fireEvent.click(screen.getByRole('button', { name: 'Más' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Pedido y nota de entrega' }))
+      expect(espias.aEntrega).not.toHaveBeenCalled()
+
+      fireEvent.change(screen.getByLabelText('Fecha de la nota de entrega'), {
+        target: { value: '2026-12-24' },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Generar los dos' }))
+
+      expect(await screen.findByText('detalle de la entrega')).toBeInTheDocument()
+      expect(espias.aEntrega).toHaveBeenCalledTimes(1)
+      expect(espias.aEntrega).toHaveBeenCalledWith('q1', '2026-09-16T12:30:00.000Z', {
+        seriePedido: null,
+        serieEntrega: null,
+        fecha: '2026-12-24',
+      })
+      expect(espias.convertir).not.toHaveBeenCalled()
+    })
+
+    it('si falla, el diálogo queda abierto con el motivo', async () => {
+      espias.aEntrega.mockRejectedValueOnce(new Error('No hay depósito'))
+      montar()
+      fireEvent.click(screen.getByRole('button', { name: 'Más' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Pedido y nota de entrega' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Generar los dos' }))
+      expect(await screen.findByText(/No hay depósito/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Generar los dos' })).toBeEnabled()
+    })
+
+    it('no se ofrece si STEL numera la cotización o la nota, ni a quien sólo mira', () => {
+      for (const tipo of ['delivery', 'quote']) {
+        estado.stel = { [tipo]: true }
+        const { unmount } = montar()
+        fireEvent.click(screen.getByRole('button', { name: 'Más' }))
+        expect(screen.queryByRole('button', { name: 'Pedido y nota de entrega' })).not.toBeInTheDocument()
+        unmount()
+      }
+      estado.stel = {}
+      estado.rol = 'viewer'
+      montar()
+      expect(screen.queryByRole('button', { name: 'Pedido y nota de entrega' })).not.toBeInTheDocument()
     })
   })
 

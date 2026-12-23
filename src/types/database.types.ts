@@ -9981,6 +9981,16 @@ export type Database = {
         Args: { p_company: string; p_numeros: string[] }
         Returns: { numero: string; entidad: string; id: string }[]
       }
+      cotizacion_a_entrega: {
+        Args: {
+          p_esperado?: string
+          p_fecha?: string
+          p_quote: string
+          p_serie_entrega?: string
+          p_serie_pedido?: string
+        }
+        Returns: Json
+      }
       convertir_cotizacion_en_pedido: {
         Args: { p_esperado?: string; p_quote: string }
         Returns: Json
