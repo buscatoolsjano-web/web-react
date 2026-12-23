@@ -6814,6 +6814,36 @@ export type Database = {
           },
         ]
       }
+      saved_filters: {
+        Row: {
+          company_id: string
+          consulta: string
+          created_at: string
+          id: string
+          listado: string
+          nombre: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          consulta: string
+          created_at?: string
+          id?: string
+          listado: string
+          nombre: string
+          user_id?: string
+        }
+        Update: {
+          company_id?: string
+          consulta?: string
+          created_at?: string
+          id?: string
+          listado?: string
+          nombre?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       stel_reconciliation_log: {
         Row: {
           action: string

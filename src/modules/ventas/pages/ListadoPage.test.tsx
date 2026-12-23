@@ -23,6 +23,7 @@ const llamadas = vi.hoisted(() => ({ aplicar: vi.fn(), limpiar: vi.fn(), refetch
 vi.mock('@/features/empresa/useEmpresa', () => ({
   useEmpresa: () => ({ activa: { companyId: 'c1', companyName: 'ZZ', rol: estado.rol, esInterno: true, customerId: null } }),
 }))
+vi.mock('@/features/filtrosGuardados/FiltrosGuardados', () => ({ FiltrosGuardados: () => null }))
 vi.mock('@/hooks/useMediaQuery', () => ({ useIsMobile: () => estado.movil, useMediaQuery: () => false }))
 vi.mock('../services/acciones', () => ({ exportarCsv: vi.fn() }))
 vi.mock('../hooks/useAutoridadNumeracion', () => ({

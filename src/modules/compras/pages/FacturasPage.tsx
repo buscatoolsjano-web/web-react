@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useEmpresa } from '@/features/empresa/useEmpresa'
+import { FiltrosGuardados } from '@/features/filtrosGuardados/FiltrosGuardados'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { LinkButton } from '@/components/ui/LinkButton'
@@ -252,6 +253,7 @@ export function FacturasPage() {
           <Input type="date" value={filtros.hasta} onChange={(e) => aplicar({ hasta: e.target.value })} />
         </Field>
       </FilterBar>
+      <FiltrosGuardados listado="facturas-de-proveedor" hayFiltros={hayFiltros} onLimpiar={limpiar} />
 
       {error ? (
         <ErrorState title="No se pudo leer el listado." description="Revisá la conexión y volvé a intentar." onRetry={() => void refetch()} retrying={isFetching} />

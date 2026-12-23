@@ -13,6 +13,7 @@ const ficha360 = vi.hoisted(() => vi.fn())
 vi.mock('@/features/empresa/useEmpresa', () => ({
   useEmpresa: () => ({ activa: { companyId: 'c1', companyName: 'ZZ', rol: estado.rol, esInterno: true, customerId: null } }),
 }))
+vi.mock('@/features/filtrosGuardados/FiltrosGuardados', () => ({ FiltrosGuardados: () => null }))
 vi.mock('@/hooks/useMediaQuery', () => ({ useIsMobile: () => estado.movil, useMediaQuery: () => estado.ancho }))
 vi.mock('../services/clientes', () => ({ exportarClientes: vi.fn() }))
 vi.mock('../services/cliente360', () => ({ cliente360: ficha360 }))

@@ -10,6 +10,7 @@ import { Icon } from '@/components/icons/Icon'
 import { contar, type Sustantivo } from '@/components/tables/rango'
 import doc from '@/components/document/Document.module.css'
 import { useEmpresa } from '@/features/empresa/useEmpresa'
+import { FiltrosGuardados } from '@/features/filtrosGuardados/FiltrosGuardados'
 import { permisosDe } from '../lib/permisos'
 import { FiltrosClientes } from '../components/FiltrosClientes'
 import { ListadoClientes } from '../components/ListadoClientes'
@@ -42,6 +43,9 @@ const CLIENTE: Sustantivo = { singular: 'cliente', plural: 'clientes' }
  * una consulta: un maestro de 1.010 filas que pidiera los números de cada una
  * sería un N+1 de manual.
  */
+/** `cliente` es la ficha rápida abierta. */
+const NO_SON_FILTROS = ['cliente'] as const
+
 export function ClientesPage() {
   const { filtros, aplicar, limpiar, hayFiltros } = useFiltrosClientes()
   const { seleccionado, seleccionar, cerrar } = useClienteSeleccionado()
@@ -152,6 +156,7 @@ export function ClientesPage() {
       ) : null}
 
       <FiltrosClientes filtros={filtros} hayFiltros={hayFiltros} onAplicar={aplicar} onLimpiar={limpiar} />
+      <FiltrosGuardados listado="clientes" hayFiltros={hayFiltros} onLimpiar={limpiar} ignorar={NO_SON_FILTROS} />
 
       {error ? (
         <ErrorState

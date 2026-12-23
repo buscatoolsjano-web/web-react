@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { useEmpresa } from '@/features/empresa/useEmpresa'
+import { FiltrosGuardados } from '@/features/filtrosGuardados/FiltrosGuardados'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { Button } from '@/components/ui/Button'
 import { LinkButton } from '@/components/ui/LinkButton'
@@ -146,6 +147,7 @@ export function ProveedoresPage() {
         onAplicar={aplicar}
         onLimpiar={limpiar}
       />
+      <FiltrosGuardados listado="proveedores" hayFiltros={hayFiltros} onLimpiar={limpiar} />
 
       {error ? (
         <p className={styles.error} role="alert">

@@ -1,6 +1,7 @@
 import { Suspense, lazy, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useEmpresa } from '@/features/empresa/useEmpresa'
+import { FiltrosGuardados } from '@/features/filtrosGuardados/FiltrosGuardados'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { LinkButton } from '@/components/ui/LinkButton'
@@ -78,6 +79,8 @@ const QUE_ES: Record<TipoDocumento, { texto: string; irA?: { ruta: string; rotul
     irA: { ruta: '/ventas/pedidos', rotulo: 'Ir a los pedidos' },
   },
 }
+
+const LISTADO_DE = { cotizacion: 'cotizaciones', pedido: 'pedidos', entrega: 'notas-de-entrega' } as const
 
 export function ListadoPage({ tipo, titulo, etiquetaOrigen, rutaNuevo, etiquetaNuevo = 'Nuevo' }: ListadoPageProps) {
   const { filtros, aplicar, limpiar, hayFiltros } = useFiltrosVentas()
@@ -282,6 +285,7 @@ export function ListadoPage({ tipo, titulo, etiquetaOrigen, rutaNuevo, etiquetaN
         onAplicar={aplicar}
         onLimpiar={limpiar}
       />
+      <FiltrosGuardados listado={LISTADO_DE[tipo]} hayFiltros={hayFiltros} onLimpiar={limpiar} />
 
       {error ? (
         <ErrorState
