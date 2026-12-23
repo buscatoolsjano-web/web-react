@@ -190,10 +190,9 @@ describe('header', () => {
 })
 
 describe('sidebar desktop (≥ 1024)', () => {
-  it('grupos con título y el módulo de la ruta activa desplegado', () => {
+  it('el módulo de la ruta activa desplegado, y «Más» cerrado', () => {
     montar('/ventas/pedidos/123')
     const nav = screen.getByRole('navigation', { name: 'Principal' })
-    for (const g of ['Operación', 'Datos', 'Comunicación', 'Análisis', 'Administración']) expect(within(nav).getByText(g)).toBeInTheDocument()
     const ventas = within(nav).getByRole('button', { name: 'Ventas' })
     expect(ventas).toHaveAttribute('aria-expanded', 'true')
     expect(within(nav).getByRole('link', { name: 'Pedidos' })).toHaveAttribute('aria-current', 'page')
@@ -202,8 +201,27 @@ describe('sidebar desktop (≥ 1024)', () => {
     fireEvent.click(compras)
     expect(compras).toHaveAttribute('aria-expanded', 'true')
     expect(within(nav).getByRole('link', { name: 'Facturas' })).toBeVisible()
-    // Fase 16: WhatsApp dejó de ser «próximamente» y ahora es un enlace real.
+    // WhatsApp está en «Más», que arranca cerrado.
+    const mas = within(nav).getByRole('button', { name: 'Más' })
+    expect(mas).toHaveAttribute('aria-expanded', 'false')
+    expect(within(nav).queryByRole('link', { name: 'WhatsApp' })).toBeNull()
+    fireEvent.click(mas)
     expect(within(nav).getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', '/whatsapp')
+  })
+
+  it('en una pantalla de «Más», arranca abierto con su módulo desplegado', () => {
+    montar('/mantenimiento/ordenes')
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
+    expect(within(nav).getByRole('button', { name: 'Más' })).toHaveAttribute('aria-expanded', 'true')
+    expect(within(nav).getByRole('link', { name: 'Órdenes de servicio' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('contraído, tocar «Más» abre el menú con «Más» desplegado', () => {
+    montar('/clientes')
+    fireEvent.click(screen.getByRole('button', { name: 'Contraer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Más' }))
+    expect(screen.getByRole('button', { name: 'Más' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('link', { name: 'Chat' })).toBeVisible()
   })
 
   it('el rol filtra igual que antes: un vendedor no ve Compras, Mantenimiento, Emails, Informes ni Configuración', () => {

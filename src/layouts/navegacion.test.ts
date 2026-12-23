@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aplicarTerminologia, destinosPara, entradaActiva, filtrarPorEmpresa, filtrarPorModulos, navegacionPara, NAVEGACION } from './navegacion'
+import { acomodarMas, aplicarTerminologia, destinosPara, entradaActiva, filtrarPorEmpresa, filtrarPorModulos, navegacionPara, NAVEGACION } from './navegacion'
 import { ROLES_EMAILS } from '@/modules/emails/lib/permisos'
 import { ROLES_INFORMES } from '@/modules/informes/lib/permisos'
 import { ROLES_CONFIGURACION } from '@/modules/configuracion/lib/permisos'
@@ -72,30 +72,46 @@ describe('navegación agrupada', () => {
     expect(destinosPara(rol)).toHaveLength(fase1(rol).length)
   })
 
-  it('grupos en el orden aprobado', () => {
-    // Fase 27 · E3: Comunicación subió a segunda, pegada a Inicio: es lo que
-    // se mira al empezar el día y lleva los contadores de sin leer.
-    expect(NAVEGACION.map((g) => g.label)).toEqual([null, 'Comunicación', 'Datos', 'Operación', 'Análisis', 'Administración', 'Web'])
+  const ids = (g: ReturnType<typeof navegacionPara>, grupo: string) => g.find((x) => x.id === grupo)?.entradas.map((e) => e.id)
+
+  it('a la vista lo de todos los días; el resto en «Más»', () => {
+    const empleado = acomodarMas(navegacionPara('employee'), 'employee')
+    expect(ids(empleado, 'principal')).toEqual(['inicio', 'emails', 'clientes', 'catalogo', 'ventas', 'compras', 'informes'])
+    expect(ids(empleado, 'mas')).toEqual(['whatsapp', 'chat', 'actividad', 'precios', 'mantenimiento', 'web', 'configuracion'])
+  })
+
+  it('un admin tiene Configuración a la vista, y una sola vez', () => {
+    const admin = acomodarMas(navegacionPara('admin'), 'admin')
+    expect(ids(admin, 'principal')!.at(-1)).toBe('configuracion')
+    expect(ids(admin, 'mas')).not.toContain('configuracion')
+  })
+
+  it('si en «Más» queda muy poco, no hay «Más»', () => {
+    const vendedor = acomodarMas(navegacionPara('salesperson'), 'salesperson')
+    expect(vendedor).toHaveLength(1)
+    expect(ids(vendedor, 'principal')).toEqual(['inicio', 'clientes', 'catalogo', 'ventas', 'whatsapp', 'chat'])
+  })
+
+  it.each(['admin', 'employee', 'salesperson', 'technician', 'customer', ''])('rol «%s»: acomodar no saca ni repite nada', (rol) => {
+    const todas = (g: ReturnType<typeof navegacionPara>) => g.flatMap((x) => x.entradas.map((e) => e.id)).sort()
+    expect(todas(acomodarMas(navegacionPara(rol), rol))).toEqual(todas(navegacionPara(rol)))
   })
 
   it('la sección Web sólo aparece con catálogo público (Fase 129)', () => {
-    const con = filtrarPorEmpresa(navegacionPara('admin'), true)
-    const sin = filtrarPorEmpresa(navegacionPara('admin'), false)
-    expect(con.some((g) => g.id === 'web')).toBe(true)
-    expect(sin.some((g) => g.id === 'web')).toBe(false)
+    expect(ids(filtrarPorEmpresa(navegacionPara('admin'), true), 'mas')).toContain('web')
+    expect(ids(filtrarPorEmpresa(navegacionPara('admin'), false), 'mas')).not.toContain('web')
   })
 
-  it('«Consultas del sitio» lleva el contador de consultas', () => {
-    const web = NAVEGACION.find((g) => g.id === 'web')
-    expect(web?.entradas.find((e) => e.id === 'web-consultas')?.contador).toBe('consultas')
+  it('Web lleva el contador de consultas del sitio', () => {
+    expect(NAVEGACION.flatMap((g) => g.entradas).find((e) => e.id === 'web')?.contador).toBe('consultas')
   })
 
   it('un vendedor no ve Compras ni Mantenimiento; los grupos sin enlaces desaparecen', () => {
     const nav = navegacionPara('salesperson')
-    const operacion = nav.find((g) => g.id === 'operacion')!
-    expect(operacion.entradas.map((e) => e.id)).toEqual(['ventas'])
-    expect(nav.some((g) => g.id === 'administracion')).toBe(false)
-    expect(nav.some((g) => g.id === 'analisis')).toBe(false)
+    const entradas = nav.flatMap((g) => g.entradas.map((e) => e.id))
+    expect(entradas).toContain('ventas')
+    for (const id of ['compras', 'mantenimiento', 'configuracion', 'informes']) expect(entradas).not.toContain(id)
+    expect(navegacionPara('customer').map((g) => g.id)).toEqual(['principal'])
   })
 
   it('WhatsApp ya no es «próximamente»: lleva a la bandeja de quien puede usarla', () => {

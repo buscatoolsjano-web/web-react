@@ -17,7 +17,7 @@ import { ROLES_CHAT } from '@/modules/chat/lib/permisos'
 import { Icon } from '@/components/icons/Icon'
 import { IconButton } from '@/components/ui/IconButton'
 import { BarraProgreso } from '@/components/feedback/BarraProgreso'
-import { aplicarTerminologia, filtrarPorEmpresa, filtrarPorModulos, navegacionPara } from './navegacion'
+import { acomodarMas, aplicarTerminologia, filtrarPorEmpresa, filtrarPorModulos, navegacionPara } from './navegacion'
 import { rutaHabilitada } from '@/features/empresa/modulos'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { LinkButton } from '@/components/ui/LinkButton'
@@ -136,12 +136,16 @@ export function AppLayout() {
   const panelCajon = useRef<HTMLDivElement>(null)
 
   const modulos = empresa.activa?.modulos
-  const grupos = filtrarPorModulos(
-    filtrarPorEmpresa(
-      aplicarTerminologia(navegacionPara(empresa.activa?.rol ?? ''), empresa.activa?.companySlug),
-      empresa.activa?.catalogoPublico ?? false,
+  const rolActivo = empresa.activa?.rol ?? ''
+  const grupos = acomodarMas(
+    filtrarPorModulos(
+      filtrarPorEmpresa(
+        aplicarTerminologia(navegacionPara(rolActivo), empresa.activa?.companySlug),
+        empresa.activa?.catalogoPublico ?? false,
+      ),
+      modulos,
     ),
-    modulos,
+    rolActivo,
   )
   // Un módulo que la empresa no tiene no se abre ni con el link directo
   // (módulos por empresa, 2026-11-27). La base igual lo rechaza.
@@ -169,7 +173,10 @@ export function AppLayout() {
   }
   const cerrarCajon = () => setCajon({ abierto: false, modulo: null })
 
-  const alternarMenu = () => {
+  // Qué abrir al expandir desde la barra de íconos: el módulo que se tocó.
+  const [abrirAlExpandir, setAbrirAlExpandir] = useState<string | null>(null)
+  const alternarMenu = (modulo: string | null = null) => {
+    setAbrirAlExpandir(modulo)
     setColapsada((antes) => {
       try {
         localStorage.setItem(LLAVE_MENU, antes ? '0' : '1')
@@ -382,12 +389,12 @@ export function AppLayout() {
           ) : (
             <aside className={styles.sidebar}>
               <div className={styles.sidebarCabecera}>
-                <button type="button" className={styles.colapsar} onClick={alternarMenu} title="Contraer el menú">
+                <button type="button" className={styles.colapsar} onClick={() => alternarMenu()} title="Contraer el menú">
                   <Icon name="chevron-left" size={16} />
                   <span>Contraer</span>
                 </button>
               </div>
-              <PanelNav grupos={grupos} />
+              <PanelNav grupos={grupos} abrir={abrirAlExpandir} />
             </aside>
           ))}
         {isTablet && (

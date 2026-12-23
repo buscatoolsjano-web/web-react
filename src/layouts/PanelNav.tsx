@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { cx } from '@/utils/cx'
 import { Icon } from '@/components/icons/Icon'
@@ -31,14 +31,20 @@ export interface PanelNavProps {
 export function PanelNav({ grupos, abrir, onNavegar }: PanelNavProps) {
   const { pathname } = useLocation()
   const noLeidos = useNoLeidos()
-  const activos = grupos.flatMap((g) => g.entradas).filter((e) => e.hijos && entradaActiva(e, pathname)).map((e) => e.id)
+  const activos = grupos.flatMap((g) => {
+    const adentro = g.entradas.filter((e) => entradaActiva(e, pathname))
+    return [...(g.plegable && adentro.length > 0 ? [g.id] : []), ...adentro.filter((e) => e.hijos).map((e) => e.id)]
+  })
   const [abiertos, setAbiertos] = useState<Set<string>>(() => new Set([...activos, ...(abrir ? [abrir] : [])]))
 
   // Al navegar a otro módulo, se despliega el nuevo (sin cerrar los que el
-  // usuario abrió). Ajuste durante el render, no en un efecto.
-  const [rutaVista, setRutaVista] = useState(pathname)
-  if (rutaVista !== pathname) {
-    setRutaVista(pathname)
+  // usuario abrió). Ajuste durante el render, no en un efecto. La clave lleva
+  // los activos además de la ruta: al recargar, el menú se dibuja antes de
+  // saber el rol y la entrada de esta pantalla aparece después.
+  const clave = [pathname, ...activos].join('|')
+  const [claveVista, setClaveVista] = useState(clave)
+  if (claveVista !== clave) {
+    setClaveVista(clave)
     if (activos.some((id) => !abiertos.has(id))) setAbiertos(new Set([...abiertos, ...activos]))
   }
 
@@ -52,9 +58,8 @@ export function PanelNav({ grupos, abrir, onNavegar }: PanelNavProps) {
 
   return (
     <nav className={styles.panel} aria-label="Principal">
-      {grupos.map((g) => (
-        <div key={g.id} className={styles.grupo}>
-          {g.label && <p className={styles.grupoTitulo}>{g.label}</p>}
+      {grupos.map((g) => {
+        const lista = (
           <ul className={styles.lista}>
             {g.entradas.map((e) => (
               <li key={e.id} data-seccion={seccionDe(e.id)}>
@@ -69,9 +74,61 @@ export function PanelNav({ grupos, abrir, onNavegar }: PanelNavProps) {
               </li>
             ))}
           </ul>
-        </div>
-      ))}
+        )
+        return (
+          <div key={g.id} className={styles.grupo}>
+            {g.plegable ? (
+              <GrupoPlegable
+                titulo={g.label ?? ''}
+                abierto={abiertos.has(g.id)}
+                sinLeer={g.entradas.reduce((n, e) => n + (e.contador ? noLeidos[e.contador] : 0), 0)}
+                onAlternar={() => alternar(g.id)}
+              >
+                {lista}
+              </GrupoPlegable>
+            ) : (
+              <>
+                {g.label && <p className={styles.grupoTitulo}>{g.label}</p>}
+                {lista}
+              </>
+            )}
+          </div>
+        )
+      })}
     </nav>
+  )
+}
+
+/**
+ * «Más»: lo que no se usa todos los días. Cerrado, suma los sin leer de
+ * adentro para que no se escondan; abierto, cada entrada muestra el suyo.
+ */
+function GrupoPlegable({
+  titulo,
+  abierto,
+  sinLeer,
+  onAlternar,
+  children,
+}: {
+  titulo: string
+  abierto: boolean
+  sinLeer: number
+  onAlternar: () => void
+  children: ReactNode
+}) {
+  const id = useId()
+  return (
+    <>
+      <button type="button" className={styles.item} aria-expanded={abierto} aria-controls={id} onClick={onAlternar}>
+        <Icon name="more-horizontal" />
+        <span className={styles.itemTexto}>{titulo}</span>
+        {abierto ? null : <Sinleer cuantos={sinLeer} />}
+        <Icon name="chevron-down" size={16} className={cx(styles.flecha, abierto && styles.flechaAbierta)} />
+      </button>
+      <div id={id} hidden={!abierto}>
+        {children}
+      </div>
+    </>
   )
 }
 
@@ -118,13 +175,16 @@ function Entrada({
       <button type="button" className={cx(styles.item, styles.itemPadre, activa && styles.itemPadreActivo)} aria-expanded={abierta} aria-controls={idHijos} onClick={onAlternar}>
         <Icon name={e.icon} />
         <span className={styles.itemTexto}>{e.label}</span>
+        {abierta ? null : <Sinleer cuantos={sinLeer} />}
         <Icon name="chevron-down" size={16} className={cx(styles.flecha, abierta && styles.flechaAbierta)} />
       </button>
       <ul id={idHijos} className={styles.hijos} hidden={!abierta}>
         {(e.hijos ?? []).map((h) => (
           <li key={h.to}>
-            <NavLink to={h.to} className={({ isActive }) => cx(styles.hijo, isActive && styles.itemActivo)} onClick={onNavegar} {...precargaDe(h.to)}>
+            <NavLink to={h.to} end={h.end ?? false} className={({ isActive }) => cx(styles.hijo, isActive && styles.itemActivo)} onClick={onNavegar} {...precargaDe(h.to)}>
               {h.label}
+              {/* El contador del módulo es de una sola de sus pantallas. */}
+              {h.to === '/web/consultas' ? <Sinleer cuantos={sinLeer} /> : null}
             </NavLink>
           </li>
         ))}

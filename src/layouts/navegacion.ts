@@ -62,65 +62,27 @@ export interface EntradaNav {
 
 export interface GrupoNav {
   id: string
-  /** `null`: sin título (Inicio). */
+  /** `null`: sin título. */
   label: string | null
+  /** Se muestra cerrado, detrás de un botón con su nombre. */
+  plegable?: boolean
   entradas: EntradaNav[]
 }
 
+/**
+ * El menú corto (2026-12-23): a la vista, lo de todos los días; el resto en
+ * «Más». No se separa por rol porque la gente de adentro es admin o employee,
+ * y los dos ven lo mismo. Nada cambia de ruta ni de permisos.
+ */
 export const NAVEGACION: GrupoNav[] = [
   {
-    id: 'inicio',
+    id: 'principal',
     label: null,
     entradas: [
       { id: 'inicio', label: 'Inicio', icon: 'home', destino: { to: '/inicio', label: 'Inicio', end: true } },
-    ],
-  },
-  /**
-   * Comunicación va segunda, pegada a Inicio (Fase 27 · E3).
-   *
-   * Es lo que se mira al empezar el día: los correos y los WhatsApp sin leer
-   * son trabajo que entró solo, y estaban cuatro grupos más abajo. Llevan
-   * contador, así que además hay que verlos sin desplegar nada.
-   */
-  {
-    id: 'comunicacion',
-    label: 'Comunicación',
-    entradas: [
       { id: 'emails', label: 'Emails', icon: 'mail', contador: 'emails', destino: { to: '/emails', label: 'Emails', roles: ROLES_EMAILS } },
-      { id: 'whatsapp', label: 'WhatsApp', icon: 'message-circle', contador: 'whatsapp', destino: { to: '/whatsapp', label: 'WhatsApp', roles: ROLES_WHATSAPP } },
-      // Fase 28 · E15: el único de Comunicación que no habla con afuera.
-      { id: 'chat', label: 'Chat', icon: 'users', contador: 'chat', destino: { to: '/chat', label: 'Chat', roles: ROLES_CHAT } },
-      // 2026-12-17: qué hizo cada uno y quién está conectado.
-      {
-        id: 'actividad',
-        label: 'Actividad del equipo',
-        icon: 'eye',
-        destino: { to: '/actividad', label: 'Actividad del equipo', roles: SOLO_INTERNOS },
-      },
-    ],
-  },
-  {
-    id: 'datos',
-    label: 'Datos',
-    entradas: [
-      { id: 'catalogo', label: 'Catálogo', icon: 'package', destino: { to: '/catalogo', label: 'Catálogo' } },
-      // Al lado del Catálogo porque es donde uno la busca, pero con su propio
-      // destino: son los precios que MANDA el fabricante, no los de venta.
-      // Sólo roles internos: un costo es información comercial, y RLS lo
-      // vuelve a decidir (`app.current_internal_company_ids()`).
-      {
-        id: 'precios',
-        label: 'Listas de precios',
-        icon: 'inbox',
-        destino: { to: '/precios', label: 'Listas de precios', roles: SOLO_INTERNOS },
-      },
       { id: 'clientes', label: 'Clientes', icon: 'users', destino: { to: '/clientes', label: 'Clientes' } },
-    ],
-  },
-  {
-    id: 'operacion',
-    label: 'Operación',
-    entradas: [
+      { id: 'catalogo', label: 'Catálogo', icon: 'package', destino: { to: '/catalogo', label: 'Catálogo' } },
       {
         id: 'ventas',
         label: 'Ventas',
@@ -154,6 +116,33 @@ export const NAVEGACION: GrupoNav[] = [
           { to: '/compras/facturas', label: 'Facturas de proveedor', roles: ESCRIBEN_COMPRAS },
         ],
       },
+      { id: 'informes', label: 'Informes', icon: 'bar-chart', destino: { to: '/informes', label: 'Informes', roles: ROLES_INFORMES } },
+    ],
+  },
+  {
+    id: 'mas',
+    label: 'Más',
+    plegable: true,
+    entradas: [
+      { id: 'whatsapp', label: 'WhatsApp', icon: 'message-circle', contador: 'whatsapp', destino: { to: '/whatsapp', label: 'WhatsApp', roles: ROLES_WHATSAPP } },
+      // Fase 28 · E15: el único que no habla con afuera.
+      { id: 'chat', label: 'Chat', icon: 'users', contador: 'chat', destino: { to: '/chat', label: 'Chat', roles: ROLES_CHAT } },
+      // 2026-12-17: qué hizo cada uno y quién está conectado.
+      {
+        id: 'actividad',
+        label: 'Actividad del equipo',
+        icon: 'eye',
+        destino: { to: '/actividad', label: 'Actividad del equipo', roles: SOLO_INTERNOS },
+      },
+      // Los precios que MANDA el fabricante, no los de venta. Sólo roles
+      // internos: un costo es información comercial, y RLS lo vuelve a decidir
+      // (`app.current_internal_company_ids()`).
+      {
+        id: 'precios',
+        label: 'Listas de precios',
+        icon: 'inbox',
+        destino: { to: '/precios', label: 'Listas de precios', roles: SOLO_INTERNOS },
+      },
       {
         id: 'mantenimiento',
         label: 'Mantenimiento',
@@ -166,17 +155,19 @@ export const NAVEGACION: GrupoNav[] = [
           { to: '/mantenimiento/historico', label: 'Histórico', roles: ESCRIBEN_MANTENIMIENTO },
         ],
       },
-    ],
-  },
-  {
-    id: 'analisis',
-    label: 'Análisis',
-    entradas: [{ id: 'informes', label: 'Informes', icon: 'bar-chart', destino: { to: '/informes', label: 'Informes', roles: ROLES_INFORMES } }],
-  },
-  {
-    id: 'administracion',
-    label: 'Administración',
-    entradas: [
+      // El sitio público (Fase 115): lo que ven los clientes.
+      {
+        id: 'web',
+        label: 'Web',
+        icon: 'external-link',
+        contador: 'consultas',
+        hijos: [
+          { to: '/web', label: 'Métricas', roles: SOLO_INTERNOS, end: true },
+          { to: '/web/consultas', label: 'Consultas del sitio', roles: SOLO_INTERNOS },
+          { to: '/web/visibilidad', label: 'Visibilidad', roles: SOLO_INTERNOS },
+        ],
+      },
+      // Para un admin sube al menú principal: ver `acomodarMas`.
       {
         id: 'configuracion',
         label: 'Configuración',
@@ -185,22 +176,28 @@ export const NAVEGACION: GrupoNav[] = [
       },
     ],
   },
-  /**
-   * Web va al final, abajo de Configuración (Fase 115): es el sitio público
-   * —lo que ven los clientes— y lo administra quien es de la casa. «Consultas
-   * del sitio» se mudó acá desde Ventas: pertenece a la web, no a las ventas
-   * internas.
-   */
-  {
-    id: 'web',
-    label: 'Web',
-    entradas: [
-      { id: 'web-metricas', label: 'Métricas', icon: 'bar-chart', destino: { to: '/web', label: 'Métricas', roles: SOLO_INTERNOS, end: true } },
-      { id: 'web-consultas', label: 'Consultas del sitio', icon: 'inbox', contador: 'consultas', destino: { to: '/web/consultas', label: 'Consultas del sitio', roles: SOLO_INTERNOS } },
-      { id: 'web-visibilidad', label: 'Visibilidad', icon: 'package', destino: { to: '/web/visibilidad', label: 'Visibilidad', roles: SOLO_INTERNOS } },
-    ],
-  },
 ]
+
+/** Con menos que esto, «Más» sería un clic de más: va todo a la vista. */
+const MINIMO_EN_MAS = 3
+
+/**
+ * El último paso, con el menú ya filtrado: a un admin le deja Configuración a
+ * la vista, y si en «Más» queda muy poco (un vendedor, un distribuidor), lo
+ * suma al menú principal.
+ */
+export function acomodarMas(grupos: GrupoNav[], rol: string): GrupoNav[] {
+  const principal = grupos.find((g) => g.id === 'principal')
+  const mas = grupos.find((g) => g.id === 'mas')
+  if (!principal || !mas) return grupos
+  const suben = (e: EntradaNav) => rol === 'admin' && e.id === 'configuracion'
+  const resto = mas.entradas.filter((e) => !suben(e))
+  if (resto.length < MINIMO_EN_MAS) return [{ ...principal, entradas: [...principal.entradas, ...mas.entradas] }]
+  return [
+    { ...principal, entradas: [...principal.entradas, ...mas.entradas.filter(suben)] },
+    { ...mas, entradas: resto },
+  ]
+}
 
 /**
  * Términos de venta propios de cada empresa (Fase 114).
@@ -225,7 +222,9 @@ const TERMINOS_POR_SLUG: Record<string, Record<string, string>> = {
  */
 export function filtrarPorEmpresa(grupos: GrupoNav[], catalogoPublico: boolean): GrupoNav[] {
   if (catalogoPublico) return grupos
-  return grupos.filter((g) => g.id !== 'web')
+  return grupos
+    .map((g) => ({ ...g, entradas: g.entradas.filter((e) => e.id !== 'web') }))
+    .filter((g) => g.entradas.length > 0)
 }
 
 /**

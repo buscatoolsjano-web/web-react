@@ -27,7 +27,22 @@ export function BarraCompacta({ grupos, onExpandir, expandida }: BarraCompactaPr
       <ul className={styles.compactaLista}>
         {grupos.flatMap((g, i) => [
           ...(i > 0 ? [<li key={`sep-${g.id}`} className={styles.compactaSeparador} aria-hidden="true" />] : []),
-          ...g.entradas.map((e) => (
+          ...(g.plegable
+            ? [
+                <li key={g.id}>
+                  <button
+                    type="button"
+                    className={cx(styles.compactaItem, g.entradas.some((e) => entradaActiva(e, pathname)) && styles.compactaActivo)}
+                    onClick={() => onExpandir(g.id)}
+                    aria-haspopup="true"
+                    title={g.label ?? undefined}
+                  >
+                    <Icon name="more-horizontal" />
+                    <span className="sr-only">{g.label}</span>
+                  </button>
+                </li>,
+              ]
+            : g.entradas.map((e) => (
             <li key={e.id} data-seccion={seccionDe(e.id)}>
               {e.proximamente ? (
                 <span className={cx(styles.compactaItem, styles.itemProximamente)} aria-disabled="true" title={`${e.label} (próximamente)`}>
@@ -53,7 +68,7 @@ export function BarraCompacta({ grupos, onExpandir, expandida }: BarraCompactaPr
                 </button>
               )}
             </li>
-          )),
+          ))),
         ])}
       </ul>
     </nav>

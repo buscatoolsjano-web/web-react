@@ -39,7 +39,7 @@ export const MANUAL: readonly PaginaManual[] = [
       'El resumen del día: lo que necesita atención, los últimos documentos y accesos rápidos a cada sección.',
     pasos: [
       'Si la empresa es nueva, seguí los «Primeros pasos» de arriba: se van tachando solos a medida que cargás cada cosa.',
-      'Los accesos rápidos llevan a cada sección; lo mismo está en el menú de la izquierda.',
+      'Los accesos rápidos llevan a cada sección; lo mismo está en el menú de la izquierda. Lo que no se usa todos los días está en «Más».',
       '«Acomodar» deja mover y esconder los bloques del tablero.',
       'En cualquier pantalla, el botón «?» de arriba explica para qué sirve y cómo se usa.',
     ],
@@ -397,7 +397,7 @@ export const MANUAL: readonly PaginaManual[] = [
     ruta: '/mantenimiento/activos',
     titulo: 'Equipos',
     queEs:
-      'Las máquinas de los clientes que entran a mantenimiento, cada una con su referencia, su número de serie y su historia. Está en Mantenimiento → Equipos, y la ven los administradores y los empleados.',
+      'Las máquinas de los clientes que entran a mantenimiento, cada una con su referencia, su número de serie y su historia. Está en Más → Mantenimiento → Equipos, y la ven los administradores y los empleados.',
     pasos: [
       'Para encontrar un equipo: escribí en el buscador la serie, la referencia, la etiqueta, la marca o el modelo, o filtrá con los desplegables («Todos los clientes», marcas, modelos, tipos y «Estado del equipo»). También podés buscar dentro de una columna con la cajita «Buscar» que tiene debajo.',
       'Los atajos de arriba de la tabla («Todos», «Con serie», «Sin serie», «Sin cliente») y los del estado de servicio («En espera», «Cotiz. pendiente», «En servicio», «OK») filtran de un toque. Si tocás otra vez un atajo de estado que ya está prendido, se apaga.',
@@ -410,7 +410,7 @@ export const MANUAL: readonly PaginaManual[] = [
     ruta: '/mantenimiento/activos/nuevo',
     titulo: 'Nuevo equipo',
     queEs:
-      'El alta de una máquina de un cliente para seguir sus servicios. Se entra con «Nuevo equipo» desde Mantenimiento → Equipos, y sólo pueden cargarlos los administradores y los empleados.',
+      'El alta de una máquina de un cliente para seguir sus servicios. Se entra con «Nuevo equipo» desde Más → Mantenimiento → Equipos, y sólo pueden cargarlos los administradores y los empleados.',
     pasos: [
       'La «Referencia» (EQ00001, EQ00002…) la pone el sistema al guardar: no se escribe.',
       'Completá lo que tengas: «Número de serie», «Etiqueta interna», «Marca», «Modelo» y «Tipo de equipo». Ninguno es obligatorio. Si el número de serie ya existe en otro equipo, aparece un aviso con esos equipos, pero se puede guardar igual.',
@@ -435,7 +435,7 @@ export const MANUAL: readonly PaginaManual[] = [
     ruta: '/mantenimiento/ordenes/nueva',
     titulo: 'Nueva orden de servicio',
     queEs:
-      'Abrir el trabajo sobre un equipo que entró al taller, con todo lo del diagnóstico de ingreso. Se entra con «Nueva orden» desde Mantenimiento → Órdenes de servicio o desde un equipo, y sólo pueden crearlas los administradores y los empleados.',
+      'Abrir el trabajo sobre un equipo que entró al taller, con todo lo del diagnóstico de ingreso. Se entra con «Nueva orden» desde Más → Mantenimiento → Órdenes de servicio o desde un equipo, y sólo pueden crearlas los administradores y los empleados.',
     pasos: [
       'En «Equipo» buscá por referencia (EQ000…), número de serie o etiqueta. Si no existe, cargalo antes en «Equipos». Si venís desde un equipo, ya viene elegido.',
       '«Cliente de la orden» es obligatorio y se completa con el dueño actual del equipo. Revisalo bien: después de crear la orden no se puede cambiar. Si el equipo no tiene dueño, elegilo a mano.',
@@ -460,7 +460,7 @@ export const MANUAL: readonly PaginaManual[] = [
     ruta: '/mantenimiento/lotes',
     titulo: 'Lotes de cotización',
     queEs:
-      'Juntan las órdenes de un mismo cliente en un solo presupuesto: se manda en un PDF, se aprueba o se rechaza de una vez y genera un solo pedido de venta, con un capítulo por equipo. Está en Mantenimiento → Lotes de cotización, y la ven los administradores y los empleados.',
+      'Juntan las órdenes de un mismo cliente en un solo presupuesto: se manda en un PDF, se aprueba o se rechaza de una vez y genera un solo pedido de venta, con un capítulo por equipo. Está en Más → Mantenimiento → Lotes de cotización, y la ven los administradores y los empleados.',
     pasos: [
       'Tocá «Nuevo lote» y buscá el cliente en «Cliente».',
       'Aparecen las órdenes de ese cliente que están abiertas, con la cotización pendiente y fuera de otro lote, cada una con su total o «sin cotizar». Marcá las que entran.',
@@ -473,7 +473,7 @@ export const MANUAL: readonly PaginaManual[] = [
     ruta: '/mantenimiento/historico',
     titulo: 'Histórico',
     queEs:
-      'Todas las órdenes de servicio en una tabla, para consultar qué se le hizo a cada equipo. Está en Mantenimiento → Histórico, y la ven los administradores y los empleados.',
+      'Todas las órdenes de servicio en una tabla, para consultar qué se le hizo a cada equipo. Está en Más → Mantenimiento → Histórico, y la ven los administradores y los empleados.',
     pasos: [
       'Cada renglón es una orden: número, equipo, fecha, tipo de servicio, técnico, el estado de carcasa, tornillos, embrague y firmware al diagnóstico (OK, NOK o N/A), aprietes, Cp y Cpk del torque, horas de trabajo y estado.',
       'Por defecto aparecen todas, también las abiertas. Para ver sólo los servicios terminados, marcá «Sólo cerradas».',
@@ -499,7 +499,7 @@ export const MANUAL: readonly PaginaManual[] = [
     ruta: '/whatsapp',
     titulo: 'WhatsApp',
     queEs:
-      'Las conversaciones del número de WhatsApp de la empresa, con los datos del cliente al lado. Está en Comunicación → WhatsApp y la ven el Administrador, el Empleado y el Vendedor; el vendedor ve sólo las conversaciones que tiene asignadas.',
+      'Las conversaciones del número de WhatsApp de la empresa, con los datos del cliente al lado. Está en Más → WhatsApp y la ven el Administrador, el Empleado y el Vendedor; el vendedor ve sólo las conversaciones que tiene asignadas.',
     pasos: [
       'Elegí una conversación de la izquierda para leerla. Arriba filtrás: «Todos», «No leídos», «Sin asignar» o «Míos».',
       'Para contestar, escribí abajo y tocá «Enviar» (Enter también manda; Shift+Enter hace otro renglón). WhatsApp deja escribir libremente sólo durante 24 horas desde el último mensaje del cliente: si dice «Ventana cerrada», no se puede escribir en esa conversación.',
@@ -513,7 +513,7 @@ export const MANUAL: readonly PaginaManual[] = [
     ruta: '/chat',
     titulo: 'Chat',
     queEs:
-      'Mensajes entre la gente de la empresa; no sale hacia clientes. Está en Comunicación → Chat y lo usan el Administrador, el Empleado, el Vendedor y el Técnico.',
+      'Mensajes entre la gente de la empresa; no sale hacia clientes. Está en Más → Chat y lo usan el Administrador, el Empleado, el Vendedor y el Técnico.',
     pasos: [
       'A la izquierda están todas las personas del equipo, hayas hablado con ellas o no. Tocá una para abrir la conversación.',
       'Escribí en «Escribí un mensaje…» y tocá «Enviar». Enter manda; Shift+Enter hace otro renglón.',
@@ -528,7 +528,7 @@ export const MANUAL: readonly PaginaManual[] = [
     ruta: '/informes',
     titulo: 'Informes',
     queEs:
-      'Cómo viene la actividad comercial y el stock: lo cotizado, lo pedido y lo entregado de cada mes, comparado con el mes anterior, rankings y movimientos de stock. Está en Análisis → Informes y la ven el Administrador y el Empleado.',
+      'Cómo viene la actividad comercial y el stock: lo cotizado, lo pedido y lo entregado de cada mes, comparado con el mes anterior, rankings y movimientos de stock. Está en Informes y la ven el Administrador y el Empleado.',
     pasos: [
       'Arriba elegís la pestaña: «Comercial», «Clientes» o «Stock».',
       'En «Comercial» elegí el «Mes» («Mes en curso» vuelve al actual) y la moneda. Cada moneda se muestra por separado: nunca se suman ni se convierten.',
@@ -542,7 +542,7 @@ export const MANUAL: readonly PaginaManual[] = [
     ruta: '/web',
     titulo: 'Web',
     queEs:
-      'Las métricas del sitio público: visitas, visitantes, consultas recibidas y pendientes. Es «Métricas», en el grupo Web del menú, junto a «Consultas del sitio» y «Visibilidad». La ven el Administrador y el Empleado, y sólo aparece en las empresas que tienen sitio público.',
+      'Las métricas del sitio público: visitas, visitantes, consultas recibidas y pendientes. Está en Más → Web → Métricas, junto a «Consultas del sitio» y «Visibilidad». La ven el Administrador y el Empleado, y sólo aparece en las empresas que tienen sitio público.',
     pasos: [
       'Elegí el período arriba: «7 días», «30 días» o «90 días».',
       'Los cuadros muestran «Visitas», «Visitantes únicos», «Consultas recibidas» y «Consultas pendientes».',
@@ -554,7 +554,7 @@ export const MANUAL: readonly PaginaManual[] = [
     ruta: '/web/visibilidad',
     titulo: 'Visibilidad',
     queEs:
-      'Qué productos ven los clientes en el sitio público y qué foto de portada tiene cada categoría. Está en Web → Visibilidad y la ven el Administrador y el Empleado. Ocultar no borra: el producto sigue en el catálogo del ERP.',
+      'Qué productos ven los clientes en el sitio público y qué foto de portada tiene cada categoría. Está en Más → Web → Visibilidad y la ven el Administrador y el Empleado. Ocultar no borra: el producto sigue en el catálogo del ERP.',
     pasos: [
       'Para un producto puntual: en «Buscar un producto» escribí al menos dos letras de la referencia o el nombre, y tildá o destildá la casilla. Al lado dice «En la web» u «Oculto».',
       'Para una categoría entera: en «Por categoría», «Mostrar todo» u «Ocultar todo». La columna «En la web» dice cuántos se ven sobre el total.',
