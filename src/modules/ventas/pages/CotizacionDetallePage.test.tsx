@@ -624,8 +624,16 @@ describe('Cotización · acciones', () => {
       expect(screen.getByRole('button', { name: 'Generar los dos' })).toBeEnabled()
     })
 
-    it('no se ofrece si STEL numera la cotización o la nota, ni a quien sólo mira', () => {
-      for (const tipo of ['delivery', 'quote']) {
+    it('se ofrece en una cotización que numeró STEL: su número ya está emitido', () => {
+      estado.stel = { quote: true }
+      montar()
+      expect(screen.getByRole('button', { name: 'Generar pedido' })).toBeEnabled()
+      fireEvent.click(screen.getByRole('button', { name: 'Más' }))
+      expect(screen.getByRole('button', { name: 'Pedido y nota de entrega' })).toBeEnabled()
+    })
+
+    it('no se ofrece si STEL numera el pedido o la nota, ni a quien sólo mira', () => {
+      for (const tipo of ['delivery', 'sales_order']) {
         estado.stel = { [tipo]: true }
         const { unmount } = montar()
         fireEvent.click(screen.getByRole('button', { name: 'Más' }))

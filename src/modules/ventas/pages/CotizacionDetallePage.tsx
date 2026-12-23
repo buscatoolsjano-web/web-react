@@ -667,8 +667,6 @@ function Detalle() {
   const botonPedidoYEntrega =
     botonGenerarPedido &&
     !yaTienePedido &&
-    // Con la cotización numerada por STEL la base no deja generar el pedido.
-    !stelCotizacion &&
     !stelPedido &&
     !stelEntrega &&
     !autoridad.cargando ? (
