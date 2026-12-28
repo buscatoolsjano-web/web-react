@@ -26,6 +26,8 @@ import { ConfirmDialog } from '@/components/modals/ConfirmDialog'
 import { DialogoCambiosSinGuardar } from '@/components/modals/DialogoCambiosSinGuardar'
 import { useSalidaConCambios } from '@/hooks/useSalidaConCambios'
 import { useEmpresa } from '@/features/empresa/useEmpresa'
+import { PanelNotas } from '@/features/notas/PanelNotas'
+import { useNotas } from '@/features/notas/useNotas'
 import { useAccionesDocumento } from '../components/AccionesDocumento'
 import { AvisoAutoridadStel } from '../components/AvisoAutoridadStel'
 import { AvisosHistoricos } from '../components/AvisosHistoricos'
@@ -122,7 +124,7 @@ import { guardarVendedoresDocumento } from '../services/vendedoresDocumento'
 import type { DocumentoDetalle } from '../types'
 import editor from './EditorCotizacion.module.css'
 
-type Pestana = 'lineas' | 'masinfo' | 'entregas' | 'adjuntos' | 'relacionados' | 'trazabilidad'
+type Pestana = 'lineas' | 'masinfo' | 'entregas' | 'notas' | 'adjuntos' | 'relacionados' | 'trazabilidad'
 /*
  * Fase 27 · E5: «Información» dejó de ser pestaña. El panel de cuatro
  * secciones está siempre a la vista, arriba de las líneas, igual que en el
@@ -132,6 +134,7 @@ const PESTANAS: Pestana[] = [
   'lineas',
   'masinfo',
   'entregas',
+  'notas',
   'adjuntos',
   'relacionados',
   'trazabilidad',
@@ -227,10 +230,13 @@ function Detalle() {
    * no está.
    */
   const hayPestanaMasInfo = !verPrevia
-  const pestanaVisible = pestana === 'masinfo' && !hayPestanaMasInfo ? 'lineas' : pestana
+  const pestanaPedida = pestana === 'masinfo' && !hayPestanaMasInfo ? 'lineas' : pestana
   const idPestanas = useId()
 
   const esInterno = activa?.esInterno ?? false
+  // Las notas son del equipo: un cliente no tiene ni la pestaña.
+  const pestanaVisible = pestanaPedida === 'notas' && !esInterno ? 'lineas' : pestanaPedida
+  const notas = useNotas('pedido', id, esInterno)
   const escribe = escribeVentas(activa?.rol)
   const autoridad = useAutoridadNumeracion()
   // El listado como estaba, si se llegó desde él (Fase 19 · E2).
@@ -583,6 +589,9 @@ function Detalle() {
     { key: 'lineas' as const, label: 'Líneas', count: lineasVisibles.length },
     ...(hayPestanaMasInfo ? [{ key: 'masinfo' as const, label: 'Más información' }] : []),
     { key: 'entregas' as const, label: 'Entregas' },
+    ...(esInterno
+      ? [{ key: 'notas' as const, label: 'Notas', count: notas.data?.length || undefined }]
+      : []),
     { key: 'adjuntos' as const, label: 'Adjuntos' },
     { key: 'relacionados' as const, label: 'Relacionados' },
     { key: 'trazabilidad' as const, label: 'Trazabilidad' },
@@ -1146,6 +1155,12 @@ function Detalle() {
 
         {pestanaVisible === 'masinfo' ? (
           <div className={editor.columnaEditor}>{bloqueMasInfo}</div>
+        ) : null}
+
+        {pestanaVisible === 'notas' ? (
+          <DocSection title="Notas internas">
+            <PanelNotas key={doc.id} tipo="pedido" documentoId={doc.id} />
+          </DocSection>
         ) : null}
 
         {pestanaVisible === 'adjuntos' ? (

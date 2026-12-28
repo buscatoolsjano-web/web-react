@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import { Alert } from '@/components/feedback/Alert'
 import { LinkButton } from '@/components/ui/LinkButton'
+import { useAuth } from '@/features/auth/useAuth'
 import { useEmpresa } from '@/features/empresa/useEmpresa'
+import { useMisMenciones } from '@/features/notas/useNotas'
 import { useBandeja, useCuentas } from '@/modules/emails/hooks/useEmails'
 import { puedeUsarEmails } from '@/modules/emails/lib/permisos'
 import { FILTROS_INICIALES as FILTROS_EMAILS } from '@/modules/emails/types'
@@ -128,6 +130,7 @@ export function VistaOperativa({ accesos, inicio }: VistaOperativaProps) {
 
   const actividad = useActividad(null)
   const atencion = useAtencion()
+  const menciones = useMisMenciones(useAuth().user?.id).data ?? []
   const autoridad = useAutoridadNumeracion()
 
   /*
@@ -162,6 +165,30 @@ export function VistaOperativa({ accesos, inicio }: VistaOperativaProps) {
   const ordenEnUrl = 'orden=fecha&dir=asc'
 
   const tarjetas: TarjetaAtencion[] = [
+    // Sólo si hay: alguien del equipo espera una respuesta mía.
+    ...(menciones[0]
+      ? [
+          {
+            clave: 'menciones',
+            icono: 'edit' as const,
+            titulo: menciones.length === 1 ? 'Nota que te menciona' : 'Notas que te mencionan',
+            valor: menciones.length,
+            detalle: 'Del equipo, en cotizaciones y pedidos. Se van al abrirlas.',
+            destino: menciones[0].destino,
+            etiquetaDestino: menciones.length === 1 ? 'Abrir la nota' : 'Abrir la más reciente',
+            cargando: false,
+            error: false,
+            onReintentar: () => {},
+            filas: menciones.slice(0, FILAS_POR_PENDIENTE).map((m) => ({
+              clave: m.notaId,
+              to: m.destino,
+              principal: `${m.numero} · ${m.autor}`,
+              secundario: m.texto,
+              fecha: fechaBandeja(m.creada),
+            })),
+          },
+        ]
+      : []),
     {
       clave: 'cotizaciones',
       icono: 'cart',

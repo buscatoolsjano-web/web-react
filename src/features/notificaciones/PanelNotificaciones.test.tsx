@@ -64,7 +64,7 @@ describe('El panel de notificaciones', () => {
 
     expect(await screen.findByText(/No tenés nada pendiente/i)).toBeInTheDocument()
     expect(screen.getByText(/te asignen un correo/i)).toBeInTheDocument()
-    expect(screen.getByText(/te escriba por el chat/i)).toBeInTheDocument()
+    expect(screen.getByText(/te escriban por el chat/i)).toBeInTheDocument()
   })
 
   it('muestra de quién es, qué dice y hace cuánto', async () => {

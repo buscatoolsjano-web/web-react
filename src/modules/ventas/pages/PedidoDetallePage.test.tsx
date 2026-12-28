@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Link, RouterProvider, createMemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as ServicioProductos from '../services/productosParaLinea'
@@ -20,6 +20,7 @@ import type { EventoAuditoria } from '../lib/trazabilidad'
  */
 const estado = vi.hoisted((): {
   rol: string
+  interno: boolean
   stel: Record<string, boolean>
   doc: unknown
   relacionados: unknown
@@ -39,6 +40,7 @@ const estado = vi.hoisted((): {
   pantallaAncha: boolean
 } => ({
   rol: 'admin',
+  interno: true,
   stel: {},
   doc: null,
   relacionados: null,
@@ -114,9 +116,11 @@ vi.mock('@/modules/clientes/components/PanelLateralCliente', () => ({
     </div>
   ),
 }))
+vi.mock('@/features/notas/useNotas', () => ({ useNotas: () => ({ data: [] }) }))
+vi.mock('@/features/notas/PanelNotas', () => ({ PanelNotas: () => <p>panel de notas</p> }))
 vi.mock('@/features/empresa/useEmpresa', () => ({
   useEmpresa: () => ({
-    activa: { companyId: 'c1', companyName: 'ZZ Pruebas', rol: estado.rol, esInterno: true, customerId: null },
+    activa: { companyId: 'c1', companyName: 'ZZ Pruebas', rol: estado.rol, esInterno: estado.interno, customerId: null },
   }),
 }))
 vi.mock('../hooks/useAutoridadNumeracion', () => ({
@@ -302,6 +306,7 @@ const editar = () => fireEvent.click(screen.getByRole('button', { name: 'Editar'
 
 beforeEach(() => {
   estado.rol = 'admin'
+  estado.interno = true
   estado.stel = {}
   estado.doc = pedido()
   estado.relacionados = sinRelacionados
@@ -328,9 +333,20 @@ describe('Pedido · shell documental', () => {
     expect(screen.getAllByText('ARS 484,00').length).toBeGreaterThan(0)
 
     const pestanas = screen.getAllByRole('tab').map((t) => t.textContent)
-    expect(pestanas).toEqual(['Líneas1', 'Más información', 'Entregas', 'Adjuntos', 'Relacionados', 'Trazabilidad'])
+    expect(pestanas).toEqual(['Líneas1', 'Más información', 'Entregas', 'Notas', 'Adjuntos', 'Relacionados', 'Trazabilidad'])
     expect(screen.getByRole('tab', { name: /Líneas/ })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByText('Candado de bloqueo LOTO')).toBeInTheDocument()
+  })
+
+  it('el enlace de una mención abre las notas; un cliente no tiene ni la pestaña', () => {
+    montar('/ventas/pedidos/o1?tab=notas')
+    expect(screen.getByText('panel de notas')).toBeInTheDocument()
+    cleanup()
+    estado.interno = false
+    montar('/ventas/pedidos/o1?tab=notas')
+    expect(screen.queryByRole('tab', { name: 'Notas' })).toBeNull()
+    expect(screen.queryByText('panel de notas')).toBeNull()
+    expect(screen.getByRole('tab', { name: /Líneas/ })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('los totales muestran las unidades y nunca mezclan monedas', () => {

@@ -11,6 +11,8 @@ const chat = vi.hoisted(() => ({ listarChats: vi.fn() }))
 
 vi.mock('@/modules/emails/services/bandeja', () => bandeja)
 vi.mock('@/modules/chat/services/chat', () => chat)
+const notas = vi.hoisted(() => ({ misMenciones: vi.fn() }))
+vi.mock('@/features/notas/servicio', () => notas)
 
 const { misNotificaciones } = await import('./servicio')
 
@@ -28,6 +30,15 @@ beforeEach(() => {
   bandeja.asignacionesParaMi.mockResolvedValue([])
   bandeja.avisosDeSincronizacion.mockResolvedValue([])
   chat.listarChats.mockResolvedValue([])
+  notas.misMenciones.mockResolvedValue([])
+})
+
+it('una nota que me menciona avisa y abre las notas de ese documento', async () => {
+  notas.misMenciones.mockResolvedValue([
+    { notaId: 'n1', numero: 'COTI02879', autor: 'Jano', texto: '@Facundo ¿llegamos?', creada: '2026-12-23T15:00:00Z', destino: '/ventas/cotizaciones/q1?tab=notas' },
+  ])
+  const [n] = await misNotificaciones('c1', 'u1')
+  expect(n).toMatchObject({ tipo: 'nota', de: 'Jano', titulo: 'Te mencionó en COTI02879', destino: '/ventas/cotizaciones/q1?tab=notas' })
 })
 
 describe('info@ en equipo: lo que otro me pasó', () => {

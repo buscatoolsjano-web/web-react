@@ -145,6 +145,7 @@ export const MANUAL: readonly PaginaManual[] = [
       'Cuando el cliente acepta: «Generar pedido». La cotización queda cerrada y el pedido sale con las mismas líneas.',
       'Para cambiarla y guardar la versión anterior: «Más» → «Nueva revisión».',
       'Los circulitos de arriba a la derecha muestran la venta completa; tocá uno para ir a ese documento.',
+      'Para dejarle algo dicho al equipo: pestaña «Notas», escribí y tocá «Agregar nota». Con «Avisar a» (o escribiendo @ y el nombre) le llega un aviso a esa persona. El cliente no las ve ni salen en el PDF, y no se editan ni se borran.',
     ],
   },
   {
@@ -181,6 +182,7 @@ export const MANUAL: readonly PaginaManual[] = [
       'Para facturar: el circulito «Factura» de arriba a la derecha (cuando ya está todo entregado, el botón principal pasa a ser «Generar factura»).',
       'Si hay que comprarle algo a un proveedor para este pedido: el circulito «Compra» genera el pedido al proveedor.',
       'Arriba, «Paso siguiente» dice qué falta.',
+      'Para dejarle algo dicho al equipo: pestaña «Notas», escribí y tocá «Agregar nota». Con «Avisar a» (o escribiendo @ y el nombre) le llega un aviso a esa persona. El cliente no las ve ni salen en el PDF, y no se editan ni se borran.',
     ],
   },
   {

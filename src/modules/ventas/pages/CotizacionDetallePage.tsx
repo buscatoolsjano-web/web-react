@@ -29,6 +29,8 @@ import { DocSection } from '@/components/document/DocSection'
 import docUi from '@/components/document/Document.module.css'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEmpresa } from '@/features/empresa/useEmpresa'
+import { PanelNotas } from '@/features/notas/PanelNotas'
+import { useNotas } from '@/features/notas/useNotas'
 import { tieneModulo } from '@/features/empresa/modulos'
 import { leeCatalogoAjeno } from '@/features/empresa/catalogoCompartido'
 import { BotonPedirAlProveedor } from '../components/BotonPedirAlProveedor'
@@ -141,7 +143,7 @@ import editor from './EditorCotizacion.module.css'
  * secciones está siempre a la vista, arriba de las líneas, igual que en el
  * alta: una pestaña para lo mismo era un click para ver lo que ya estaba.
  */
-const PESTANAS = ['lineas', 'masinfo', 'adjuntos', 'relacionados', 'trazabilidad'] as const
+const PESTANAS = ['lineas', 'masinfo', 'notas', 'adjuntos', 'relacionados', 'trazabilidad'] as const
 type Pestana = (typeof PESTANAS)[number]
 
 /** El campo del editor de líneas → el campo del borrador. */
@@ -234,10 +236,13 @@ function Detalle() {
    * no está.
    */
   const hayPestanaMasInfo = !verPrevia
-  const pestanaVisible = pestana === 'masinfo' && !hayPestanaMasInfo ? 'lineas' : pestana
+  const pestanaPedida = pestana === 'masinfo' && !hayPestanaMasInfo ? 'lineas' : pestana
   const idPestanas = useId()
 
   const esInterno = activa?.esInterno ?? false
+  // Las notas son del equipo: un cliente no tiene ni la pestaña.
+  const pestanaVisible = pestanaPedida === 'notas' && !esInterno ? 'lineas' : pestanaPedida
+  const notas = useNotas('cotizacion', id, esInterno)
   // Escribir (editar, cambiar estado, generar pedido) es de admin y employee:
   // el mismo conjunto que `quotes_write` y `orders_write`.
   const escribe = escribeVentas(activa?.rol)
@@ -776,6 +781,9 @@ function Detalle() {
   const pestanas = [
     { key: 'lineas' as const, label: 'Líneas', count: lineasVisibles.length },
     ...(hayPestanaMasInfo ? [{ key: 'masinfo' as const, label: 'Más información' }] : []),
+    ...(esInterno
+      ? [{ key: 'notas' as const, label: 'Notas', count: notas.data?.length || undefined }]
+      : []),
     { key: 'adjuntos' as const, label: 'Adjuntos' },
     { key: 'relacionados' as const, label: 'Relacionados' },
     { key: 'trazabilidad' as const, label: 'Trazabilidad' },
@@ -1245,6 +1253,12 @@ function Detalle() {
 
         {pestanaVisible === 'masinfo' ? (
           <div className={editor.columnaEditor}>{bloqueMasInfo}</div>
+        ) : null}
+
+        {pestanaVisible === 'notas' ? (
+          <DocSection title="Notas internas">
+            <PanelNotas key={doc.id} tipo="cotizacion" documentoId={doc.id} />
+          </DocSection>
         ) : null}
 
         {pestanaVisible === 'adjuntos' ? (

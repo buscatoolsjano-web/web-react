@@ -1921,6 +1921,42 @@ export type Database = {
           },
         ]
       }
+      document_note_mentions: {
+        Row: { company_id: string; note_id: string; user_id: string; visto_en: string | null }
+        Insert: { company_id: string; note_id: string; user_id: string; visto_en?: string | null }
+        Update: { company_id?: string; note_id?: string; user_id?: string; visto_en?: string | null }
+        Relationships: []
+      }
+      document_notes: {
+        Row: {
+          author_id: string | null
+          company_id: string
+          created_at: string
+          id: string
+          order_id: string | null
+          quote_id: string | null
+          texto: string
+        }
+        Insert: {
+          author_id?: string | null
+          company_id: string
+          created_at?: string
+          id?: string
+          order_id?: string | null
+          quote_id?: string | null
+          texto: string
+        }
+        Update: {
+          author_id?: string | null
+          company_id?: string
+          created_at?: string
+          id?: string
+          order_id?: string | null
+          quote_id?: string | null
+          texto?: string
+        }
+        Relationships: []
+      }
       document_numbering_authority: {
         Row: {
           authority: string
@@ -11572,6 +11608,41 @@ export type Database = {
           full_name: string
           user_id: string
         }[]
+      }
+      agregar_nota_documento: {
+        Args: { p_documento: string; p_menciones?: string[]; p_texto: string; p_tipo: string }
+        Returns: string
+      }
+      marcar_menciones_vistas: {
+        Args: { p_documento: string; p_tipo: string }
+        Returns: undefined
+      }
+      mis_menciones: {
+        Args: { p_company: string }
+        Returns: {
+          autor: string
+          creada: string
+          documento_id: string
+          nota_id: string
+          numero: string
+          texto: string
+          tipo: 'cotizacion' | 'pedido'
+        }[]
+      }
+      notas_de_documento: {
+        Args: { p_documento: string; p_tipo: string }
+        Returns: {
+          autor: string
+          autor_id: string | null
+          creada: string
+          id: string
+          menciones: { id: string; nombre: string; visto: boolean }[]
+          texto: string
+        }[]
+      }
+      usuarios_para_notas: {
+        Args: { p_company: string }
+        Returns: { nombre: string; user_id: string }[]
       }
       usuarios_para_chat: {
         Args: { p_company: string }

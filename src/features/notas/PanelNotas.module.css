@@ -1,0 +1,104 @@
+.panel,
+.nueva {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.panel {
+  gap: var(--space-5);
+  max-width: 48rem;
+}
+
+.vacio {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.lista {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nota {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+}
+
+.nota p {
+  margin: 0;
+}
+
+.nota .cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.cabecera time,
+.avisados {
+  color: var(--color-text-muted);
+}
+
+.nota .texto {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mencion {
+  color: var(--color-primary-text);
+  font-weight: var(--weight-semibold);
+}
+
+.nota .avisados {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.personas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.avisar {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.persona {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.persona:hover {
+  background: var(--color-neutral-soft);
+}
+
+.persona:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 2px;
+}
+
+.personaElegida,
+.personaElegida:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+  font-weight: var(--weight-semibold);
+}

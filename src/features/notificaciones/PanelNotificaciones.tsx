@@ -35,6 +35,7 @@ const icono = {
   alerta: { nombre: 'alert-triangle', clase: 'iconoAlerta' },
   email:  { nombre: 'mail',           clase: 'iconoMail' },
   chat:   { nombre: 'message-circle', clase: 'iconoChat' },
+  nota:   { nombre: 'edit',           clase: 'iconoChat' },
 } as const
 
 export interface PanelNotificacionesProps {
@@ -68,7 +69,7 @@ export function PanelNotificaciones({ onCerrar }: PanelNotificacionesProps) {
         <div className={styles.vacio}>
           <p className={styles.vacioTitulo}>No tenés nada pendiente.</p>
           <p className={styles.vacioAyuda}>
-            Acá te avisamos cuando te asignen un correo o cuando alguien te escriba por el chat.
+            Acá te avisamos cuando te asignen un correo, te escriban por el chat o te mencionen en una nota.
           </p>
         </div>
       ) : (

@@ -1,5 +1,6 @@
 import { asignacionesParaMi, asignadosAMi, avisosDeSincronizacion } from '@/modules/emails/services/bandeja'
 import { listarChats } from '@/modules/chat/services/chat'
+import { misMenciones } from '@/features/notas/servicio'
 import { listarConsultas } from '@/modules/ventas/services/consultas'
 import { pedidosDeDistribuidoresPendientes } from '@/modules/ventas/services/pedidosDistribuidores'
 
@@ -23,7 +24,7 @@ import { pedidosDeDistribuidoresPendientes } from '@/modules/ventas/services/ped
 
 export interface Notificacion {
   id: string
-  tipo: 'email' | 'chat' | 'alerta'
+  tipo: 'email' | 'chat' | 'nota' | 'alerta'
   /** Quién lo generó: el remitente del correo, o quién escribió. */
   de: string
   titulo: string
@@ -151,6 +152,24 @@ async function chatsParaMi(companyId: string): Promise<Notificacion[]> {
   }
 }
 
+/** Notas de un documento que me mencionan. Se van al abrir sus notas. */
+async function mencionesParaMi(companyId: string): Promise<Notificacion[]> {
+  try {
+    const menciones = await misMenciones(companyId)
+    return menciones.map((m) => ({
+      id: `nota:${m.notaId}`,
+      tipo: 'nota' as const,
+      de: m.autor,
+      titulo: `Te mencionó en ${m.numero}`,
+      detalle: m.texto,
+      cuando: m.creada,
+      destino: m.destino,
+    }))
+  } catch {
+    return []
+  }
+}
+
 /**
  * Las consultas del sitio público sin atender (Fase 87 · E4).
  *
@@ -212,18 +231,19 @@ export async function misNotificaciones(
   companyId: string,
   userId: string,
 ): Promise<Notificacion[]> {
-  const [problemas, consultas, correos, chats, pedidos] = await Promise.all([
+  const [problemas, consultas, correos, chats, pedidos, menciones] = await Promise.all([
     problemasDeCorreo(companyId),
     consultasSinAtender(companyId),
     correosParaMi(companyId, userId),
     chatsParaMi(companyId),
     pedidosDeDistribuidores(companyId),
+    mencionesParaMi(companyId),
   ])
   // Los problemas van SIEMPRE primero, sin importar la fecha: que el correo
   // haya dejado de entrar importa más que cualquier mensaje suelto, y además
   // explica por qué la lista de abajo puede estar vacía. Las consultas del
   // público van después, que son un cliente nuevo esperando respuesta.
-  const personales = [...correos, ...chats].sort((a, b) =>
+  const personales = [...correos, ...chats, ...menciones].sort((a, b) =>
     (b.cuando ?? '').localeCompare(a.cuando ?? ''),
   )
   // Los pedidos de distribuidores, junto a las consultas: plata esperando.
