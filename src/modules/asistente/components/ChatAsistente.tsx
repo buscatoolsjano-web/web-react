@@ -21,7 +21,7 @@ import {
   type ProductoNombrado,
   type PropuestaCotizacion,
 } from '../services/asistente'
-import { pedazos } from '../lib/formatoRespuesta'
+import { TextoRespuesta } from './TextoRespuesta'
 import { podarDuplicados } from '../lib/podar'
 import {
   EN_VIVO_INICIAL,
@@ -382,11 +382,6 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
               <Icon name="sparkles" size={32} />
             </span>
             <h3 className={styles.vacioTitulo}>{primerNombre === '' ? 'Hola' : `Hola, ${primerNombre}`}</h3>
-            <p className={styles.vacioAyuda}>
-              Consulto el ERP en vivo: catálogo, ventas, compras y correo.
-              <br />
-              Preguntame lo que quieras.
-            </p>
             <ul className={styles.ejemplos}>
               {EJEMPLOS.map((e) => (
                 <li key={e.texto}>
@@ -421,28 +416,17 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
               className={t.rol === 'usuario' ? styles.mio : styles.suyo}
               aria-label={t.rol === 'usuario' ? 'Lo que preguntaste' : 'Respuesta del asistente'}
             >
-              {/* Las negritas se arman con elementos de React, no con HTML: el
-                  texto del modelo no puede inyectar nada en la página.
+              {/* Lo que escribió la persona va tal cual; lo del asistente, con
+                  sus títulos y viñetas.
 
-                  Y si no quedó texto —porque todo lo que dijo ya está en las
+                  Si no quedó texto —porque todo lo que dijo ya está en las
                   tarjetas— no se dibuja un párrafo vacío: la respuesta son las
                   tarjetas. */}
-              {visible !== '' ? (
-                <p className={t.error ? styles.textoError : styles.texto}>
-                  {pedazos(visible).map((z, k) => {
-                    /* Un enlace se abre en otra pestaña: la charla queda acá.
-                       `noopener noreferrer` porque la página es de afuera. */
-                    const contenido = z.enlace ? (
-                      <a href={z.enlace} target="_blank" rel="noopener noreferrer" className={styles.enlace}>
-                        {z.texto}
-                      </a>
-                    ) : (
-                      z.texto
-                    )
-                    return z.negrita ? <strong key={k}>{contenido}</strong> : <span key={k}>{contenido}</span>
-                  })}
-                </p>
-              ) : null}
+              {visible === '' ? null : t.rol === 'usuario' || t.error ? (
+                <p className={t.error ? styles.textoError : styles.texto}>{visible}</p>
+              ) : (
+                <TextoRespuesta texto={visible} />
+              )}
 
               {/* El borrador va DEBAJO de lo que dijo, como una tarjeta
                   aparte: es lo que va a pasar si apretás, no algo que dijo. */}

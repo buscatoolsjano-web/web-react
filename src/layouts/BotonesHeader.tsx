@@ -33,19 +33,6 @@ const PanelNotificaciones = lazy(() =>
     default: m.PanelNotificaciones,
   })),
 )
-/**
- * Cata, la llamada del catálogo (Fase 85).
- *
- * `lazy` como los otros dos, y acá importa más: trae el reconocedor de voz y
- * el sintetizador, que no los usa nadie que no llame.
- */
-const PanelAyuda = lazy(() =>
-  import('@/features/ayuda/PanelAyuda').then((m) => ({ default: m.PanelAyuda })),
-)
-const PanelCata = lazy(() =>
-  import('@/modules/cata/components/PanelCata').then((m) => ({ default: m.PanelCata })),
-)
-
 /** Cada dos minutos, igual que los contadores del menú. */
 const CADA = 2 * 60_000
 
@@ -92,7 +79,7 @@ export function BotonesHeader() {
   const companyId = activa?.companyId ?? null
   const rol = activa?.rol ?? ''
   const userId = useAuth().user?.id ?? null
-  const [abierto, setAbierto] = useState<'nada' | 'notificaciones' | 'cata' | 'ayuda'>('nada')
+  const [abierto, setAbierto] = useState<'nada' | 'notificaciones'>('nada')
   // El Asistente ya no es un panel de acá: es la columna del layout.
   const lateral = useAsistenteLateral()
   /*
@@ -149,24 +136,11 @@ export function BotonesHeader() {
   const sinLeerChat = useNoLeidos().chat
   const puedeChat =
     (ROLES_CHAT as readonly string[]).includes(rol) && tieneModulo(activa?.modulos, 'chat')
-  // El asistente y Cata usan IA (cuestan por uso): sólo con el módulo.
+  // El asistente usa IA (cuesta por uso): sólo con el módulo.
   const conAsistente = tieneModulo(activa?.modulos, 'asistente') && lateral !== null
 
   return (
     <>
-      {/* La ayuda de la pantalla en la que estás: para qué sirve y cómo se
-          usa. Está siempre, en todas las pantallas y en el celular. */}
-      <button
-        type="button"
-        className={styles.boton}
-        aria-label="Ayuda de esta pantalla"
-        title="Ayuda de esta pantalla"
-        aria-haspopup="dialog"
-        onClick={() => setAbierto('ayuda')}
-      >
-        <Icon name="help-circle" size={20} />
-      </button>
-
       <button
         type="button"
         className={styles.boton}
@@ -186,39 +160,23 @@ export function BotonesHeader() {
           className={`${styles.boton} ${styles.soloEscritorio}`}
           aria-label={sinLeerChat === 0 ? 'Chat interno' : `Chat interno: ${sinLeerChat} sin leer`}
         >
-          <Icon name="message-circle" size={20} />
+          <Icon name="message-square" size={20} />
           <Globo cuantas={sinLeerChat} />
         </Link>
       ) : null}
 
       {conAsistente ? (
-        <>
-          <button
-            type="button"
-            className={
-              lateral?.abierto ? `${styles.pildora} ${styles.pildoraActiva}` : styles.pildora
-            }
-            aria-expanded={lateral?.abierto ?? false}
-            onClick={() => lateral?.alternar()}
-          >
-            <Icon name="sparkles" size={16} />
-            <span className={styles.pildoraTexto}>Asistente Digital</span>
-          </button>
-
-          {/* Cata, que es una LLAMADA y no un chat: entra voz y sale voz, y sabe
-          sólo del catálogo. Botón propio y no un modo del asistente porque es
-          otra cosa, y porque el límite de lo que sabe está en la puerta —ver
-          `supabase/functions/cata/logica.ts`—, no en un parámetro. */}
-          <button
-            type="button"
-            className={`${styles.pildora} ${styles.pildoraCata}`}
-            aria-haspopup="dialog"
-            onClick={() => setAbierto('cata')}
-          >
-            <Icon name="phone" size={16} />
-            <span className={styles.pildoraTexto}>Cata</span>
-          </button>
-        </>
+        <button
+          type="button"
+          className={
+            lateral?.abierto ? `${styles.pildora} ${styles.pildoraActiva}` : styles.pildora
+          }
+          aria-expanded={lateral?.abierto ?? false}
+          onClick={() => lateral?.alternar()}
+        >
+          <Icon name="sparkles" size={16} />
+          <span className={styles.pildoraTexto}>Asistente Digital</span>
+        </button>
       ) : null}
 
       {/* Sin `fallback` visible: el cajón tarda un pestañeo y un cartel de
@@ -227,20 +185,6 @@ export function BotonesHeader() {
         {abierto === 'notificaciones' ? (
           <PanelNotificaciones onCerrar={() => setAbierto('nada')} />
         ) : null}
-        {abierto === 'ayuda' ? (
-          <PanelAyuda
-            onCerrar={() => setAbierto('nada')}
-            onPreguntar={
-              conAsistente
-                ? () => {
-                    setAbierto('nada')
-                    lateral?.abrir()
-                  }
-                : undefined
-            }
-          />
-        ) : null}
-        {abierto === 'cata' ? <PanelCata onCerrar={() => setAbierto('nada')} /> : null}
       </Suspense>
     </>
   )

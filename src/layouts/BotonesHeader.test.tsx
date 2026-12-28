@@ -29,7 +29,6 @@ vi.mock('./useNoLeidos', () => ({ useNoLeidos: () => ({ chat: 0 }) }))
 // Los paneles son perezosos y traen voz/asistente: acá no se abren, se mockean.
 vi.mock('@/features/notificaciones/PanelNotificaciones', () => ({ PanelNotificaciones: () => <div /> }))
 vi.mock('@/features/notificaciones/PanelAsistente', () => ({ PanelAsistente: () => <div /> }))
-vi.mock('@/modules/cata/components/PanelCata', () => ({ PanelCata: () => <div /> }))
 
 const { BotonesHeader } = await import('./BotonesHeader')
 
@@ -63,6 +62,14 @@ beforeEach(() => {
   estado.activa = { companyId: 'c1', rol: 'admin' }
   estado.user = { id: 'u1' }
   estado.notis = []
+})
+
+describe('Los accesos del encabezado', () => {
+  it('ya no están la ayuda de la pantalla ni Cata', () => {
+    render(ui())
+    expect(screen.queryByRole('button', { name: /ayuda/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /cata/i })).toBeNull()
+  })
 })
 
 describe('El globito de notificaciones', () => {

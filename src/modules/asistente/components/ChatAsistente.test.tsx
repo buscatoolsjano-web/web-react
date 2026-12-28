@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import type * as ServicioAsistente from '../services/asistente'
@@ -111,6 +111,16 @@ const escribirYEnviar = (texto: string) => {
 }
 
 describe('El chat del asistente', () => {
+  it('la respuesta se dibuja con título y viñetas, no como texto con símbolos', async () => {
+    estado.respuesta = { texto: '**Primero:** Mirgor.\n\n## Pedidos · 52\n- **PDV01408** · 7 días\n- **PDV01407** · 9 días', pasos: [], llamadas: 1, corte: 'ninguno', propuesta: null, productos: [], correos: [] }
+    montar()
+    escribirYEnviar('¿qué tengo para hoy?')
+    const r = await screen.findByLabelText('Respuesta del asistente')
+    expect(within(r).getByRole('heading', { name: 'Pedidos · 52' })).toBeTruthy()
+    expect(within(r).getAllByRole('listitem').map((x) => x.textContent)).toEqual(['PDV01408 · 7 días', 'PDV01407 · 9 días'])
+    expect(r.textContent).not.toMatch(/[#*]/)
+  })
+
   /**
    * La traza NO se muestra (Fase 39), pero los pasos SÍ siguen llegando.
    *

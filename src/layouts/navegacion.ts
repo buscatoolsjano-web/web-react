@@ -73,6 +73,9 @@ export interface GrupoNav {
  * El menú corto (2026-12-23): a la vista, lo de todos los días; el resto en
  * «Más». No se separa por rol porque la gente de adentro es admin o employee,
  * y los dos ven lo mismo. Nada cambia de ruta ni de permisos.
+ *
+ * 2026-12-28, pedido de Jano: WhatsApp y Chat van debajo de Emails (son la
+ * misma tarea: contestar) y Mantenimiento debajo de Compras.
  */
 export const NAVEGACION: GrupoNav[] = [
   {
@@ -81,6 +84,9 @@ export const NAVEGACION: GrupoNav[] = [
     entradas: [
       { id: 'inicio', label: 'Inicio', icon: 'home', destino: { to: '/inicio', label: 'Inicio', end: true } },
       { id: 'emails', label: 'Emails', icon: 'mail', contador: 'emails', destino: { to: '/emails', label: 'Emails', roles: ROLES_EMAILS } },
+      { id: 'whatsapp', label: 'WhatsApp', icon: 'message-circle', contador: 'whatsapp', destino: { to: '/whatsapp', label: 'WhatsApp', roles: ROLES_WHATSAPP } },
+      // Fase 28 · E15: el único que no habla con afuera.
+      { id: 'chat', label: 'Chat', icon: 'message-square', contador: 'chat', destino: { to: '/chat', label: 'Chat', roles: ROLES_CHAT } },
       { id: 'clientes', label: 'Clientes', icon: 'users', destino: { to: '/clientes', label: 'Clientes' } },
       { id: 'catalogo', label: 'Catálogo', icon: 'package', destino: { to: '/catalogo', label: 'Catálogo' } },
       {
@@ -116,6 +122,18 @@ export const NAVEGACION: GrupoNav[] = [
           { to: '/compras/facturas', label: 'Facturas de proveedor', roles: ESCRIBEN_COMPRAS },
         ],
       },
+      {
+        id: 'mantenimiento',
+        label: 'Mantenimiento',
+        icon: 'wrench',
+        hijos: [
+          { to: '/mantenimiento/activos', label: 'Equipos', roles: ESCRIBEN_MANTENIMIENTO },
+          { to: '/mantenimiento/ordenes', label: 'Órdenes de servicio', roles: ESCRIBEN_MANTENIMIENTO },
+          { to: '/mantenimiento/lotes', label: 'Lotes de cotización', roles: ESCRIBEN_MANTENIMIENTO },
+          { to: '/mantenimiento/modelos', label: 'Modelos', roles: ESCRIBEN_MANTENIMIENTO },
+          { to: '/mantenimiento/historico', label: 'Histórico', roles: ESCRIBEN_MANTENIMIENTO },
+        ],
+      },
       { id: 'informes', label: 'Informes', icon: 'bar-chart', destino: { to: '/informes', label: 'Informes', roles: ROLES_INFORMES } },
     ],
   },
@@ -124,9 +142,6 @@ export const NAVEGACION: GrupoNav[] = [
     label: 'Más',
     plegable: true,
     entradas: [
-      { id: 'whatsapp', label: 'WhatsApp', icon: 'message-circle', contador: 'whatsapp', destino: { to: '/whatsapp', label: 'WhatsApp', roles: ROLES_WHATSAPP } },
-      // Fase 28 · E15: el único que no habla con afuera.
-      { id: 'chat', label: 'Chat', icon: 'users', contador: 'chat', destino: { to: '/chat', label: 'Chat', roles: ROLES_CHAT } },
       // 2026-12-17: qué hizo cada uno y quién está conectado.
       {
         id: 'actividad',
@@ -142,18 +157,6 @@ export const NAVEGACION: GrupoNav[] = [
         label: 'Listas de precios',
         icon: 'inbox',
         destino: { to: '/precios', label: 'Listas de precios', roles: SOLO_INTERNOS },
-      },
-      {
-        id: 'mantenimiento',
-        label: 'Mantenimiento',
-        icon: 'wrench',
-        hijos: [
-          { to: '/mantenimiento/activos', label: 'Equipos', roles: ESCRIBEN_MANTENIMIENTO },
-          { to: '/mantenimiento/ordenes', label: 'Órdenes de servicio', roles: ESCRIBEN_MANTENIMIENTO },
-          { to: '/mantenimiento/lotes', label: 'Lotes de cotización', roles: ESCRIBEN_MANTENIMIENTO },
-          { to: '/mantenimiento/modelos', label: 'Modelos', roles: ESCRIBEN_MANTENIMIENTO },
-          { to: '/mantenimiento/historico', label: 'Histórico', roles: ESCRIBEN_MANTENIMIENTO },
-        ],
       },
       // El sitio público (Fase 115): lo que ven los clientes.
       {
@@ -289,11 +292,22 @@ export function destinosPara(rol: string): string[] {
 
 /** ¿La ruta actual pertenece a esta entrada? (para desplegar el módulo activo) */
 /**
- * Los módulos con color propio en el menú (Ventas verde, Compras azul,
- * Mantenimiento naranja). El color va en la entrada siempre, no sólo cuando
- * se está adentro: así se distinguen de un vistazo.
+ * Las secciones con color propio en el menú, uno distinto para cada una (los
+ * colores están en `Shell.module.css`). Va en la entrada siempre, no sólo
+ * cuando se está adentro: así se distinguen de un vistazo. Inicio,
+ * Configuración y lo de «Más» quedan neutros.
  */
-const SECCIONES_CON_COLOR = new Set(['ventas', 'compras', 'mantenimiento'])
+const SECCIONES_CON_COLOR = new Set([
+  'emails',
+  'whatsapp',
+  'chat',
+  'clientes',
+  'catalogo',
+  'ventas',
+  'compras',
+  'mantenimiento',
+  'informes',
+])
 
 export function seccionDe(id: string): string | undefined {
   return SECCIONES_CON_COLOR.has(id) ? id : undefined

@@ -48,6 +48,8 @@ vi.mock('@/features/empresa/useEmpresa', () => ({
       companySlug: '',
       rol: i === 0 ? estado.rol : 'salesperson',
       esInterno: true,
+      // Como Buscatools: con «Web», en «Más» quedan tres y el grupo existe.
+      catalogoPublico: i === 0,
       customerId: null,
     }))
     return { membresias: lista, activa: lista[0] ?? null, cargando: estado.cargando, error: estado.error, cambiarEmpresa: llamadas.cambiar, reintentar: llamadas.reintentar, recargar: () => Promise.resolve() }
@@ -201,19 +203,20 @@ describe('sidebar desktop (≥ 1024)', () => {
     fireEvent.click(compras)
     expect(compras).toHaveAttribute('aria-expanded', 'true')
     expect(within(nav).getByRole('link', { name: 'Facturas' })).toBeVisible()
-    // WhatsApp está en «Más», que arranca cerrado.
+    // WhatsApp está a la vista; la actividad del equipo, en «Más», cerrado.
+    expect(within(nav).getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', '/whatsapp')
     const mas = within(nav).getByRole('button', { name: 'Más' })
     expect(mas).toHaveAttribute('aria-expanded', 'false')
-    expect(within(nav).queryByRole('link', { name: 'WhatsApp' })).toBeNull()
+    expect(within(nav).queryByRole('link', { name: 'Actividad del equipo' })).toBeNull()
     fireEvent.click(mas)
-    expect(within(nav).getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', '/whatsapp')
+    expect(within(nav).getByRole('link', { name: 'Actividad del equipo' })).toHaveAttribute('href', '/actividad')
   })
 
-  it('en una pantalla de «Más», arranca abierto con su módulo desplegado', () => {
-    montar('/mantenimiento/ordenes')
+  it('en una pantalla de «Más», «Más» arranca abierto', () => {
+    montar('/precios')
     const nav = screen.getByRole('navigation', { name: 'Principal' })
     expect(within(nav).getByRole('button', { name: 'Más' })).toHaveAttribute('aria-expanded', 'true')
-    expect(within(nav).getByRole('link', { name: 'Órdenes de servicio' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Listas de precios' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('contraído, tocar «Más» abre el menú con «Más» desplegado', () => {
@@ -221,7 +224,7 @@ describe('sidebar desktop (≥ 1024)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Contraer' }))
     fireEvent.click(screen.getByRole('button', { name: 'Más' }))
     expect(screen.getByRole('button', { name: 'Más' })).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('link', { name: 'Chat' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Actividad del equipo' })).toBeVisible()
   })
 
   it('el rol filtra igual que antes: un vendedor no ve Compras, Mantenimiento, Emails, Informes ni Configuración', () => {

@@ -32,7 +32,7 @@ describe('«Más»', () => {
   it('cerrado suma los sin leer de adentro; abierto no los repite', () => {
     render(menu('admin', '/clientes'))
     const mas = screen.getByRole('button', { name: /^Más/ })
-    expect(mas).toHaveTextContent('6 sin leer')
+    expect(mas).toHaveTextContent('3 sin leer')
     fireEvent.click(mas)
     expect(mas).not.toHaveTextContent('sin leer')
   })

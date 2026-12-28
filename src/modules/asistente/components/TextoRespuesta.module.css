@@ -1,0 +1,59 @@
+.respuesta {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.titulo {
+  margin: var(--space-2) 0 0;
+  font-size: inherit;
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary-text, var(--color-primary));
+}
+
+.titulo:first-child {
+  margin-top: 0;
+}
+
+/* Los saltos de línea dentro de un párrafo se respetan. */
+.parrafo {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.lista {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+ul.lista {
+  list-style: disc;
+}
+
+ol.lista {
+  list-style: decimal;
+}
+
+.lista li {
+  white-space: pre-line;
+}
+
+.lista li::marker {
+  color: var(--color-primary-text, var(--color-primary));
+}
+
+/* Lo que cuelga de un ítem. No cuenta en la numeración. */
+.lista li.cuelga {
+  margin-left: var(--space-4);
+  list-style: circle;
+  counter-increment: list-item 0;
+}
+
+/* Los enlaces de la respuesta (las publicaciones que encontró en internet). */
+.enlace {
+  color: var(--color-primary-text, var(--color-primary));
+  text-decoration: underline;
+}

@@ -598,8 +598,9 @@
   line-height: 1;
 }
 
-/* Color propio de cada módulo en el menú, esté uno adentro o no: Ventas
-   verde, Compras azul, Mantenimiento naranja (los mismos de tokens.css 3e).
+/* Color propio de cada sección en el menú, esté uno adentro o no. Ventas
+   verde, Compras azul y Mantenimiento naranja son los de tokens.css 3e; los
+   demás viven sólo acá, uno distinto para cada una.
    Se redefinen los tokens de marca sólo dentro de la entrada, así el ítem
    activo de adentro también toma el color de su módulo. */
 [data-seccion='ventas'] {
@@ -623,6 +624,48 @@
   --module-accent-border: #ea580c;
 }
 
+[data-seccion='emails'] {
+  --seccion: #be123c;
+  --color-primary-soft: #fff1f2;
+  --color-primary-text: #be123c;
+  --module-accent-border: #e11d48;
+}
+
+[data-seccion='whatsapp'] {
+  --seccion: #0f766e;
+  --color-primary-soft: #f0fdfa;
+  --color-primary-text: #0f766e;
+  --module-accent-border: #0d9488;
+}
+
+[data-seccion='chat'] {
+  --seccion: #6d28d9;
+  --color-primary-soft: #f5f3ff;
+  --color-primary-text: #6d28d9;
+  --module-accent-border: #7c3aed;
+}
+
+[data-seccion='clientes'] {
+  --seccion: #a21caf;
+  --color-primary-soft: #fdf4ff;
+  --color-primary-text: #a21caf;
+  --module-accent-border: #c026d3;
+}
+
+[data-seccion='catalogo'] {
+  --seccion: #854d0e;
+  --color-primary-soft: #fefce8;
+  --color-primary-text: #854d0e;
+  --module-accent-border: #ca8a04;
+}
+
+[data-seccion='informes'] {
+  --seccion: #0e7490;
+  --color-primary-soft: #ecfeff;
+  --color-primary-text: #0e7490;
+  --module-accent-border: #0891b2;
+}
+
 :global([data-theme='dark']) [data-seccion='ventas'] {
   --seccion: #86efac;
   --color-primary-soft: #10331c;
@@ -642,6 +685,48 @@
   --color-primary-soft: #3a2210;
   --color-primary-text: #fdba74;
   --module-accent-border: #fb923c;
+}
+
+:global([data-theme='dark']) [data-seccion='emails'] {
+  --seccion: #fda4af;
+  --color-primary-soft: #3f1220;
+  --color-primary-text: #fda4af;
+  --module-accent-border: #fb7185;
+}
+
+:global([data-theme='dark']) [data-seccion='whatsapp'] {
+  --seccion: #5eead4;
+  --color-primary-soft: #0c312e;
+  --color-primary-text: #5eead4;
+  --module-accent-border: #2dd4bf;
+}
+
+:global([data-theme='dark']) [data-seccion='chat'] {
+  --seccion: #c4b5fd;
+  --color-primary-soft: #271a4a;
+  --color-primary-text: #c4b5fd;
+  --module-accent-border: #a78bfa;
+}
+
+:global([data-theme='dark']) [data-seccion='clientes'] {
+  --seccion: #f0abfc;
+  --color-primary-soft: #381240;
+  --color-primary-text: #f0abfc;
+  --module-accent-border: #e879f9;
+}
+
+:global([data-theme='dark']) [data-seccion='catalogo'] {
+  --seccion: #fde047;
+  --color-primary-soft: #332a08;
+  --color-primary-text: #fde047;
+  --module-accent-border: #facc15;
+}
+
+:global([data-theme='dark']) [data-seccion='informes'] {
+  --seccion: #67e8f9;
+  --color-primary-soft: #0c2c36;
+  --color-primary-text: #67e8f9;
+  --module-accent-border: #22d3ee;
 }
 
 /* El encabezado del módulo (ícono y nombre) va con su color siempre. */

@@ -76,8 +76,8 @@ describe('navegación agrupada', () => {
 
   it('a la vista lo de todos los días; el resto en «Más»', () => {
     const empleado = acomodarMas(navegacionPara('employee'), 'employee')
-    expect(ids(empleado, 'principal')).toEqual(['inicio', 'emails', 'clientes', 'catalogo', 'ventas', 'compras', 'informes'])
-    expect(ids(empleado, 'mas')).toEqual(['whatsapp', 'chat', 'actividad', 'precios', 'mantenimiento', 'web', 'configuracion'])
+    expect(ids(empleado, 'principal')).toEqual(['inicio', 'emails', 'whatsapp', 'chat', 'clientes', 'catalogo', 'ventas', 'compras', 'mantenimiento', 'informes'])
+    expect(ids(empleado, 'mas')).toEqual(['actividad', 'precios', 'web', 'configuracion'])
   })
 
   it('un admin tiene Configuración a la vista, y una sola vez', () => {
@@ -86,10 +86,16 @@ describe('navegación agrupada', () => {
     expect(ids(admin, 'mas')).not.toContain('configuracion')
   })
 
+  it('sin catálogo público (Torquetools), un admin ve todo sin «Más»', () => {
+    const admin = acomodarMas(filtrarPorEmpresa(navegacionPara('admin'), false), 'admin')
+    expect(admin).toHaveLength(1)
+    expect(ids(admin, 'principal')!.slice(-4)).toEqual(['informes', 'actividad', 'precios', 'configuracion'])
+  })
+
   it('si en «Más» queda muy poco, no hay «Más»', () => {
     const vendedor = acomodarMas(navegacionPara('salesperson'), 'salesperson')
     expect(vendedor).toHaveLength(1)
-    expect(ids(vendedor, 'principal')).toEqual(['inicio', 'clientes', 'catalogo', 'ventas', 'whatsapp', 'chat'])
+    expect(ids(vendedor, 'principal')).toEqual(['inicio', 'whatsapp', 'chat', 'clientes', 'catalogo', 'ventas'])
   })
 
   it.each(['admin', 'employee', 'salesperson', 'technician', 'customer', ''])('rol «%s»: acomodar no saca ni repite nada', (rol) => {

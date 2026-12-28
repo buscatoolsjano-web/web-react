@@ -1,19 +1,14 @@
 /**
  * El manual del ERP: qué es cada pantalla y cómo se hace cada cosa (2026-12-15).
  *
- * UNA sola fuente para dos lectores:
- * - la app, que lo muestra en el botón «?» de cada pantalla
- *   (`src/features/ayuda`), y
- * - el Asistente (Edge Function `asistente`), que lo usa para contestar
- *   «¿cómo hago…?».
+ * Lo lee el Asistente (Edge Function `asistente`) para contestar «¿cómo
+ * hago…?». El botón «?» que lo mostraba en cada pantalla se sacó el
+ * 2026-12-28 a pedido de Jano: era mucho texto.
  *
- * Vive en `supabase/functions/_shared` porque una Edge Function sólo puede
- * importar lo que está adentro de `supabase/functions`; la app sí puede
- * importar de acá. Por eso este archivo es puro: sin imports, sin Deno y sin
- * React.
+ * Este archivo es puro: sin imports, sin Deno y sin React.
  *
  * Al cambiar cómo funciona una pantalla, se actualiza su entrada acá: si no,
- * la ayuda y el Asistente le enseñan a la gente un camino que ya no existe.
+ * el Asistente le enseña a la gente un camino que ya no existe.
  * Se escribe para alguien que nunca usó el sistema: sin siglas internas y
  * nombrando los botones tal como dicen en pantalla.
  */
@@ -41,7 +36,7 @@ export const MANUAL: readonly PaginaManual[] = [
       'Si la empresa es nueva, seguí los «Primeros pasos» de arriba: se van tachando solos a medida que cargás cada cosa.',
       'Los accesos rápidos llevan a cada sección; lo mismo está en el menú de la izquierda. Lo que no se usa todos los días está en «Más».',
       '«Acomodar» deja mover y esconder los bloques del tablero.',
-      'En cualquier pantalla, el botón «?» de arriba explica para qué sirve y cómo se usa.',
+      'Si no sabés cómo se hace algo, preguntáselo al «Asistente Digital», arriba a la derecha.',
     ],
   },
 
@@ -700,8 +695,7 @@ export function manualComoTexto(): string {
 /**
  * Las palabras del sistema que alguien nuevo no tiene por qué saber.
  *
- * El «?» muestra las que aparecen en la pantalla que se está mirando; el
- * Asistente las tiene todas. `busca` es lo que se busca en el texto de la
+ * El Asistente las tiene todas. `busca` es lo que se busca en el texto de la
  * pantalla (sin distinguir mayúsculas), por si la palabra aparece en plural o
  * conjugada.
  */

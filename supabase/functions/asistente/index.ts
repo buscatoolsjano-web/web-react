@@ -263,7 +263,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   /*
    * En qué pantalla está (2026-12-15): «¿cómo hago esto?» se refiere a lo que
    * tiene adelante. Viene de la app como una ruta; acá se traduce al nombre
-   * de la pantalla con el mismo manual que usa el «?», y una ruta que no está
+   * de la pantalla con el manual, y una ruta que no está
    * en el manual no se menciona —no se le pasa al modelo texto suelto del
    * cliente—.
    */

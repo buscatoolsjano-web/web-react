@@ -44,6 +44,7 @@ export const TRAZOS = {
   settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1',
   sliders: 'M4 6.5h8M16 6.5h4M4 12h3M11 12h9M4 17.5h11M19 17.5h1M14 4.5v4M9 10v4M17 15.5v4',
   'message-circle': 'M4 19.5l1.2-3.6A8 8 0 1 1 8.4 19z',
+  'message-square': 'M4.5 4h15A1.5 1.5 0 0 1 21 5.5v10a1.5 1.5 0 0 1-1.5 1.5H9l-4.5 4v-4A1.5 1.5 0 0 1 3 15.5v-10A1.5 1.5 0 0 1 4.5 4zM8 9h8M8 12.5h5',
   'log-out': 'M9.5 20H5V4h4.5M15.5 16.5L20 12l-4.5-4.5M20 12H9.5',
   building: 'M5 21V4h9v17M14 9h5v12M3 21h18M8 8h3M8 12h3M8 16h3',
   // Micrófono para dictar (Fase 36). Cápsula, arco y pie: a 20 px el arco es
