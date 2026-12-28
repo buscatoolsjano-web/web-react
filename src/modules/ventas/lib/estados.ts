@@ -111,6 +111,7 @@ const MOTIVOS: Record<string, string> = {
   UNRESOLVED_SKU: 'Algún producto no está en el catálogo',
   TOTALS_DO_NOT_CLOSE: 'Los totales no cierran',
   NO_ORDER_LINK: 'Sin pedido de origen',
+  NOT_IN_STEL: 'Ya no está en STEL',
   NO_QUOTE_LINK: 'Sin cotización de origen',
   NUMBER_OUTLIER: 'Número fuera de serie',
   DELIVERED_BY_ARRAY_INDEX: 'Entregas registradas por posición',

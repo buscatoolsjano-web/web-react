@@ -326,6 +326,17 @@ async function renglonesBorrables(sb, pendientes, editados) {
 }
 
 /**
+ * Enlaza las entregas que llegaron con los renglones de su pedido y pone al día
+ * el estado del pedido. Sin esto queda «Sin entregar» para siempre: el pedido
+ * entra pendiente y la entrega llega después.
+ */
+export async function enlazarEntregas(sb, run) {
+  const r = await sb.rpc('stel_enlazar_entregas', { p_run: run })
+  if (r.error) throw new Error(`enlazar_entregas: ${r.error.message}`)
+  return r.data
+}
+
+/**
  * Delta de documentos: reutiliza la reconciliación de E2 sobre una ventana.
  *
  * La ventana son los documentos con fecha desde el checkpoint MÁS los que STEL
@@ -412,6 +423,7 @@ export async function sincronizarDocumentos(sb, c, o) {
     resumen.productosNuevos = aCrear
     resumen.productosVinculados = plan.productos.length - aCrear
     resumen.errores = hechos.fallidos
+    if (o.enlazarEntregas) resumen.entregas = await enlazarEntregas(sb, run)
     await cerrar(sb, run, hechos.fallidos.length ? 'failed' : 'finished', hechos.fallidos.length ? null : new Date().toISOString(), null, c.llamadas(), resumen)
     // El plan también acá: los bloqueados no desaparecen porque la corrida haya
     // aplicado el resto, y quien la corre tiene que poder verlos.

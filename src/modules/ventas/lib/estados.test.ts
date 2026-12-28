@@ -56,6 +56,7 @@ describe('separarMotivos', () => {
 
   it('traduce los motivos conocidos y deja pasar los que no', () => {
     expect(presentarMotivo('NUMBER_OUTLIER')).toBe('Número fuera de serie')
+    expect(presentarMotivo('NOT_IN_STEL')).toBe('Ya no está en STEL')
     expect(presentarMotivo('OVERDELIVERED')).toBe('Se entregó más de lo pedido')
     expect(presentarMotivo('ALGO_NUEVO')).toBe('ALGO_NUEVO')
   })

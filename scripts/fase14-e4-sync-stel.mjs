@@ -110,6 +110,8 @@ async function documentos() {
     monedaBase: lista.currency_code,
     desde: arg('--desde'), soloLectura: !aplicar,
     leerStel, leerReact: leerReactEmpresa,
+    // Sólo Buscatools: los pedidos de Torquetools todavía no se revisaron.
+    enlazarEntregas: EMPRESA === 'buscatools',
     log: (m) => console.log(m),
   })
   const bloqueados = plan?.bloqueados ?? []
