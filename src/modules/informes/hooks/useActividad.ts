@@ -11,7 +11,7 @@ import {
   type FiltrosDocumentosInforme,
   type PaginaDocumentosInforme,
 } from '../services/documentos'
-import type { ActividadComercial, FilaRanking, ParametrosRanking, PipelineComercial } from '../types'
+import type { ActividadComercial, FilaActividad, FilaRanking, ParametrosRanking, PipelineComercial } from '../types'
 
 export const clavesInformes = {
   actividad: (companyId: string | null, mes: string | null) => ['informes', companyId, 'actividad', mes ?? 'actual'] as const,
@@ -29,11 +29,15 @@ const OPCIONES = {
   retry: (intentos: number, error: Error) => !(error instanceof ErrorInforme && error.codigo !== 'desconocido') && intentos < 2,
 } as const
 
-export function useActividad(mes: string | null) {
+export function useActividad(
+  mes: string | null,
+  /** El Inicio la trae junto con lo demás; el resto la pide sola. */
+  pedir: (companyId: string, mes: string | null) => Promise<FilaActividad[]> = obtenerActividad,
+) {
   const companyId = useEmpresa().activa?.companyId ?? null
   return useQuery<ActividadComercial>({
     queryKey: clavesInformes.actividad(companyId, mes),
-    queryFn: async () => armarActividad(await obtenerActividad(companyId!, mes)),
+    queryFn: async () => armarActividad(await pedir(companyId!, mes)),
     enabled: companyId !== null,
     ...OPCIONES,
   })

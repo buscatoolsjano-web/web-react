@@ -169,9 +169,14 @@ export function useAtributosPorCategoria(companyId: string | null) {
  * removeQueries del cambio de empresa y se verían facetas de la anterior.
  */
 export function useFacetas(companyId: string | null, filtros: FiltrosCatalogo) {
+  const qc = useQueryClient()
   return useQuery<Facetas>({
     queryKey: ['catalogo', companyId, 'facetas', { ...filtros, pagina: 1, porPagina: 0 }],
-    queryFn: () => obtenerFacetas(construirPlanDeConsulta(filtros, companyId!)),
+    queryFn: ({ queryKey }) =>
+      obtenerFacetas(
+        construirPlanDeConsulta(filtros, companyId!),
+        qc.getQueryState(queryKey)?.isInvalidated !== true,
+      ),
     enabled: companyId !== null,
     placeholderData: (previa, consultaPrevia) => {
       const empresaPrevia = consultaPrevia?.queryKey[1]

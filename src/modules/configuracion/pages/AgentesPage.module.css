@@ -80,3 +80,26 @@
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
+
+.filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3);
+  max-width: 40rem;
+  margin: var(--space-3) 0;
+}
+
+.dicho {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

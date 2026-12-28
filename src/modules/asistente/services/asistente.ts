@@ -181,6 +181,8 @@ export async function preguntar(params: {
   mensajes: readonly MensajeChat[]
   /** Con cuál arrancar. Vacío: el general, que deriva. */
   agente?: string | null
+  /** La charla a la que pertenece: ata las preguntas entre sí en el historial. */
+  conversacion?: string
 }): Promise<RespuestaAsistente> {
   const r: { data: unknown; error: Error | null } = await supabase.functions.invoke<unknown>(
     'asistente',
@@ -189,6 +191,7 @@ export async function preguntar(params: {
         companyId: params.companyId,
         mensajes: params.mensajes,
         agente: params.agente ?? null,
+        conversacion: params.conversacion ?? null,
         // En qué pantalla está, para que «¿cómo hago esto?» se entienda.
         pantalla: window.location.pathname,
       },
@@ -457,6 +460,8 @@ export async function preguntarEnVivo(
     companyId: string
     mensajes: readonly MensajeChat[]
     agente?: string | null
+    /** La charla a la que pertenece: ata las preguntas entre sí en el historial. */
+    conversacion?: string
   },
   avisar: (a: AvisoEnVivo) => void,
 ): Promise<RespuestaAsistente> {
@@ -479,6 +484,7 @@ export async function preguntarEnVivo(
         companyId: params.companyId,
         mensajes: params.mensajes,
         agente: params.agente ?? null,
+        conversacion: params.conversacion ?? null,
         // En qué pantalla está, para que «¿cómo hago esto?» se entienda.
         pantalla: window.location.pathname,
       }),

@@ -162,6 +162,12 @@
   font-weight: var(--weight-semibold);
 }
 
+.vacioTexto {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-soft);
+}
+
 .ejemplos {
   display: grid;
   gap: var(--space-2);

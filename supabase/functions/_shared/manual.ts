@@ -626,6 +626,7 @@ export const MANUAL: readonly PaginaManual[] = [
       'En «Por aprobar» está cada pedido con su número, qué quiere hacer, quién lo pidió y desde dónde. «Ver los datos completos» muestra exactamente lo que se va a ejecutar.',
       '«Aprobar» lo hace en el acto, con tu usuario, y te dice si salió bien o falló. «Rechazar…» pide un motivo (opcional) y lo descarta: no se hace nada.',
       'Si otro administrador ya lo decidió, la pantalla avisa y se actualiza.',
+      '«Historial» muestra cada pedido al Asistente: quién lo hizo, cuándo, qué dijo, qué acciones hizo y qué contestó. Se busca por texto y se filtra por persona. Si la respuesta usó un correo personal, sólo la ve su dueño.',
       '«Ya decididas» muestra lo aprobado, lo rechazado y lo que falló, con quién lo decidió y cuándo.',
       '«Registro» lista cada cosa que hizo un agente: cuándo, quién, desde dónde, qué y cómo salió. Es de sólo lectura: nadie lo puede editar ni borrar.',
       'La persona que pidió algo no necesita entrar acá: le pregunta a su agente cómo quedaron sus aprobaciones.',

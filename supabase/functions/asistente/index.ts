@@ -5,9 +5,8 @@
  * bucle. Todo lo que se puede decidir sin HTTP, sin secrets y sin base vive en
  * `bucle.ts`, `agentes.ts` y `herramientas.ts`, que corren en vitest.
  *
- * Nada de lo que pasa acá escribe en la base: por ahora el asistente sólo LEE.
- * Que pueda crear una cotización es otra decisión y va a necesitar su propia
- * confirmación en pantalla.
+ * Cada pedido queda guardado (2026-12-28): quién, cuándo, qué dijo, qué se le
+ * contestó y qué acciones hizo. Ver `asistente_turnos`.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.58.0'
 import { type Mensaje, type Resultado, responder } from './bucle.ts'
@@ -15,6 +14,7 @@ import { type Bandeja, crearEjecutor } from './ejecutor.ts'
 import { FalloProveedor, MAX_BYTES_AUDIO, proveedorConfigurado, transcribir } from './proveedor.ts'
 import { AGENTE_RAIZ, agente, todosLosAgentes } from './agentes.ts'
 import { manualDe } from '../_shared/manual.ts'
+import { conversacionDe, separarAdjunto, tocaCorreo } from './conversacion.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -179,7 +179,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
   }
 
-  let cuerpo: { companyId?: unknown; mensajes?: unknown; agente?: unknown; pantalla?: unknown }
+  let cuerpo: { companyId?: unknown; mensajes?: unknown; agente?: unknown; pantalla?: unknown; conversacion?: unknown }
   try {
     cuerpo = (await req.json()) as typeof cuerpo
   } catch {
@@ -278,6 +278,53 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // propósito.
   const bandeja: Bandeja = { propuesta: null, productos: [], correos: [] }
 
+  /**
+   * El pedido, guardado (2026-12-28).
+   *
+   * Se abre al empezar y se cierra con la respuesta, los dos sin que nadie
+   * espere: si la base tarda o falla, la persona recibe su respuesta igual.
+   * Abrirlo primero deja rastro también de lo que se cortó a la mitad.
+   */
+  const turnoId = crypto.randomUUID()
+  const dicho = separarAdjunto(mensajes[mensajes.length - 1]!.texto)
+  let leyoCorreo = false
+  const sinEsperar = (p: Promise<unknown>) => {
+    const er = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime
+    er?.waitUntil(p)
+  }
+  const abierto = (async () => {
+    const { error } = await comoElUsuario.rpc('asistente_turno_abrir', {
+      p_id: turnoId,
+      p_company: companyId,
+      p_conversacion: conversacionDe(cuerpo.conversacion, () => crypto.randomUUID()),
+      p_pregunta: dicho.pregunta,
+      p_adjunto: dicho.adjunto,
+      p_pantalla: ruta || null,
+    })
+    if (error) console.error(`historial: no se pudo abrir el turno: ${error.message}`)
+  })()
+  sinEsperar(abierto)
+  const guardar = (r: { resultado: Resultado } | { error: string }) =>
+    sinEsperar((async () => {
+      await abierto
+      const { error } = await comoElUsuario.rpc('asistente_turno_cerrar', {
+        p_id: turnoId,
+        p_ok: 'resultado' in r,
+        p_respuesta: 'resultado' in r ? r.resultado.texto : null,
+        p_error: 'error' in r ? r.error : null,
+        p_proveedor: proveedor.nombre,
+        p_llamadas: 'resultado' in r ? r.resultado.llamadas : null,
+        p_correo: leyoCorreo,
+      })
+      if (error) console.error(`historial: no se pudo cerrar el turno: ${error.message}`)
+    })())
+
+  const ejecutor = crearEjecutor({ token, companyId, userId, origen: 'asistente', rol, turnoId }, bandeja)
+  const ejecutar: typeof ejecutor = (nombre, argumentos) => {
+    if (tocaCorreo(nombre)) leyoCorreo = true
+    return ejecutor(nombre, argumentos)
+  }
+
   const cerrar = (r: Resultado) => ({
     texto: r.texto,
     // La traza se muestra: «consulté a Catálogo, busqué productos». Es lo
@@ -332,15 +379,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
           const r = await responder(
             {
               modelo: (pedido) => proveedor.responder(pedido),
-              ejecutar: crearEjecutor({ token, companyId, userId, origen: 'asistente', rol }, bandeja),
+              ejecutar,
               contexto,
               emitir: (e) => mandar(e.tipo, e),
             },
             mensajes,
             inicial,
           )
+          guardar({ resultado: r })
           mandar('fin', cerrar(r))
         } catch (e) {
+          guardar({ error: e instanceof FalloProveedor ? e.motivo : 'interno' })
           mandar('error', {
             motivo: e instanceof FalloProveedor ? e.motivo : 'interno',
             mensaje:
@@ -375,14 +424,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const r = await responder(
       {
         modelo: (pedido) => proveedor.responder(pedido),
-        ejecutar: crearEjecutor({ token, companyId, userId, origen: 'asistente', rol }, bandeja),
+        ejecutar,
         contexto,
       },
       mensajes,
       inicial,
     )
+    guardar({ resultado: r })
     return json(cerrar(r))
   } catch (e) {
+    guardar({ error: e instanceof FalloProveedor ? e.motivo : 'interno' })
     if (e instanceof FalloProveedor) {
       return falla(e.motivo, MENSAJES_DE_FALLO[e.motivo] ?? 'No pude consultar la IA.', 502)
     }

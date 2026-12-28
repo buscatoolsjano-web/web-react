@@ -264,6 +264,7 @@ export function listaPorDefecto(listas: readonly ListaDePrecios[]): ListaDePreci
 // ── Facetas dependientes (Fase 3.6) ────────────────────────────────────────
 
 import type { PlanDeConsulta } from '../lib/planDeConsulta'
+import { leerPortada, sinFiltros } from './portada'
 import { clasificarFaceta } from '../lib/clasificarFaceta'
 import { atributosEnOrden, type AtributosCrudos } from '../lib/ordenDeAtributos'
 import type { Facetas } from '../types'
@@ -298,7 +299,13 @@ interface RespuestaFacetas {
  * La RPC es SECURITY INVOKER: los conteos salen de lo que RLS deja ver, así
  * que un externo no puede inferir por ellos productos que no puede leer.
  */
-export async function obtenerFacetas(plan: PlanDeConsulta): Promise<Facetas> {
+export async function obtenerFacetas(plan: PlanDeConsulta, usarPortada = true): Promise<Facetas> {
+  // Sin filtros, los conteos ya vienen con la portada (el mismo viaje que la lista).
+  if (usarPortada && sinFiltros(plan) && !usaCatalogoCompartido(plan.companyId)) {
+    const portada = await leerPortada(plan.companyId)
+    if (portada) return armarFacetas(portada.facetas)
+  }
+
   // Los parámetros ausentes se OMITEN en vez de mandarse en null: los tipos
   // generados los marcan opcionales porque tienen DEFAULT NULL en la función,
   // y con `exactOptionalPropertyTypes` pasar un undefined explícito no es lo
@@ -336,6 +343,10 @@ export async function obtenerFacetas(plan: PlanDeConsulta): Promise<Facetas> {
 
   if (error) throw new Error(`No se pudieron leer los filtros: ${error.message}`)
 
+  return armarFacetas(data)
+}
+
+function armarFacetas(data: unknown): Facetas {
   const r = (data ?? {
     total: 0, total_catalogo: 0, brands: [], categories: [], product_types: [], series: [], attributes: [],
     // `as unknown as`: la RPC está tipada como `Json`, y desde que

@@ -26,6 +26,7 @@ import {
 import { etiquetaDeTramo } from '../lib/panel'
 import { useAtencion, usePendientePorPersona, useUltimosDocumentos } from '../hooks/useDashboard'
 import { useFaseDos } from '../hooks/useFaseDos'
+import { actividadDelInicio } from '../services/actividadDelInicio'
 import { documentosSinAutor, separarMiFila } from '../services/pendientePorPersona'
 import { AtencionHoy, type FilaPendiente, type TarjetaAtencion } from './AtencionHoy'
 import { MiTrabajo } from './MiTrabajo'
@@ -128,7 +129,7 @@ export function VistaOperativa({ accesos, inicio }: VistaOperativaProps) {
   const { activa } = useEmpresa()
   const rol = activa?.rol ?? null
 
-  const actividad = useActividad(null)
+  const actividad = useActividad(null, actividadDelInicio)
   const atencion = useAtencion()
   const menciones = useMisMenciones(useAuth().user?.id).data ?? []
   const autoridad = useAutoridadNumeracion()

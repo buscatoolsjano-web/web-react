@@ -514,3 +514,17 @@ describe('El chat · los pasos y la pantalla que lo sigue', () => {
     await waitFor(() => expect(screen.getByTestId('ruta')).toHaveTextContent('/catalogo/SP.PH2'))
   })
 })
+
+describe('El historial', () => {
+  it('avisa que queda guardado y junta las preguntas de una misma charla', async () => {
+    montar()
+    expect(screen.getByText(/queda guardado en el historial/)).toBeTruthy()
+    escribirYEnviar('primera')
+    await screen.findByText('Listo.')
+    const primera = (estado.enviado as unknown as Record<string, unknown>)['conversacion']
+    expect(primera).toMatch(/^[0-9a-f-]{36}$/)
+    escribirYEnviar('segunda')
+    await waitFor(() => expect(screen.getAllByText('Listo.')).toHaveLength(2))
+    expect((estado.enviado as unknown as Record<string, unknown>)['conversacion']).toBe(primera)
+  })
+})

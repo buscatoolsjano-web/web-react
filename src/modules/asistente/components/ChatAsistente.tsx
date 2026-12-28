@@ -112,6 +112,9 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
   const primerNombre = (nombreVisible(useAuth().user) ?? '').split(' ')[0] ?? ''
 
   const [turnos, setTurnos] = useState<Turno[]>([])
+  /* Una por charla: «Empezar una conversación nueva» monta esto de nuevo y
+     cambia sola. Es lo que junta las preguntas en el historial. */
+  const [conversacion] = useState(() => crypto.randomUUID())
   const [texto, setTexto] = useState('')
   /* El micrófono sólo aparece si el navegador puede grabar: un botón que no
      hace nada es peor que no tenerlo. */
@@ -260,7 +263,7 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
          el estado de React se actualiza cuando React quiere, y la respuesta
          tiene que guardarse con TODOS los pasos, el último incluido. */
       let local = EN_VIVO_INICIAL
-      const r = await preguntarEnVivo({ companyId: companyId!, mensajes: hilo }, (aviso) => {
+      const r = await preguntarEnVivo({ companyId: companyId!, mensajes: hilo, conversacion }, (aviso) => {
         local = aplicar(local, aviso)
         setEnVivo((e) => aplicar(e, aviso))
         if (aviso.tipo === 'hecho' && aviso.destino && seguir.current) irA(aviso.destino)
@@ -382,6 +385,8 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
               <Icon name="sparkles" size={32} />
             </span>
             <h3 className={styles.vacioTitulo}>{primerNombre === '' ? 'Hola' : `Hola, ${primerNombre}`}</h3>
+            {/* Que quede guardado se dice: nadie tiene que enterarse después. */}
+            <p className={styles.vacioTexto}>Lo que pidas queda guardado en el historial.</p>
             <ul className={styles.ejemplos}>
               {EJEMPLOS.map((e) => (
                 <li key={e.texto}>

@@ -52,11 +52,13 @@ export function useProductos(
     // companyId primero, y priceListId adentro: dos empresas o dos listas
     // nunca comparten entrada de caché.
     queryKey: claveDeProductos(companyId, filtros, priceListId, esInterno),
-    queryFn: () =>
+    queryFn: ({ queryKey }) =>
       consultarProductos(
         construirPlanDeConsulta(filtros, companyId!),
         priceListId,
         esInterno,
+        // Invalidada = algo se acaba de editar acá: se pide de verdad.
+        qc.getQueryState(queryKey)?.isInvalidated !== true,
       ),
     enabled: companyId !== null && listaResuelta,
     // Mantener la página anterior visible mientras carga la siguiente evita

@@ -1,5 +1,6 @@
 import { supabase } from '@/services/supabase/client'
 import type { TipoDocumento } from '@/modules/ventas/types'
+import { leerInicioOperativo } from './inicioOperativo'
 
 /**
  * Los documentos que requieren atención HOY (Fase 21 · E2).
@@ -40,6 +41,9 @@ export interface Atencion {
 }
 
 export async function documentosEnAtencion(companyId: string): Promise<Atencion> {
+  const junto = await leerInicioOperativo(companyId)
+  if (junto) return armarAtencion(junto.atencion)
+
   const { data, error } = await supabase
     .from('revision_de_documentos')
     .select('document_id, doc_type, numero, fecha, active_reasons, unverifiable_reasons')
@@ -47,8 +51,11 @@ export async function documentosEnAtencion(companyId: string): Promise<Atencion>
     .eq('requires_attention_now', true)
     .order('fecha', { ascending: false })
   if (error) throw new Error(`No se pudieron leer los documentos en revisión: ${error.message}`)
+  return armarAtencion(data ?? [])
+}
 
-  const filas = (data ?? []) as unknown as {
+function armarAtencion(data: unknown[]): Atencion {
+  const filas = data as {
     document_id: string
     doc_type: string
     numero: string | null

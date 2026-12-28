@@ -142,6 +142,7 @@ export type Database = {
           ms: number | null
           ok: boolean
           origen: string
+          turno_id: string | null
           user_id: string
         }
         Insert: {
@@ -155,6 +156,7 @@ export type Database = {
           ms?: number | null
           ok: boolean
           origen: string
+          turno_id?: string | null
           user_id: string
         }
         Update: {
@@ -168,6 +170,7 @@ export type Database = {
           ms?: number | null
           ok?: boolean
           origen?: string
+          turno_id?: string | null
           user_id?: string
         }
         Relationships: [
@@ -9330,6 +9333,16 @@ export type Database = {
         Args: { p_company: string; p_sku: string }
         Returns: Json
       }
+      asistente_historial: {
+        Args: {
+          p_buscar?: string
+          p_company: string
+          p_limite?: number
+          p_offset?: number
+          p_usuario?: string
+        }
+        Returns: Json
+      }
       asistente_historial_cliente: {
         Args: { p_cliente: string; p_company: string; p_limite?: number }
         Returns: Json
@@ -10489,6 +10502,14 @@ export type Database = {
           p_quote_id?: string | null
           p_raw_text?: string | null
         }
+        Returns: Json
+      }
+      catalogo_portada: {
+        Args: { p_company: string }
+        Returns: Json
+      }
+      inicio_operativo: {
+        Args: { p_company: string }
         Returns: Json
       }
       informe_actividad_comercial: {

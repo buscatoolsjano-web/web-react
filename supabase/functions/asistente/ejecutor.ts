@@ -38,6 +38,8 @@ export interface Contexto {
   rol?: string | null
   /** Si viene de una aprobación, cuál: queda atada en el registro. */
   aprobacionId?: number
+  /** El pedido (`asistente_turnos`) que originó la llamada, si lo hay. */
+  turnoId?: string
 }
 
 /**
@@ -510,6 +512,7 @@ export function crearEjecutor(ctx: Contexto, bandeja?: Bandeja) {
         p_error: fila.error,
         p_ms: fila.ms,
         p_aprobacion: fila.aprobacion ?? ctx.aprobacionId ?? null,
+        ...(ctx.turnoId ? { p_turno: ctx.turnoId } : {}),
       })
       if (error) console.error(`registro de agentes: no se pudo anotar ${fila.herramienta}: ${error.message}`)
     })()

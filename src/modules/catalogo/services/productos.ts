@@ -4,6 +4,7 @@ import type { PlanDeConsulta } from '../lib/planDeConsulta'
 import { hoyIso, precioVigenteDe } from '../lib/precioVigente'
 import { resolverPrecio, type PvpDeProducto } from '../lib/pvp'
 import { ordenarPorRelevancia, type PosicionDeRelevancia } from '../lib/relevancia'
+import { entraEnLaPortada, leerPortada } from './portada'
 import { pedirPvp } from './pvp'
 import type {
   ImagenProducto,
@@ -331,9 +332,20 @@ export async function consultarProductos(
   plan: PlanDeConsulta,
   priceListId: string | null,
   esInterno: boolean,
+  /** Lo que se acaba de cambiar tiene que verse: `false` saltea lo guardado. */
+  usarPortada = true,
 ): Promise<PaginaDeProductos> {
   // Un distribuidor lee el catálogo de su proveedor, con la misma forma.
   if (usaCatalogoCompartido(plan.companyId)) return consultarCompartido(plan)
+
+  // El catálogo sin filtros ya está calculado: ver `portada.ts`.
+  if (usarPortada && esInterno && entraEnLaPortada(plan)) {
+    const portada = await leerPortada(plan.companyId)
+    if (portada) {
+      const ids = portada.ids.slice(plan.desplazamiento, plan.desplazamiento + plan.limite)
+      return filasDeLaPagina(plan, priceListId, esInterno, ids.map((id, i) => ({ id, rank_position: plan.desplazamiento + i + 1 })), portada.total)
+    }
+  }
 
   const { data: ranking, error: errorRpc } = await supabase.rpc('search_products', {
     p_company: plan.companyId,
@@ -380,6 +392,18 @@ export async function consultarProductos(
 
   // total_count viene repetido en cada fila (count(*) OVER ()).
   const total = Number(filasRanking[0]?.total_count ?? 0)
+  return filasDeLaPagina(plan, priceListId, esInterno, filasRanking, total)
+}
+
+/** Las filas de una página, en el orden que ya decidió la base. */
+async function filasDeLaPagina(
+  plan: PlanDeConsulta,
+  priceListId: string | null,
+  esInterno: boolean,
+  filasRanking: PosicionDeRelevancia[],
+  total: number,
+): Promise<PaginaDeProductos> {
+  if (filasRanking.length === 0) return { productos: [], total }
   const ids = filasRanking.map((r) => r.id)
 
   let q = supabase

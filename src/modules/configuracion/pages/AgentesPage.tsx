@@ -27,10 +27,11 @@ import {
   listarRegistro,
   POR_PAGINA_REGISTRO,
 } from '../services/agentes'
+import { HistorialAsistente } from '../components/HistorialAsistente'
 import styles from '../components/Configuracion.module.css'
 import propios from './AgentesPage.module.css'
 
-type Pestana = 'pendientes' | 'decididas' | 'registro'
+type Pestana = 'pendientes' | 'historial' | 'decididas' | 'registro'
 
 const TONO: Record<string, BadgeTone> = {
   pendiente: 'warning',
@@ -105,6 +106,7 @@ export function AgentesPage() {
         onChange={setPestana}
         items={[
           { key: 'pendientes', label: 'Por aprobar', count: cuantasPendientes },
+          { key: 'historial', label: 'Historial' },
           { key: 'decididas', label: 'Ya decididas' },
           { key: 'registro', label: 'Registro' },
         ]}
@@ -132,6 +134,12 @@ export function AgentesPage() {
               ))}
             </ul>
           )}
+        </TabPanel>
+      ) : null}
+
+      {pestana === 'historial' ? (
+        <TabPanel tabsId={id} tabKey="historial">
+          <HistorialAsistente key={companyId} companyId={companyId!} />
         </TabPanel>
       ) : null}
 
