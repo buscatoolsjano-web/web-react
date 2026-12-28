@@ -242,7 +242,7 @@ function Detalle() {
   const esInterno = activa?.esInterno ?? false
   // Las notas son del equipo: un cliente no tiene ni la pestaña.
   const pestanaVisible = pestanaPedida === 'notas' && !esInterno ? 'lineas' : pestanaPedida
-  const notas = useNotas('cotizacion', id, esInterno)
+  const notas = useNotas('cotizacion', id, esInterno, pestanaVisible === 'notas')
   // Escribir (editar, cambiar estado, generar pedido) es de admin y employee:
   // el mismo conjunto que `quotes_write` y `orders_write`.
   const escribe = escribeVentas(activa?.rol)

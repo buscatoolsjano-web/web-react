@@ -82,6 +82,8 @@
    —que era el bug de la barra vieja—. El fondo es opaco a propósito: lo que
    scrollea tiene que pasar POR DEBAJO y leerse como tal. */
 .actionBarPegajosa {
+  /* La pisa `ActionBar` con lo que medía suelta, al pegarse. */
+  --alto-suelta: auto;
   position: sticky;
   top: calc(var(--header-h) + var(--space-2));
   z-index: var(--z-sticky);
@@ -526,6 +528,65 @@
   .masPanel {
     position: static;
     box-shadow: none;
+  }
+
+  /*
+   * En el teléfono, pegada, un solo renglón (2026-12): volver, la acción
+   * principal y «Más». Entera medía más de media pantalla y tapaba lo que se
+   * estaba escribiendo. Lo demás vuelve a verse al subir.
+   *
+   * La barra conserva el alto que tenía suelta (ver `useBarraPegada`) pero se
+   * vuelve transparente y deja pasar los toques: lo que se ve es la fila.
+   */
+  .actionBarPegajosa[data-pegada='true'] {
+    align-items: start;
+    align-content: start;
+    height: var(--alto-suelta);
+    padding: 0;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    pointer-events: none;
+  }
+  .actionBarPegajosa[data-pegada='true'] .actionFila {
+    display: flex;
+    flex-wrap: nowrap;
+    padding: var(--space-2);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    pointer-events: auto;
+  }
+  .actionBarPegajosa[data-pegada='true'] .actionPrimaria {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .actionBarPegajosa[data-pegada='true'] .actionPrimaria > * {
+    min-width: 0;
+    white-space: normal;
+  }
+  /* Lo que cede el ancho es la acción principal, nunca «Más» ni la flecha. */
+  .actionBarPegajosa[data-pegada='true'] .actionFila > :not(.actionPrimaria) {
+    flex: none;
+  }
+  .actionBarPegajosa[data-pegada='true'] :is(.actionSecundaria, .actionPeligro, .actionPasos) {
+    display: none;
+  }
+  /* La flecha sola: el texto sigue para el lector de pantalla. */
+  .actionBarPegajosa[data-pegada='true'] .volverTexto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  /* Y «Más» se abre encima, no estirando el renglón. */
+  .actionBarPegajosa[data-pegada='true'] .masPanel {
+    position: absolute;
+    right: 0;
+    left: auto;
+    box-shadow: var(--shadow-md);
   }
 }
 

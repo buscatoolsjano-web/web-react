@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { cx } from '@/utils/cx'
 import { Icon } from '@/components/icons/Icon'
 import { LinkButton } from '@/components/ui/LinkButton'
@@ -90,7 +90,7 @@ export function ActionBar({
   // Desestructurado y no `pegada.activa`: el objeto lleva el ref adentro, y
   // leer una propiedad suya en el render dispara `react-hooks/refs` aunque lo
   // que se lea sea un booleano.
-  const { centinela, activa: pegada } = useBarraPegada(pegajosa === true)
+  const { centinela, activa: pegada, alto } = useBarraPegada(pegajosa === true)
 
   if (!titulo && !volver && !primary && !secondary && !more && !danger && !note && !pasos) return null
   return (
@@ -103,6 +103,7 @@ export function ActionBar({
     <div
       className={cx(styles.actionBar, pegajosa && styles.actionBarPegajosa, className)}
       data-pegada={pegada ? 'true' : undefined}
+      style={pegada ? ({ '--alto-suelta': `${alto}px` } as CSSProperties) : undefined}
       role="group"
       aria-label={label}
     >
@@ -111,11 +112,11 @@ export function ActionBar({
         <div className={styles.actionFila}>
           {volver && (
             <LinkButton to={volver.to} variant="secondary" icon={<Icon name="arrow-left" size={16} />}>
-              {volver.label}
+              <span className={styles.volverTexto}>{volver.label}</span>
             </LinkButton>
           )}
           {primary && <div className={styles.actionPrimaria}>{primary}</div>}
-          {secondary && <div className={styles.actionGrupo}>{secondary}</div>}
+          {secondary && <div className={cx(styles.actionGrupo, styles.actionSecundaria)}>{secondary}</div>}
           {more && <div className={styles.actionGrupo}>{more}</div>}
           {danger && <div className={cx(styles.actionGrupo, styles.actionPeligro)}>{danger}</div>}
           {pasos && <div className={styles.actionPasos}>{pasos}</div>}
@@ -141,10 +142,16 @@ export function ActionBar({
  * Sin `IntersectionObserver` —jsdom en los tests, algún navegador viejo— no
  * se rompe nada: la barra simplemente se queda siempre en su versión alta,
  * que es como venía funcionando.
+ *
+ * `alto` es lo que medía suelta, justo antes de pegarse. En el teléfono la barra
+ * pegada se reduce a un renglón, y su lugar en la página tiene que seguir
+ * midiendo lo mismo: si se achicara, el contenido subiría de golpe, el
+ * centinela volvería a verse y la barra quedaría parpadeando.
  */
-function useBarraPegada(activo: boolean): { centinela: React.RefObject<HTMLDivElement | null>; activa: boolean } {
+function useBarraPegada(activo: boolean): { centinela: React.RefObject<HTMLDivElement | null>; activa: boolean; alto: number } {
   const centinela = useRef<HTMLDivElement>(null)
   const [activa, setActiva] = useState(false)
+  const [alto, setAlto] = useState(0)
 
   useEffect(() => {
     // Sin `setActiva(false)` acá: poner estado dentro del efecto es lo que
@@ -156,7 +163,10 @@ function useBarraPegada(activo: boolean): { centinela: React.RefObject<HTMLDivEl
     const observador = new IntersectionObserver(
       (entradas) => {
         const e = entradas[0]
-        if (e) setActiva(!e.isIntersecting)
+        if (!e) return
+        const barra = el.nextElementSibling
+        if (!e.isIntersecting && barra instanceof HTMLElement) setAlto(barra.offsetHeight)
+        setActiva(!e.isIntersecting)
       },
       { threshold: 1 },
     )
@@ -166,5 +176,5 @@ function useBarraPegada(activo: boolean): { centinela: React.RefObject<HTMLDivEl
 
   // `activo &&` para que apagar la barra pegajosa la devuelva suelta sin
   // tener que tocar el estado desde el efecto.
-  return { centinela, activa: activo && activa }
+  return { centinela, activa: activo && activa, alto }
 }

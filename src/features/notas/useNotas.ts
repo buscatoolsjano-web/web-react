@@ -15,13 +15,16 @@ const claveNotas = (tipo: TipoConNotas, documentoId: string | undefined) => ['no
 /**
  * Las notas de un documento. En segundo plano: se piden al abrirlo sólo para
  * el número de la pestaña, y no tienen que demorar las líneas. Con la pestaña
- * abierta (`viva`) se releen al entrar y cada minuto.
+ * abierta (`viva`) son lo que se está mirando: se piden en el acto, y se releen
+ * al entrar y cada minuto.
  */
 export function useNotas(tipo: TipoConNotas, documentoId: string | undefined, activa: boolean, viva = false) {
+  const queryKey = claveNotas(tipo, documentoId)
+  const pedir = () => listarNotas(tipo, documentoId!)
   return useQuery({
-    queryKey: claveNotas(tipo, documentoId),
-    queryFn: () => enSegundoPlano(() => listarNotas(tipo, documentoId!)),
-    meta: META_SEGUNDO_PLANO,
+    queryKey,
+    queryFn: viva ? pedir : () => enSegundoPlano(pedir, queryKey),
+    ...(viva ? {} : { meta: META_SEGUNDO_PLANO }),
     enabled: activa && documentoId !== undefined,
     staleTime: viva ? 0 : 30_000,
     refetchInterval: viva ? 60_000 : false,

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { ActionBar } from './ActionBar'
 import { DocSection, MetaList, Missing, Totals } from './DocSection'
 import { Alert } from '@/components/feedback/Alert'
@@ -20,6 +20,34 @@ describe('ActionBar', () => {
     expect(grupo.getAttribute('style')).toBeNull()
     rerender(<ActionBar />)
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('pegada reserva el alto que tenía suelta, para que la página no salte', () => {
+    let avisar: (visible: boolean) => void = () => {}
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: (e: { isIntersecting: boolean }[]) => void) {
+          avisar = (visible) => act(() => cb([{ isIntersecting: visible }]))
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const alto = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(360)
+    try {
+      render(<ActionBar pegajosa primary={<button>Confirmar</button>} />)
+      const barra = screen.getByRole('group', { name: 'Acciones del documento' })
+      avisar(false)
+      expect(barra).toHaveAttribute('data-pegada', 'true')
+      expect(barra.style.getPropertyValue('--alto-suelta')).toBe('360px')
+      avisar(true)
+      expect(barra).not.toHaveAttribute('data-pegada')
+      expect(barra.style.getPropertyValue('--alto-suelta')).toBe('')
+    } finally {
+      alto.mockRestore()
+      vi.unstubAllGlobals()
+    }
   })
 })
 

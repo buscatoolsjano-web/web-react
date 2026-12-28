@@ -236,7 +236,7 @@ function Detalle() {
   const esInterno = activa?.esInterno ?? false
   // Las notas son del equipo: un cliente no tiene ni la pestaña.
   const pestanaVisible = pestanaPedida === 'notas' && !esInterno ? 'lineas' : pestanaPedida
-  const notas = useNotas('pedido', id, esInterno)
+  const notas = useNotas('pedido', id, esInterno, pestanaVisible === 'notas')
   const escribe = escribeVentas(activa?.rol)
   const autoridad = useAutoridadNumeracion()
   // El listado como estaba, si se llegó desde él (Fase 19 · E2).
