@@ -218,6 +218,11 @@
   border-top: 1px solid var(--color-border);
 }
 
+/* `display: flex` le gana a `hidden`. */
+.barra[hidden] {
+  display: none;
+}
+
 .entrada {
   flex: 1;
   min-width: 0;

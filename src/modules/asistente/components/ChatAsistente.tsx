@@ -40,6 +40,10 @@ import { TarjetasCorreos } from './TarjetasCorreos'
 import { TarjetasProductos } from './TarjetasProductos'
 import { empezarAGrabar, FalloGrabacion, sePuedeGrabar, type Grabacion } from '../lib/grabador'
 import { empezarDictado, sePuedeDictarEnVivo, unir, type Dictado } from '../lib/dictado'
+import { sePuedeHablar } from '../lib/audioVoz'
+import { useCharla } from '../hooks/useCharla'
+import { vozDisponible } from '../services/voz'
+import { BarraDeVoz } from './BarraDeVoz'
 import styles from './ChatAsistente.module.css'
 
 /**
@@ -255,6 +259,30 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
     },
     [companyId, navegar],
   )
+
+  /* Hablarle en vivo (2026-12-29). El botón aparece sólo para quien está
+     habilitado; lo dicho queda en el mismo hilo que lo escrito. */
+  const puedeHablar = useQuery({
+    queryKey: ['asistente', 'voz'],
+    queryFn: vozDisponible,
+    staleTime: 30 * 60_000,
+    enabled: sePuedeHablar(),
+  })
+  const charla = useCharla({
+    companyId,
+    conversacion,
+    alTurno: (t) =>
+      setTurnos((antes) => [
+        ...antes,
+        ...(t.pregunta === '' ? [] : [{ rol: 'usuario' as const, texto: t.pregunta }]),
+        ...(t.respuesta === ''
+          ? []
+          : [{ rol: 'agente' as const, texto: t.respuesta, productos: t.productos, lista: t.lista }]),
+      ]),
+    alDestino: (d) => {
+      if (seguir.current) irA(d)
+    },
+  })
 
   const consultar = useMutation({
     mutationFn: async (hilo: readonly MensajeChat[]) => {
@@ -488,8 +516,11 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
         <div ref={finRef} />
       </div>
 
+      {charla.enVivo ? <BarraDeVoz charla={charla.enVivo} onTerminar={charla.colgar} /> : null}
+
       <form
         className={styles.barra}
+        hidden={charla.enVivo !== null}
         onSubmit={(e) => {
           e.preventDefault()
           enviar(texto)
@@ -558,6 +589,17 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
           </button>
         ) : null}
 
+        {puedeHablar.data === true ? (
+          <Button
+            variant="secondary"
+            icon={<Icon name="phone" size={16} />}
+            disabled={companyId === null || consultar.isPending || grabando !== null || dictando !== null}
+            onClick={charla.hablar}
+          >
+            Hablar
+          </Button>
+        ) : null}
+
         <Button
           type="submit"
           icon={<Icon name="arrow-right" size={16} />}
@@ -581,6 +623,12 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
           <button type="button" className={styles.quitar} onClick={() => setAdjunto(null)}>
             Quitar
           </button>
+        </p>
+      ) : null}
+
+      {charla.aviso !== null && charla.enVivo === null ? (
+        <p className={styles.estadoAudio} role="status">
+          {charla.aviso}
         </p>
       ) : null}
 

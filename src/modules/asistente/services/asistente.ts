@@ -151,7 +151,7 @@ const numero = (v: unknown): number => {
  * cuerpo, «Se alcanzó el límite del proveedor» se vería como «Edge Function
  * returned a non-2xx status code», que no ayuda a nadie.
  */
-async function fallo(error: Error): Promise<never> {
+export async function fallo(error: Error): Promise<never> {
   const ctx = (error as { context?: unknown }).context
   if (ctx instanceof Response) {
     const cuerpo: unknown = await ctx.json().catch(() => null)
@@ -226,7 +226,7 @@ export async function preguntar(params: {
  * puede ni enlazar ni agregar. Es preferible mostrar una tarjeta menos que una
  * que no hace nada.
  */
-function leerProductos(v: unknown): ProductoNombrado[] {
+export function leerProductos(v: unknown): ProductoNombrado[] {
   if (!Array.isArray(v)) return []
   return v.flatMap((p) => {
     if (typeof p !== 'object' || p === null) return []
@@ -386,7 +386,7 @@ const DOCUMENTOS: readonly string[] = [
 ]
 
 /** El destino que manda el servidor, validado: uno raro se ignora. */
-function leerDestino(v: unknown): Destino | null {
+export function leerDestino(v: unknown): Destino | null {
   if (v === null || typeof v !== 'object') return null
   const o = v as Record<string, unknown>
   if (o['tipo'] === 'producto' && typeof o['sku'] === 'string' && o['sku'] !== '') {
@@ -407,7 +407,7 @@ function leerDestino(v: unknown): Destino | null {
   return null
 }
 
-function leerDetalle(v: unknown): DetallePaso {
+export function leerDetalle(v: unknown): DetallePaso {
   const d: DetallePaso = {}
   if (v === null || typeof v !== 'object') return d
   for (const [k, x] of Object.entries(v as Record<string, unknown>)) {

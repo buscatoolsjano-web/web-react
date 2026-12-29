@@ -1,0 +1,65 @@
+.barra {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.punto {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  background: var(--color-surface-alt);
+  color: var(--color-text-soft);
+}
+
+/* Con el micrófono abierto se tiene que notar. La fase va también en palabras. */
+.escuchando {
+  background: var(--color-danger);
+  color: var(--color-on-danger);
+  animation: respirar 1.6s ease-in-out infinite;
+}
+
+.hablando {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.texto {
+  flex: 1;
+  min-width: 0;
+  max-height: 9rem;
+  overflow-y: auto;
+}
+
+.fase,
+.dicho,
+.respuesta {
+  margin: 0;
+}
+
+.fase {
+  font-weight: 600;
+}
+
+.dicho {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
+@keyframes respirar {
+  50% {
+    opacity: 0.65;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .escuchando {
+    animation: none;
+  }
+}
