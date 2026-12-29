@@ -15,6 +15,7 @@ import { SinAccesoEmails } from '../components/SinAccesoEmails'
 import { Composer } from '../components/Composer'
 import { MensajeEmail } from '../components/MensajeEmail'
 import { PanelCliente } from '../components/PanelCliente'
+import { PanelPedido } from '../components/PanelPedido'
 import { PanelTrabajo } from '../components/PanelTrabajo'
 import {
   claves,
@@ -272,6 +273,11 @@ function Hilo() {
       <div className={styles.detalle}>
         <aside className={styles.lateral} aria-label="Trabajo y cliente">
           <PanelTrabajo hilo={hilo} estado={estado.data} />
+          <PanelPedido
+            hilo={hilo}
+            estado={estado.data}
+            casillaPropia={(cuentas.data ?? []).some((c) => c.id === hilo.accountId && c.propia)}
+          />
           <PanelCliente hilo={hilo} estado={estado.data} />
         </aside>
 

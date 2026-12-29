@@ -13,6 +13,7 @@ import { precargarAlDescansar, precargarRuta } from '@/app/precarga'
 import { usePrecalentarCatalogo } from '@/modules/catalogo/hooks/usePrecalentarCatalogo'
 import { useRealtimeChat } from '@/modules/chat/hooks/useChat'
 import { usePresencia } from '@/modules/chat/hooks/usePresencia'
+import { useLectorDePedidos } from '@/modules/emails/hooks/usePedidosMail'
 import { ROLES_CHAT } from '@/modules/chat/lib/permisos'
 import { Icon } from '@/components/icons/Icon'
 import { IconButton } from '@/components/ui/IconButton'
@@ -275,6 +276,10 @@ export function AppLayout() {
 
   // El latido de presencia, para la «última conexión» del chat (Fase 145).
   usePresencia(session !== null)
+
+  // Los mails que entran a la casilla propia: Claude los lee y deja listo el
+  // pedido de cotización (2026-12-28).
+  useLectorDePedidos(session !== null)
 
   // Identidad por módulo (Fase 14): Ventas verde, Compras azul, Mantenimiento
   // naranja. Va en el <html> para que los diálogos (portal en body) la hereden.

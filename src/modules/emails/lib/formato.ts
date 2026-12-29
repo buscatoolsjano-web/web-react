@@ -13,6 +13,19 @@ export function rutaCotizacion(clienteId: string, asunto: string | null, contact
   return `/ventas/cotizaciones/nueva?${q.toString()}`
 }
 
+/** La cotización nueva con lo que la IA leyó en el mail. Sin cliente, se elige ahí. */
+export function rutaPedido(
+  pedidoId: string,
+  clienteId: string | null,
+  asunto: string | null,
+  contactoId?: string | null,
+): string {
+  const url = new URL(rutaCotizacion(clienteId ?? '', asunto, clienteId ? contactoId : null), 'http://x')
+  if (!clienteId) url.searchParams.delete('cliente')
+  url.searchParams.set('pedido_mail', pedidoId)
+  return `${url.pathname}${url.search}`
+}
+
 /**
  * El contacto del cliente que escribió el mail.
  *

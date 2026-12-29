@@ -68,6 +68,8 @@ vi.mock('@/modules/chat/hooks/useChat', () => ({
 // El latido de presencia habla con supabase (acá mockeado como {}); no es lo
 // que se prueba en el shell.
 vi.mock('@/modules/chat/hooks/usePresencia', () => ({ usePresencia: () => {} }))
+// El lector de mails consulta la base: no es lo que se prueba acá.
+vi.mock('@/modules/emails/hooks/usePedidosMail', () => ({ useLectorDePedidos: () => {} }))
 // La campana y el asistente consultan con react-query y este test monta el
 // layout sin proveedor. Se mockean igual que los contadores del menú: lo que
 // se prueba acá es el shell, no lo que traen.

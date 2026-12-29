@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { contactoDelMail, rutaCotizacion } from './formato'
+import { contactoDelMail, rutaCotizacion, rutaPedido } from './formato'
+
+describe('rutaPedido', () => {
+  it('lleva el pedido y el cliente', () => {
+    const q = new URL(rutaPedido('p1', 'c1', 'RE: Puntas', 'k1'), 'http://x').searchParams
+    expect(Object.fromEntries(q)).toEqual({ cliente: 'c1', titulo: 'Puntas', contacto: 'k1', pedido_mail: 'p1' })
+  })
+  it('sin cliente vinculado no inventa uno', () => {
+    const q = new URL(rutaPedido('p1', null, 'Puntas', 'k1'), 'http://x').searchParams
+    expect(Object.fromEntries(q)).toEqual({ titulo: 'Puntas', pedido_mail: 'p1' })
+  })
+})
 
 describe('rutaCotizacion', () => {
   it('lleva el cliente y el asunto como título', () => {

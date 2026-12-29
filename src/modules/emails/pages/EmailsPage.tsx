@@ -16,6 +16,7 @@ import { useEmpresa } from '@/features/empresa/useEmpresa'
 import { FiltrosEmails } from '../components/FiltrosEmails'
 import { ListadoEmails } from '../components/ListadoEmails'
 import { ModalEtiquetas } from '../components/ModalEtiquetas'
+import { PedidosPorRevisar } from '../components/PedidosPorRevisar'
 import { SinAccesoEmails } from '../components/SinAccesoEmails'
 import {
   useAsignables,
@@ -355,6 +356,8 @@ function Bandeja() {
           <p>{errorConectar}</p>
         </Alert>
       ) : null}
+
+      <PedidosPorRevisar />
 
       {lista.length > 0 && (lista.length > 1 || !miCuenta) ? (
         <div className={styles.casillas} role="group" aria-label="Casilla de correo">

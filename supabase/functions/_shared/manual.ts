@@ -490,6 +490,7 @@ export const MANUAL: readonly PaginaManual[] = [
       'Abrí un hilo para leerlo y contestar. Asignalo a alguien con el desplegable de la fila.',
       '«Nuevo email» para escribir uno.',
       '«Reglas» clasifica solos los correos que llegan; «Plantillas» guarda textos para no escribirlos cada vez.',
+      'Los mails que entran a tu Gmail conectado los lee la IA mientras tenés el ERP abierto. Si piden precio, aparece arriba «pedido de cotización para revisar»: abrilo, compará con el mail y tocá «Revisar y crear». No crea ni manda nada sola. En la casilla de la empresa todavía no lee.',
     ],
   },
   {

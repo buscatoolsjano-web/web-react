@@ -72,6 +72,8 @@ import { tasaDe } from '../lib/tratamientos'
 import { crearCotizacion } from '../services/cotizaciones'
 import { vincularConsulta } from '../services/consultas'
 import { useConsultaEnBorrador } from '../hooks/useConsultaEnBorrador'
+import { usePedidoMailEnBorrador } from '../hooks/usePedidoMailEnBorrador'
+import { decidirPedido } from '@/modules/emails/services/pedidos'
 import { DIAS_DE_VALIDEZ, sumarDias } from '../lib/seguimiento'
 import { guardarContactosDocumento } from '../services/contactosDocumento'
 import { guardarVendedoresDocumento } from '../services/vendedoresDocumento'
@@ -164,7 +166,7 @@ export function CotizacionNuevaPage() {
    * de empezar otra cosa.
    */
   const [recuperada, setRecuperada] = useState(() =>
-    clienteDeLaUrl || parametros.get('desde') || parametros.get('copiar') || parametros.get('consulta')
+    clienteDeLaUrl || parametros.get('desde') || parametros.get('copiar') || parametros.get('consulta') || parametros.get('pedido_mail')
       ? null
       : leerBorradorGuardado(activa?.companyId ?? null, 'cotizacion'),
   )
@@ -173,6 +175,8 @@ export function CotizacionNuevaPage() {
   const avisoCopia = useCopiaEnBorrador(activa?.companyId ?? null, 'cotizacion', b.cabecera.listaPrecioId, setB)
   // Una consulta del sitio convertida en cotización (2026-11).
   const desdeConsulta = useConsultaEnBorrador(activa?.companyId ?? null, b.cabecera.listaPrecioId, setB)
+  // Un pedido que Claude leyó en un mail (2026-12-28).
+  const desdeMail = usePedidoMailEnBorrador(activa?.companyId ?? null, setB)
   // Fase 28 · E1: el catálogo completo, para elegir desde la hoja.
   const [catalogoAbierto, setCatalogoAbierto] = useState(false)
   // Fase 28 · E14: la agenda del cliente, sin abandonar el documento.
@@ -388,10 +392,12 @@ export function CotizacionNuevaPage() {
       if (desdeConsulta.consulta) {
         await vincularConsulta(desdeConsulta.consulta.id, r.id, desdeConsulta.consulta.estado).catch(() => undefined)
       }
+      if (desdeMail.pedido) await decidirPedido(desdeMail.pedido.id, 'cotizado', r.id).catch(() => undefined)
       return r
     },
     onSuccess: (r) => {
       borrarBorradorGuardado(activa?.companyId ?? null, 'cotizacion')
+      if (desdeMail.pedido) void queryClient.invalidateQueries({ queryKey: ['emails', activa?.companyId, 'pedidos'] })
       if (desdeConsulta.consulta) {
         void queryClient.invalidateQueries({ queryKey: ['consultas', activa?.companyId] })
         void queryClient.invalidateQueries({ queryKey: ['notificaciones', activa?.companyId] })
@@ -767,6 +773,16 @@ export function CotizacionNuevaPage() {
           title="Cotización desde una consulta del sitio"
         >
           <p>{desdeConsulta.aviso.texto}</p>
+        </Alert>
+      ) : null}
+
+      {desdeMail.aviso ? (
+        <Alert
+          tone={desdeMail.aviso.tono}
+          role={desdeMail.aviso.tono === 'danger' ? 'alert' : 'status'}
+          title="Cotización desde un mail"
+        >
+          <p>{desdeMail.aviso.texto}</p>
         </Alert>
       ) : null}
 

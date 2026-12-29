@@ -2344,6 +2344,105 @@ export type Database = {
           },
         ]
       }
+      email_pedidos: {
+        Row: {
+          account_id: string
+          avisos: string[]
+          company_id: string
+          created_at: string
+          error: string | null
+          estado: string
+          gmail_thread_id: string
+          hilo_id: string | null
+          id: string
+          intentos: number
+          lineas: Json
+          mensaje_at: string | null
+          quote_id: string | null
+          referencia: string | null
+          resumen: string | null
+          tomado_at: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          account_id: string
+          avisos?: string[]
+          company_id: string
+          created_at?: string
+          error?: string | null
+          estado?: string
+          gmail_thread_id: string
+          hilo_id?: string | null
+          id?: string
+          intentos?: number
+          lineas?: Json
+          mensaje_at?: string | null
+          quote_id?: string | null
+          referencia?: string | null
+          resumen?: string | null
+          tomado_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string
+          avisos?: string[]
+          company_id?: string
+          created_at?: string
+          error?: string | null
+          estado?: string
+          gmail_thread_id?: string
+          hilo_id?: string | null
+          id?: string
+          intentos?: number
+          lineas?: Json
+          mensaje_at?: string | null
+          quote_id?: string | null
+          referencia?: string | null
+          resumen?: string | null
+          tomado_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_pedidos_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "email_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_pedidos_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_pedidos_hilo_id_fkey"
+            columns: ["hilo_id"]
+            isOneToOne: false
+            referencedRelation: "email_threads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_pedidos_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "sales_quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_pedidos_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_rules: {
         Row: {
           acciones: Json
@@ -9324,6 +9423,14 @@ export type Database = {
       maintenance_historico: {
         Args: { p_company: string; p_solo_cerradas?: boolean }
         Returns: Json
+      }
+      email_pedido_decidir: {
+        Args: { p_accion: string; p_id: string; p_quote?: string }
+        Returns: undefined
+      }
+      email_pedidos_pendientes: {
+        Args: { p_company: string }
+        Returns: number | null
       }
       email_desvincular_oauth: {
         Args: { p_account: string }
