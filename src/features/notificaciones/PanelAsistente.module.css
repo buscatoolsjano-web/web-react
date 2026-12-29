@@ -30,6 +30,13 @@
     height: auto;
     border-left: none;
   }
+
+  /* En una llamada, una franja abajo: lo que abre se tiene que ver. */
+  .panel:has([data-en-llamada]) {
+    top: auto;
+    max-height: 45dvh;
+    border-top: 1px solid var(--color-border);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

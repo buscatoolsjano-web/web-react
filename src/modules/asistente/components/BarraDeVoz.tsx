@@ -6,14 +6,14 @@ import styles from './BarraDeVoz.module.css'
 const FASE: Record<FaseVoz, string> = {
   conectando: 'Conectando…',
   escuchando: 'Te escucho',
-  buscando: 'Buscando en el ERP…',
+  buscando: 'Trabajando en el ERP…',
   hablando: 'Hablando · podés interrumpir',
 }
 
 /** Lo que reemplaza al cuadro de escribir mientras se habla (2026-12-29). */
 export function BarraDeVoz({ charla, onTerminar }: { charla: CharlaEnVivo; onTerminar: () => void }) {
   return (
-    <section className={styles.barra} aria-label="Charla por voz">
+    <section className={styles.barra} aria-label="Charla por voz" data-en-llamada="">
       <span className={`${styles.punto} ${styles[charla.fase]}`} aria-hidden="true">
         <Icon name="mic" size={20} />
       </span>

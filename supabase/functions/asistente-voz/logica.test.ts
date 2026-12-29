@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { HERRAMIENTAS } from '../asistente/herramientas.ts'
 import { SENSIBLES } from '../asistente/aprobaciones.ts'
 import { tocaCorreo } from '../asistente/conversacion.ts'
+import { crearPantalla, SECCIONES } from '../../../src/modules/asistente/lib/enPantalla.ts'
 import { VOZ_HABILITADOS } from '../../../src/modules/asistente/lib/vozHabilitados.ts'
-import { configuracion, cuerpoDelPase, declaracion, esDeConsulta, herramientasDeVoz, paraDecir, puedeHablar, uuidDe } from './logica.ts'
+import { configuracion, cuerpoDelPase, DE_PANTALLA, declaracion, esDeConsulta, herramientasDeVoz, PANTALLAS, paraDecir, puedeHablar, uuidDe } from './logica.ts'
 
 const quien = { hoy: 'martes 29 de diciembre de 2026', quien: 'Jano' }
 
@@ -19,6 +20,22 @@ describe('La voz del Asistente', () => {
 
   it('una herramienta nueva no entra sola', () => {
     expect(herramientasDeVoz().length).toBeLessThan(HERRAMIENTAS.length)
+  })
+
+  it('las de pantalla llegan al modelo, pero el servidor no las corre', () => {
+    const texto = JSON.stringify(configuracion(quien))
+    for (const h of DE_PANTALLA) {
+      expect(texto).toContain(`"${h.name}"`)
+      expect(esDeConsulta(h.name)).toBe(false)
+      expect(HERRAMIENTAS.some((x) => x.id === h.name)).toBe(false)
+    }
+  })
+
+  it('el navegador conoce las mismas pantallas y acciones', () => {
+    expect(Object.keys(SECCIONES).sort()).toEqual([...PANTALLAS].sort())
+    // Alcanza con ver los nombres: sin navegador no se pueden ejecutar.
+    const fuente = crearPantalla.toString()
+    for (const h of DE_PANTALLA) expect(fuente).toContain(h.name)
   })
 
   it('declara los parámetros con los tipos de Gemini', () => {

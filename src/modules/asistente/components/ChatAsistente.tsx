@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/features/auth/useAuth'
@@ -43,6 +43,9 @@ import { sePuedeHablar } from '../lib/audioVoz'
 import { useCharla } from '../hooks/useCharla'
 import { veLaLlamada } from '../lib/vozHabilitados'
 import { BarraDeVoz } from './BarraDeVoz'
+import { ManoDelAsistente } from './ManoDelAsistente'
+import { crearPantalla, type Mano } from '../lib/enPantalla'
+import { buscarAbrible } from '../services/abribles'
 import styles from './ChatAsistente.module.css'
 
 /**
@@ -263,9 +266,25 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
   /* Hablarle en vivo (2026-12-29). El botón aparece sólo para quien está
      habilitado; lo dicho queda en el mismo hilo que lo escrito. */
   const puedeHablar = veLaLlamada(user?.id) && sePuedeHablar()
+  /* Lo que se le pide que abra, muestre o señale, lo hace en la pantalla de
+     al lado y a la vista. */
+  const [mano, setMano] = useState<Mano | null>(null)
+  const enPantalla = useMemo(
+    () =>
+      crearPantalla({
+        navegar: (r) => void (typeof r === 'number' ? navegar(r) : navegar(r)),
+        buscar: (tipo, referencia) =>
+          companyId === null
+            ? Promise.resolve({ error: 'No hay una empresa elegida.' })
+            : buscarAbrible(companyId, tipo, referencia),
+        mostrar: setMano,
+      }),
+    [companyId, navegar],
+  )
   const charla = useCharla({
     companyId,
     conversacion,
+    enPantalla,
     alTurno: (t) =>
       setTurnos((antes) => [
         ...antes,
@@ -511,7 +530,12 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
         <div ref={finRef} />
       </div>
 
-      {charla.enVivo ? <BarraDeVoz charla={charla.enVivo} onTerminar={charla.colgar} /> : null}
+      {charla.enVivo ? (
+        <>
+          <BarraDeVoz charla={charla.enVivo} onTerminar={charla.colgar} />
+          <ManoDelAsistente mano={mano} />
+        </>
+      ) : null}
 
       <form
         className={styles.barra}

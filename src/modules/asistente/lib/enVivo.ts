@@ -53,6 +53,12 @@ const FRASE_HERRAMIENTA: Record<string, string> = {
   mandar_chat: 'Mandando el mensaje por el chat',
   ver_fotos_producto: 'Mirando las fotos',
   mis_aprobaciones: 'Mirando las aprobaciones',
+  // La voz, en la pantalla de quien habla (2026-12-29).
+  abrir_en_pantalla: 'Abriendo en tu pantalla',
+  ir_a_pantalla: 'Cambiando de pantalla',
+  mover_pantalla: 'Moviendo la pantalla',
+  senalar_en_pantalla: 'Señalando en la pantalla',
+  leer_pantalla: 'Leyendo la pantalla',
   web_search: 'Buscando en internet',
   web_fetch: 'Leyendo una página',
 }

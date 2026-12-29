@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { FalloAsistente, type Destino } from '../services/asistente'
 import { abrirVoz, consultarPorVoz, guardarDicho } from '../services/voz'
 import { abrirMicro, crearParlante, SinMicrofono } from '../lib/audioVoz'
-import { empezarCharla, resumenDeCharla, type Charla, type CharlaEnVivo, type TurnoDeVoz } from '../lib/charla'
+import { empezarCharla, resumenDeCharla, type Charla, type CharlaEnVivo, type PiezasDeCharla, type TurnoDeVoz } from '../lib/charla'
 
 /** La charla por voz, atada a la pantalla: si el panel se cierra, se corta. */
 export function useCharla(p: {
@@ -10,6 +10,7 @@ export function useCharla(p: {
   conversacion: string
   alTurno: (t: TurnoDeVoz) => void
   alDestino: (d: Destino) => void
+  enPantalla: NonNullable<PiezasDeCharla['enPantalla']>
 }) {
   const { companyId, conversacion } = p
   const [enVivo, setEnVivo] = useState<CharlaEnVivo | null>(null)
@@ -33,6 +34,7 @@ export function useCharla(p: {
         conversacion,
         abrir: abrirVoz,
         consultar: consultarPorVoz,
+        enPantalla: (nombre, argumentos) => avisos.current.enPantalla(nombre, argumentos),
         guardar: guardarDicho,
         micro: abrirMicro,
         parlante: crearParlante,

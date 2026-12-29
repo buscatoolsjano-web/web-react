@@ -53,6 +53,8 @@ export interface PiezasDeCharla {
     nombre: string
     argumentos: Record<string, unknown>
   }) => Promise<ConsultaDeVoz>
+  /** Lo que se hace en la pantalla, sin ir al servidor. `null`: no es de ésas. */
+  enPantalla?: (nombre: string, argumentos: Record<string, unknown>) => Promise<ConsultaDeVoz> | null
   guardar: (p: DichoPorVoz) => Promise<void>
   micro: (alOir: AlOir) => Promise<Micro>
   parlante: (alCambiar: (sonando: boolean) => void) => Parlante
@@ -101,6 +103,8 @@ interface EnCurso {
   respuesta: string
   productos: ProductoNombrado[]
   vivo: EstadoEnVivo
+  /** Consultó algo después de lo último que dijo: lo que sigue va separado. */
+  aparte: boolean
 }
 
 const turnoNuevo = (): EnCurso => ({
@@ -109,6 +113,7 @@ const turnoNuevo = (): EnCurso => ({
   respuesta: '',
   productos: [],
   vivo: EN_VIVO_INICIAL,
+  aparte: false,
 })
 
 export function empezarCharla(p: PiezasDeCharla): Charla {
@@ -190,11 +195,13 @@ export function empezarCharla(p: PiezasDeCharla): Charla {
     const t = turno
     const n = t.vivo.lista.length + 1
     consultas++
+    t.aparte = true
     t.vivo = aplicar(t.vivo, { tipo: 'paso', clase: 'herramienta', nombre, id: n, detalle: {} })
     avisar()
     let respuesta: Record<string, unknown>
     try {
-      const r = await p.consultar({ companyId: p.companyId, turno: t.id, nombre, argumentos })
+      const r = await (p.enPantalla?.(nombre, argumentos) ??
+        p.consultar({ companyId: p.companyId, turno: t.id, nombre, argumentos }))
       respuesta = { result: r.texto }
       t.vivo = aplicar(t.vivo, { tipo: 'hecho', id: n, resumen: r.resumen, error: r.error, destino: r.destino })
       t.vivo = { ...t.vivo, lista: t.vivo.lista.map((x) => (x.id === n ? { ...x, detalle: r.detalle } : x)) }
@@ -225,7 +232,12 @@ export function empezarCharla(p: PiezasDeCharla): Charla {
     }
     const c = m.serverContent
     if (c) {
-      if (c.outputTranscription?.text) turno.respuesta += c.outputTranscription.text
+      const dicho = c.outputTranscription?.text ?? ''
+      if (dicho !== '') {
+        if (turno.aparte && /\S$/.test(turno.respuesta) && /^\S/.test(dicho)) turno.respuesta += ' '
+        turno.aparte = false
+        turno.respuesta += dicho
+      }
       if (c.interrupted) {
         parlante.callar()
         // Lo que sigue es otra pregunta: lo dicho hasta acá se cierra ya.

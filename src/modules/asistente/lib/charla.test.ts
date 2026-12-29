@@ -112,6 +112,21 @@ describe('La charla por voz', () => {
     expect(c.p.guardar).toHaveBeenCalledTimes(1)
   })
 
+  it('lo de la pantalla lo hace acá, sin ir al servidor, y no pega las frases', async () => {
+    const enPantalla = vi.fn((nombre: string) => (nombre === 'abrir_en_pantalla' ? Promise.resolve({ ...consulta, texto: 'Abierto', productos: [] }) : null))
+    const c = await abrir({ enPantalla })
+    c.socket.llega({ setupComplete: {} })
+    c.socket.llega({ serverContent: { outputTranscription: { text: 'Dale.' } } })
+    c.socket.llega({ toolCall: { functionCalls: [{ id: 'f1', name: 'abrir_en_pantalla', args: { tipo: 'pedido', referencia: 'PDV1' } }] } })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(enPantalla).toHaveBeenCalledWith('abrir_en_pantalla', { tipo: 'pedido', referencia: 'PDV1' })
+    expect(c.p.consultar).not.toHaveBeenCalled()
+    expect(JSON.stringify(c.socket.enviados.at(-1))).toContain('Abierto')
+    c.socket.llega({ serverContent: { outputTranscription: { text: 'Ahí la tenés.' }, turnComplete: true } })
+    expect(c.alTurno.mock.calls[0]![0].respuesta).toBe('Dale. Ahí la tenés.')
+    c.charla.colgar()
+  })
+
   it('si la interrumpen se calla, y lo nuevo es otro turno', async () => {
     const c = await abrir()
     c.socket.llega({ setupComplete: {} })
