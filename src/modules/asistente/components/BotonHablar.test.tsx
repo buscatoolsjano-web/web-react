@@ -14,11 +14,11 @@ vi.mock('../services/porSku', () => ({ resolverPorSku: () => Promise.resolve(new
 vi.mock('@/features/auth/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1', email: 'a@b.c', user_metadata: {} } }) }))
 vi.mock('@/features/empresa/useEmpresa', () => ({ useEmpresa: () => ({ activa: { companyId: 'c1' } }) }))
 vi.mock('../services/voz', () => ({
-  vozDisponible: () => Promise.resolve(voz.disponible),
   abrirVoz: vi.fn(),
   consultarPorVoz: vi.fn(),
   guardarDicho: vi.fn(),
 }))
+vi.mock('../lib/vozHabilitados', () => ({ veLaLlamada: () => voz.disponible }))
 vi.mock('../lib/audioVoz', async (o) => ({ ...(await o<typeof Audio>()), sePuedeHablar: () => true }))
 vi.mock('../lib/charla', async (o) => ({
   ...(await o<typeof Charla>()),

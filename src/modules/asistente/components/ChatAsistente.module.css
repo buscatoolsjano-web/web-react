@@ -211,11 +211,20 @@
 .barra {
   flex: none;
   display: flex;
-  /* Con varios renglones, los botones quedan abajo, junto al último. */
-  align-items: flex-end;
-  gap: var(--space-2);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
+  flex-direction: column;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-alt);
+}
+
+.barra:focus-within {
+  border-color: var(--color-primary);
+}
+
+.acciones {
+  display: flex;
+  gap: var(--space-1);
 }
 
 /* `display: flex` le gana a `hidden`. */
@@ -224,12 +233,13 @@
 }
 
 .entrada {
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-alt);
+  width: 100%;
+  box-sizing: border-box;
+  /* Dos renglones desde el arranque. */
+  min-height: calc(2.8em + var(--space-2));
+  padding: var(--space-1);
+  border: 0;
+  background: transparent;
   color: inherit;
   font: inherit;
   line-height: 1.4;
@@ -240,9 +250,9 @@
   overflow-y: auto;
 }
 
+/* El foco lo muestra la caja entera. */
 .entrada:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
+  outline: none;
 }
 
 @media (max-width: 767px) {
@@ -258,13 +268,30 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 1px solid var(--color-border-strong);
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  padding: 0;
+  border: 1px solid transparent;
   border-radius: var(--radius-full, 999px);
-  background: var(--color-surface-alt);
+  background: transparent;
   color: var(--color-text-soft);
   cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .micro {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+}
+
+/* La flecha, a la derecha y en color: es la que manda. */
+.mandar,
+.mandar:hover:not(:disabled),
+.mandar:focus-visible {
+  margin-left: auto;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .micro:hover:not(:disabled),

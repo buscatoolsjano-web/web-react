@@ -5,7 +5,6 @@ import { useAuth } from '@/features/auth/useAuth'
 import { useEmpresa } from '@/features/empresa/useEmpresa'
 import { nombreVisible } from '@/layouts/sesion'
 import { Alert } from '@/components/feedback/Alert'
-import { Button } from '@/components/ui/Button'
 import { Icon, type IconName } from '@/components/icons/Icon'
 import {
   FalloAsistente,
@@ -42,7 +41,7 @@ import { empezarAGrabar, FalloGrabacion, sePuedeGrabar, type Grabacion } from '.
 import { empezarDictado, sePuedeDictarEnVivo, unir, type Dictado } from '../lib/dictado'
 import { sePuedeHablar } from '../lib/audioVoz'
 import { useCharla } from '../hooks/useCharla'
-import { vozDisponible } from '../services/voz'
+import { veLaLlamada } from '../lib/vozHabilitados'
 import { BarraDeVoz } from './BarraDeVoz'
 import styles from './ChatAsistente.module.css'
 
@@ -113,7 +112,8 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
    * partir del correo daría «Hola, Info», que es peor que no saludar por
    * nombre.
    */
-  const primerNombre = (nombreVisible(useAuth().user) ?? '').split(' ')[0] ?? ''
+  const { user } = useAuth()
+  const primerNombre = (nombreVisible(user) ?? '').split(' ')[0] ?? ''
 
   const [turnos, setTurnos] = useState<Turno[]>([])
   /* Una por charla: «Empezar una conversación nueva» monta esto de nuevo y
@@ -262,12 +262,7 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
 
   /* Hablarle en vivo (2026-12-29). El botón aparece sólo para quien está
      habilitado; lo dicho queda en el mismo hilo que lo escrito. */
-  const puedeHablar = useQuery({
-    queryKey: ['asistente', 'voz'],
-    queryFn: vozDisponible,
-    staleTime: 30 * 60_000,
-    enabled: sePuedeHablar(),
-  })
+  const puedeHablar = veLaLlamada(user?.id) && sePuedeHablar()
   const charla = useCharla({
     companyId,
     conversacion,
@@ -529,14 +524,16 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
         <label className="sr-only" htmlFor="asistente-entrada">
           Tu pregunta
         </label>
-        {/* Un cuadro de varios renglones que crece con lo escrito o dictado,
+        {/* El cuadro va a todo el ancho y los botones abajo, sólo con el ícono:
+            lo principal es leer lo que uno escribe (2026-12-29).
+            Un cuadro de varios renglones que crece con lo escrito o dictado,
             para leerlo entero antes de mandarlo. Enter manda; Shift+Enter
             corta el renglón (2026-12-17). */}
         <textarea
           ref={cuadro}
           id="asistente-entrada"
           className={styles.entrada}
-          rows={1}
+          rows={2}
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           onKeyDown={(e) => {
@@ -545,7 +542,7 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
               if (texto.trim() !== '' && !consultar.isPending && companyId !== null) enviar(texto)
             }
           }}
-          placeholder="Preguntá algo sobre el catálogo, las ventas o los correos…"
+          placeholder="Escribí tu pregunta…"
           autoComplete="off"
           disabled={companyId === null}
         />
@@ -563,50 +560,58 @@ export function ChatAsistente({ seguirEnPantalla = false }: ChatAsistenteProps =
             e.target.value = ''
           }}
         />
-        <button
-          type="button"
-          className={styles.micro}
-          aria-label="Adjuntar un PDF"
-          disabled={leyendo.isPending}
-          onClick={() => entradaArchivo.current?.click()}
-        >
-          <Icon name="paperclip" size={20} />
-        </button>
-
-        {/* El micrófono sólo si el navegador puede grabar. Y el estado se
-            dice con PALABRAS además de color: «Grabando» en el rótulo
-            accesible, no sólo un botón rojo. */}
-        {puedeGrabar ? (
+        <div className={styles.acciones}>
           <button
             type="button"
-            className={grabando || dictando ? `${styles.micro} ${styles.microActivo}` : styles.micro}
-            aria-label={grabando || dictando ? 'Terminar de dictar' : 'Dictar la consulta'}
-            aria-pressed={grabando !== null || dictando !== null}
-            disabled={transcribiendo.isPending}
-            onClick={() => void alternarMicrofono()}
+            className={styles.micro}
+            aria-label="Adjuntar un PDF"
+            title="Adjuntar un PDF"
+            disabled={leyendo.isPending}
+            onClick={() => entradaArchivo.current?.click()}
           >
-            <Icon name={grabando || dictando ? 'check' : 'mic'} size={20} />
+            <Icon name="paperclip" size={20} />
           </button>
-        ) : null}
 
-        {puedeHablar.data === true ? (
-          <Button
-            variant="secondary"
-            icon={<Icon name="phone" size={16} />}
-            disabled={companyId === null || consultar.isPending || grabando !== null || dictando !== null}
-            onClick={charla.hablar}
+          {/* El micrófono sólo si el navegador puede grabar. Y el estado se
+              dice con PALABRAS además de color: «Grabando» en el rótulo
+              accesible, no sólo un botón rojo. */}
+          {puedeGrabar ? (
+            <button
+              type="button"
+              className={grabando || dictando ? `${styles.micro} ${styles.microActivo}` : styles.micro}
+              aria-label={grabando || dictando ? 'Terminar de dictar' : 'Dictar la consulta'}
+              title={grabando || dictando ? 'Terminar de dictar' : 'Dictar la consulta'}
+              aria-pressed={grabando !== null || dictando !== null}
+              disabled={transcribiendo.isPending}
+              onClick={() => void alternarMicrofono()}
+            >
+              <Icon name={grabando || dictando ? 'check' : 'mic'} size={20} />
+            </button>
+          ) : null}
+
+          {puedeHablar ? (
+            <button
+              type="button"
+              className={styles.micro}
+              aria-label="Hablar"
+              title="Hablar"
+              disabled={companyId === null || consultar.isPending || grabando !== null || dictando !== null}
+              onClick={charla.hablar}
+            >
+              <Icon name="phone" size={20} />
+            </button>
+          ) : null}
+
+          <button
+            type="submit"
+            className={`${styles.micro} ${styles.mandar}`}
+            aria-label="Preguntar"
+            title="Preguntar"
+            disabled={texto.trim() === '' || consultar.isPending || companyId === null}
           >
-            Hablar
-          </Button>
-        ) : null}
-
-        <Button
-          type="submit"
-          icon={<Icon name="arrow-right" size={16} />}
-          disabled={texto.trim() === '' || consultar.isPending || companyId === null}
-        >
-          Preguntar
-        </Button>
+            <Icon name="arrow-right" size={20} />
+          </button>
+        </div>
       </form>
 
       {/* El archivo adjuntado, con su nombre y cómo sacarlo. Sin esto no se

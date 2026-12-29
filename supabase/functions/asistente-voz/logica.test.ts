@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { HERRAMIENTAS } from '../asistente/herramientas.ts'
 import { SENSIBLES } from '../asistente/aprobaciones.ts'
 import { tocaCorreo } from '../asistente/conversacion.ts'
+import { VOZ_HABILITADOS } from '../../../src/modules/asistente/lib/vozHabilitados.ts'
 import { configuracion, cuerpoDelPase, declaracion, esDeConsulta, herramientasDeVoz, paraDecir, puedeHablar, uuidDe } from './logica.ts'
 
 const quien = { hoy: 'martes 29 de diciembre de 2026', quien: 'Jano' }
@@ -41,6 +43,12 @@ describe('La voz del Asistente', () => {
     expect(puedeHablar('ef829295-3992-40c8-b85b-49a6d1713d5a')).toBe(true)
     expect(puedeHablar('520c906e-df47-449d-9bc1-5ad9b484ea21')).toBe(false)
     expect(puedeHablar('')).toBe(false)
+  })
+
+  it('la pantalla le muestra la llamada a los mismos que el servidor deja hablar', () => {
+    const fuente = readFileSync(new URL('./logica.ts', import.meta.url), 'utf8')
+    const lista = /HABILITADOS[^=]*= new Set\(\[([^\]]*)\]/.exec(fuente)?.[1] ?? ''
+    expect([...lista.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort()).toEqual([...VOZ_HABILITADOS].sort())
   })
 
   it('recorta lo largo y rechaza ids sin forma', () => {

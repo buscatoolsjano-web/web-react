@@ -44,18 +44,6 @@ async function llamar(body: Record<string, unknown>): Promise<Record<string, unk
   return (r.data ?? {}) as Record<string, unknown>
 }
 
-/** Si esta persona puede hablarle. Ante la duda, no: el botón no aparece. */
-export async function vozDisponible(): Promise<boolean> {
-  try {
-    const r: { data: unknown; error: Error | null } = await supabase.functions.invoke<unknown>('asistente-voz', {
-      method: 'GET',
-    })
-    return r.error === null && (r.data as { disponible?: unknown } | null)?.disponible === true
-  } catch {
-    return false
-  }
-}
-
 export async function abrirVoz(companyId: string): Promise<PaseDeVoz> {
   const o = await llamar({ accion: 'abrir', companyId })
   if (typeof o['pase'] !== 'string' || typeof o['modelo'] !== 'string') {
