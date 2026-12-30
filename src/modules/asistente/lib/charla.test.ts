@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AlOir } from './audioVoz'
 import { aBase64, aMuestras } from './audioVoz'
-import { empezarCharla, resumenDeCharla, SILENCIO_MS, TOPE_MS, type CharlaEnVivo, type PiezasDeCharla } from './charla'
+import { empezarCharla, SILENCIO_MS, TOPE_MS, type CharlaEnVivo, type PiezasDeCharla } from './charla'
 
 class SocketFalso {
   readyState = 1
@@ -118,12 +118,13 @@ describe('La charla por voz', () => {
     c.socket.llega({ setupComplete: {} })
     c.socket.llega({ serverContent: { outputTranscription: { text: 'Dale.' } } })
     c.socket.llega({ toolCall: { functionCalls: [{ id: 'f1', name: 'abrir_en_pantalla', args: { tipo: 'pedido', referencia: 'PDV1' } }] } })
+    c.socket.llega({ serverContent: { outputTranscription: { text: 'Un segundo.' } } })
     await vi.advanceTimersByTimeAsync(0)
     expect(enPantalla).toHaveBeenCalledWith('abrir_en_pantalla', { tipo: 'pedido', referencia: 'PDV1' })
     expect(c.p.consultar).not.toHaveBeenCalled()
     expect(JSON.stringify(c.socket.enviados.at(-1))).toContain('Abierto')
     c.socket.llega({ serverContent: { outputTranscription: { text: 'Ahí la tenés.' }, turnComplete: true } })
-    expect(c.alTurno.mock.calls[0]![0].respuesta).toBe('Dale. Ahí la tenés.')
+    expect(c.alTurno.mock.calls[0]![0].respuesta).toBe('Dale. Un segundo. Ahí la tenés.')
     c.charla.colgar()
   })
 
@@ -169,7 +170,8 @@ describe('La charla por voz', () => {
     c.sonar(false)
     await vi.advanceTimersByTimeAsync(SILENCIO_MS + 2_000)
     expect(c.alFin).toHaveBeenCalledTimes(1)
-    expect(c.alFin.mock.calls[0]![0]).toMatchObject({ motivo: expect.stringContaining('nadie hablaba') as string })
+    // Sin cartel: no pasó nada que haya que explicar.
+    expect(c.alFin).toHaveBeenCalledWith(null)
     expect(c.micro.cerrar).toHaveBeenCalled()
     expect(c.parlante.cerrar).toHaveBeenCalled()
     expect(c.socket.cerrado).toBe(true)
@@ -180,7 +182,7 @@ describe('La charla por voz', () => {
     c.socket.llega({ setupComplete: {} })
     c.sonar(true)
     await vi.advanceTimersByTimeAsync(TOPE_MS + 2_000)
-    expect(c.alFin.mock.calls[0]![0]).toMatchObject({ motivo: expect.stringContaining('máximo') as string })
+    expect(c.alFin.mock.calls[0]![0]).toContain('máximo')
   })
 
   it('colgar mientras pide permiso no deja el micrófono abierto', async () => {
@@ -196,20 +198,8 @@ describe('La charla por voz', () => {
 
   it('sin micrófono termina con un motivo, sin pedir el pase', async () => {
     const c = await abrir({ micro: () => Promise.reject(new Error('NotAllowed')) })
-    expect(c.alFin).toHaveBeenCalledWith({ motivo: 'No pude abrir la voz.', segundos: 0, dolares: 0 })
+    expect(c.alFin).toHaveBeenCalledWith('No pude abrir la voz.')
     expect(c.p.abrir).not.toHaveBeenCalled()
-  })
-
-  it('cuenta lo que costó', async () => {
-    const c = await abrir()
-    c.socket.llega({ setupComplete: {} })
-    c.oir('AAAA', 16000, 60)
-    for (let i = 0; i < 30; i++) c.socket.llega({ serverContent: { modelTurn: { parts: [{ inlineData: { data: 'AAAA' } }] } } })
-    c.charla.colgar()
-    // Un minuto escuchando y uno hablando: 0,005 + 0,018.
-    expect(c.alFin.mock.calls[0]![0].dolares).toBeCloseTo(0.023, 5)
-    expect(resumenDeCharla({ motivo: null, segundos: 125, dolares: 0.023 })).toBe('Charla de 2 min · US$ 0,02 aprox.')
-    expect(resumenDeCharla({ motivo: null, segundos: 20, dolares: 0.001 })).toBe('Charla de 20 s · menos de US$ 0,01')
   })
 })
 

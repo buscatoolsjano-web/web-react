@@ -28,7 +28,7 @@ vi.mock('../lib/charla', async (o) => ({
     return {
       colgar: () => {
         voz.colgar()
-        p.alFin({ motivo: null, segundos: 120, dolares: 0.02 })
+        p.alFin(null)
       },
     }
   },
@@ -59,7 +59,7 @@ describe('Hablar con el Asistente', () => {
     expect(screen.queryByRole('button', { name: 'Hablar' })).toBeNull()
   })
 
-  it('mientras se habla no se escribe; lo dicho queda en el hilo y al final dice cuánto costó', async () => {
+  it('mientras se habla no se escribe; lo dicho queda en el hilo y al final no aparece ningún cartel', async () => {
     montar()
     fireEvent.click(await screen.findByRole('button', { name: 'Hablar' }))
     expect(screen.getByRole('region', { name: 'Charla por voz' }).textContent).toContain('Te escucho')
@@ -68,8 +68,8 @@ describe('Hablar con el Asistente', () => {
     expect((await screen.findByLabelText('Lo que preguntaste')).textContent).toBe('¿Hay PH2?')
     expect(screen.getByLabelText('Respuesta del asistente').textContent).toContain('Sí, cuatro.')
     fireEvent.click(screen.getByRole('button', { name: 'Terminar' }))
-    expect(await screen.findByText('Charla de 2 min · US$ 0,02 aprox.')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Preguntar' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Preguntar' })).toBeTruthy()
+    expect(screen.queryByText(/Charla de|US\$/)).toBeNull()
   })
 
   it('cerrar el panel corta la charla', async () => {

@@ -15,9 +15,12 @@ const armar = (cambios: Partial<PiezasDePantalla> = {}) => {
   return { hacer, navegar, buscar, manos }
 }
 
+const subir = vi.fn()
 beforeEach(() => {
   window.history.pushState(null, '', '/inicio')
   document.body.innerHTML = '<main><p>Cliente Mirgor</p><table><tr><td>Total</td><td><b>USD 1.622,37</b></td></tr></table></main>'
+  subir.mockClear()
+  vi.spyOn(window, 'scrollTo').mockImplementation(subir)
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 20, 100, 30))
 })
 afterEach(() => {
@@ -38,6 +41,7 @@ describe('La voz en la pantalla', () => {
     expect(buscar).toHaveBeenCalledWith('cotizacion', 'COTI00012')
     expect(navegar).toHaveBeenCalledWith('/ventas/cotizaciones/abc')
     expect(r).toMatchObject({ error: false, resumen: 'COTI00012' })
+    expect(subir).toHaveBeenCalledWith({ top: 0, behavior: 'auto' })
     expect(manos.some((m) => m?.tocando && m.texto === 'Abriendo COTI00012')).toBe(true)
   })
 

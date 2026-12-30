@@ -115,11 +115,11 @@ export function crearPantalla(p: PiezasDePantalla) {
   let ultima: Mano | null = null
   let vuelta = 0
 
-  const mostrar = (m: Mano) => {
+  const mostrar = (m: Mano, ms = 3_500) => {
     ultima = m
     p.mostrar(m)
     const mia = ++vuelta
-    void esperar(3_500).then(() => {
+    void esperar(ms).then(() => {
       if (mia !== vuelta) return
       ultima = null
       p.mostrar(null)
@@ -159,7 +159,11 @@ export function crearPantalla(p: PiezasDePantalla) {
   const ir = async (ruta: string, titulo: string, enlace: Element | null) => {
     await tocar(enlace, `Abriendo ${titulo}`)
     p.navegar(ruta)
-    if (await llegar(ruta)) return bien(`Abierto en la pantalla: ${titulo}.`, titulo)
+    if (await llegar(ruta)) {
+      // Lo nuevo se ve desde arriba, no donde había quedado lo anterior.
+      window.scrollTo({ top: 0, behavior: 'auto' })
+      return bien(`Abierto en la pantalla: ${titulo}.`, titulo)
+    }
     return mal('No se abrió: hay cambios sin guardar y la pantalla está preguntando qué hacer. Decíselo.', 'Hay cambios sin guardar')
   }
 
@@ -231,7 +235,7 @@ export function crearPantalla(p: PiezasDePantalla) {
       texto: '',
       tocando: false,
       marco: { x: r.left, y: r.top, ancho: r.width, alto: r.height },
-    })
+    }, 9_000)
     return bien(`Lo estoy señalando en la pantalla.`, texto)
   }
 

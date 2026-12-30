@@ -16,9 +16,6 @@ export const SILENCIO_MS = 60_000
 /** Un minuto antes de que venza el pase. */
 export const TOPE_MS = 14 * 60_000
 
-/** Dólares por minuto (Google, 2026-12). Sólo el audio: es un estimado. */
-const POR_MINUTO = { escucha: 0.005, habla: 0.018 }
-
 export type FaseVoz = 'conectando' | 'escuchando' | 'buscando' | 'hablando'
 
 export interface CharlaEnVivo {
@@ -34,13 +31,6 @@ export interface TurnoDeVoz {
   respuesta: string
   productos: ProductoNombrado[]
   lista: PasoVisto[]
-}
-
-export interface FinDeCharla {
-  /** Por qué se cortó, si no fue la persona. */
-  motivo: string | null
-  segundos: number
-  dolares: number
 }
 
 export interface PiezasDeCharla {
@@ -62,7 +52,8 @@ export interface PiezasDeCharla {
   alCambiar: (c: CharlaEnVivo) => void
   alTurno: (t: TurnoDeVoz) => void
   alDestino: (d: Destino) => void
-  alFin: (f: FinDeCharla) => void
+  /** El motivo, sólo si hay algo que decir: que falló o que llegó al máximo. */
+  alFin: (motivo: string | null) => void
   /** Un error, dicho para la persona. */
   explicar: (e: unknown) => string
 }
@@ -128,8 +119,6 @@ export function empezarCharla(p: PiezasDeCharla): Charla {
 
   let empezo = Date.now()
   let ultimaVoz = Date.now()
-  let escuchado = 0
-  let hablado = 0
 
   const fase = (): FaseVoz =>
     !lista ? 'conectando' : sonando ? 'hablando' : consultas > 0 ? 'buscando' : 'escuchando'
@@ -173,18 +162,14 @@ export function empezarCharla(p: PiezasDeCharla): Charla {
       socket.close()
     }
     cerrarTurno()
-    p.alFin({
-      motivo,
-      segundos: lista ? Math.round((Date.now() - empezo) / 1000) : 0,
-      dolares: (escuchado / 60) * POR_MINUTO.escucha + (hablado / 60) * POR_MINUTO.habla,
-    })
+    p.alFin(motivo)
   }
 
   const reloj = setInterval(() => {
     if (!lista) return
     if (sonando || consultas > 0) activa()
     if (Date.now() - empezo > TOPE_MS) terminar('Llegó al máximo de una charla. Tocá Hablar para seguir.')
-    else if (Date.now() - ultimaVoz > SILENCIO_MS) terminar('La corté porque hacía un minuto que nadie hablaba.')
+    else if (Date.now() - ultimaVoz > SILENCIO_MS) terminar(null)
   }, 1_000)
 
   const mandar = (m: unknown) => {
@@ -213,6 +198,8 @@ export function empezarCharla(p: PiezasDeCharla): Charla {
       t.vivo = aplicar(t.vivo, { tipo: 'hecho', id: n, resumen: 'No se pudo', error: true, destino: null })
     }
     consultas--
+    // Pudo decir «un segundo» mientras buscaba: la respuesta también va aparte.
+    t.aparte = true
     if (!canceladas.has(id)) mandar({ toolResponse: { functionResponses: [{ id, name: nombre, response: respuesta }] } })
     activa()
     avisar()
@@ -244,7 +231,7 @@ export function empezarCharla(p: PiezasDeCharla): Charla {
         if (turno.respuesta !== '') cerrarTurno()
       } else {
         for (const parte of c.modelTurn?.parts ?? []) {
-          if (parte.inlineData?.data) hablado += parlante.sonar(parte.inlineData.data)
+          if (parte.inlineData?.data) parlante.sonar(parte.inlineData.data)
         }
       }
       if (c.inputTranscription?.text) {
@@ -258,9 +245,8 @@ export function empezarCharla(p: PiezasDeCharla): Charla {
 
   const arrancar = async () => {
     // Primero el permiso del micrófono: el pase vence al minuto.
-    const m = await p.micro((data, frecuencia, segundos) => {
+    const m = await p.micro((data, frecuencia) => {
       if (!lista || terminada) return
-      escuchado += segundos
       mandar({ realtimeInput: { audio: { data, mimeType: `audio/pcm;rate=${frecuencia}` } } })
     })
     if (terminada) return m.cerrar()
@@ -284,11 +270,4 @@ export function empezarCharla(p: PiezasDeCharla): Charla {
     terminar(p.explicar(e))
   })
   return { colgar: () => terminar(null) }
-}
-
-/** «2 min · US$ 0,02 aprox.», para cuando termina. */
-export function resumenDeCharla(f: FinDeCharla): string {
-  const tiempo = f.segundos < 60 ? `${f.segundos} s` : `${Math.round(f.segundos / 60)} min`
-  const costo = f.dolares < 0.01 ? 'menos de US$ 0,01' : `US$ ${f.dolares.toFixed(2).replace('.', ',')} aprox.`
-  return `Charla de ${tiempo} · ${costo}`
 }
